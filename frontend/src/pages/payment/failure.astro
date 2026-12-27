@@ -2,6 +2,9 @@
 import Layout from '../../layouts/Layout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import SectionHeader from '../../components/SectionHeader.astro';
+import { isCheckoutOpen } from '../../lib/checkout';
+
+const checkoutOpen = isCheckoutOpen(import.meta.env);
 
 // Static build: the page prerenders once, so a ?reason=verify redirect can
 // never be read here at build time (the old Astro.url read always fell
@@ -21,7 +24,7 @@ const copy = 'Checkout was closed before completion. No charge was made.';
         <div class="method-note" style="margin-top: var(--space-5)">
             <p style="margin: 0 0 var(--space-2)">What to do next:</p>
             <ul style="margin: 0; padding-left: var(--space-5)">
-                <li>Try again from pricing when you are ready.</li>
+                {checkoutOpen && <li>Try again from pricing when you are ready.</li>}
                 <li data-failure-charge-bullet>If a charge still looks wrong, contact support with your payment ID.</li>
             </ul>
         </div>

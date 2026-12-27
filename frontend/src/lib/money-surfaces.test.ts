@@ -391,6 +391,12 @@ describe('payment success copy derives from purchase kind (J-19)', () => {
     const slotCopy = (source: string): string | null =>
         source.match(/if \(successPlan === 'sponsor'\) \{[^}]*textContent = '([^']+)'/)?.[1] ?? null
 
+    it('closed checkout cannot imply a purchase or invite a retry from a URL', () => {
+        assert.ok(successPage.includes("const successPlan = isCheckoutOpen(import.meta.env) ? new URLSearchParams(window.location.search).get('plan') : null;"))
+        assert.ok(successPage.includes('Checkout is closed.'))
+        assert.ok(read('../pages/payment/failure.astro').includes('{checkoutOpen && <li>Try again from pricing'))
+    })
+
     it('slot purchases get slot copy with no Claim-plan or entitlement claim', () => {
         const copy = slotCopy(successPage)
         assert.ok(copy, 'a sponsor branch sets the success description client-side')

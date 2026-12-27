@@ -2,14 +2,17 @@
 import Layout from '../../layouts/Layout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import SectionHeader from '../../components/SectionHeader.astro';
+import { isCheckoutOpen } from '../../lib/checkout';
+
+const checkoutOpen = isCheckoutOpen(import.meta.env);
 
 ---
-<Layout title="Payment successful | WhyKnot" description="What to do after a WhyKnot payment.">
+<Layout title={checkoutOpen ? "Payment successful | WhyKnot" : "Payment help | WhyKnot"} description="What to do after a WhyKnot payment.">
     <div class="container section stage-center">
-        <Breadcrumbs trail={[{ label: 'Pricing', href: '/pricing/' }, { label: 'Success' }]} />
+        <Breadcrumbs trail={[{ label: 'Pricing', href: '/pricing/' }, { label: checkoutOpen ? 'Success' : 'Payment help' }]} />
         <SectionHeader level={1}
-            eyebrow="Payment successful"
-            title="You're in."
+            eyebrow={checkoutOpen ? "Payment successful" : "Payment help"}
+            title={checkoutOpen ? "You're in." : "Checkout is closed."}
             description="Thank you. For a receipt or anything about this payment, write to hello@whyknot.live with your payment ID."
         />
         <div class="card-grid" data-cols="2">
@@ -26,11 +29,12 @@ import SectionHeader from '../../components/SectionHeader.astro';
 </Layout>
 
 <script>
+    import { isCheckoutOpen } from '../../lib/checkout';
     // Purchase-kind copy (J-19): the static page bakes the plan default at
     // build time, so a sponsor slot purchase (redirected here with
     // ?plan=sponsor) swaps the description client-side. Plan purchases
     // (?plan=verified|pro|team) keep the server-rendered copy untouched.
-    const successPlan = new URLSearchParams(window.location.search).get('plan');
+    const successPlan = isCheckoutOpen(import.meta.env) ? new URLSearchParams(window.location.search).get('plan') : null;
     if (successPlan === 'sponsor') {
         const copy = document.querySelector('.section-description');
         if (copy) copy.textContent = 'Sponsored slot booked. For a receipt or anything about this payment, write to hello@whyknot.live with your payment ID.';
