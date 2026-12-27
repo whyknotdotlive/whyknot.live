@@ -5,6 +5,7 @@
    then opens Razorpay checkout (the CheckoutButton pattern, inline). */
 import Layout from '../../layouts/Layout.astro';
 import AccordionItem from '../../components/AccordionItem.astro';
+import EmptyState from '../../components/EmptyState.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import SectionHeader from '../../components/SectionHeader.astro';
 import Select from '../../components/Select.astro';
@@ -47,12 +48,31 @@ const TIERS = [
         blurb: 'Seven days of Boost in one invoice. For launches with a week-long story to tell.',
         features: ['7 consecutive Boost days', 'Labeled every day, no rank input', 'Weekly occupancy + revenue reported'],
         cta: 'Ask about a week',
-        href: '/contact',
+        href: '/contact/',
     },
 ];
 ---
 
-<Layout title={title} description={description} constrainContent>
+<Layout title={checkoutOpen ? title : 'Sponsor: not open yet | WhyKnot'} description={checkoutOpen ? description : 'Sponsored slots on WhyKnot are not on sale yet.'} constrainContent>
+    {!checkoutOpen ? (
+    <div class="container section">
+        <Breadcrumbs trail={[{ label: 'Sponsor' }]} />
+        <SectionHeader
+            eyebrow="Sponsored slots"
+            title="Buy attention. Never rank."
+            description="Sponsored slots are not on sale yet. When they are, every paid slot will be labeled and will change no score, rank or badge."
+        />
+        <EmptyState
+            title="Bookings are not open"
+            body="There is nothing to book or pay for today."
+            actionHref="/#waitlist"
+            actionLabel="Join the loop"
+            note="the slot can wait."
+            punSeed="sponsor-closed"
+        />
+    </div>
+    ) : (
+    <>
     <div class="container section">
         <Breadcrumbs trail={[{ label: 'Sponsor' }]} />
         <SectionHeader level={1}
@@ -99,11 +119,11 @@ const TIERS = [
         {!checkoutOpen && (
             <p class="method-note" id="sponsor-checkout-status">Checkout opens at launch. Sponsored plans remain visible for reference. Booking is not available yet.</p>
         )}
-        <p><a class="btn btn-outline" href="/newsletter#subscribe">Follow launch updates</a></p>
+        <p><a class="btn btn-outline" href="/newsletter/#subscribe">Follow launch updates</a></p>
         <p class="card-tagline">
             Eligibility: <strong>listed + screened only</strong> (never brand-new or unscreened).
             Sponsorship cannot change a score, a rank, or a badge.
-            <a href="/legal/methodology#sponsored-metrics">How we prove it</a>
+            <a href="/legal/methodology/#sponsored-metrics">How we prove it</a>
         </p>
 
         <form id="sponsor-form" class="card spot-card sponsor-booking" data-checkout-available={String(checkoutOpen)} aria-describedby={checkoutOpen ? undefined : 'sponsor-checkout-status'}>
@@ -154,20 +174,22 @@ const TIERS = [
 
         <h2 style="margin-top: var(--space-8)">The money rules</h2>
         <AccordionItem title="Does paying improve my score or rank?" open={true} id="sponsor-money-score">
-            <p>No. Ranking inputs have no sponsored field. Label coverage is 100% and rank-input fields containing sponsored is 0, checked live in <a href="/legal/methodology#sponsored-metrics">slot metrics</a>.</p>
+            <p>No. Ranking inputs have no sponsored field. See <a href="/legal/methodology/#sponsored-metrics">how ranking treats sponsorship</a>.</p>
         </AccordionItem>
         <AccordionItem title="Who can buy a slot?" id="sponsor-money-eligibility">
-            <p>Listed + screened launches only. If your launch is still in the review queue, <a href="/submit">submit it</a> first. Slots open once screening passes.</p>
+            <p>Listed + screened launches only. If your launch is still in the review queue, <a href="/submit/">submit it</a> first. Slots open once screening passes.</p>
         </AccordionItem>
         <AccordionItem title="How do I pay?" id="sponsor-money-payment">
-            <p>Razorpay invoice in INR. The backend creates the order; the frontend never sees secrets. GST receipt by email.</p>
+            <p>Razorpay invoice in INR. The backend creates the order; the frontend never sees secrets.</p>
         </AccordionItem>
 
         <p class="method-note" style="margin-top: var(--space-8)">
             Paid placement is labeled <SponsoredTag /> in a neutral style, visually separate from editorial picks.
-            <a href="/legal/methodology#sponsored-metrics">The money rules + live metrics</a>
+            <a href="/legal/methodology/#sponsored-metrics">The money rules + live metrics</a>
         </p>
     </div>
+    </>
+    )}
 </Layout>
 
 <script>
@@ -403,7 +425,7 @@ const TIERS = [
                 prefill: { email },
                 theme: { color: '#1a1a1a' },
                 handler: () => {
-                    window.location.href = '/payment/success?plan=sponsor';
+                    window.location.href = '/payment/success/?plan=sponsor';
                 },
                 modal: { ondismiss: () => { if (btn) { syncSubmitDisabled(); btn.textContent = orig; } } }
             });

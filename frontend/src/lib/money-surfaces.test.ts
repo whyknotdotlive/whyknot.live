@@ -78,7 +78,7 @@ describe('sponsor availability helper: no claim without a source', () => {
 
     it('closed checkout shows no number and never the word open', () => {
         const label = sponsorSlotAvailabilityLabel({ checkoutOpen: false, summary: fixtureSummary(27) })
-        assert.match(label, /Booking opens at launch/)
+        assert.strictEqual(label, 'Bookings are closed.')
         assert.doesNotMatch(label, /\b\d+\b/, 'closed copy carries no count')
         assert.doesNotMatch(label, /\bopen\b/i, 'closed copy claims nothing open')
     })
@@ -398,9 +398,9 @@ describe('payment success copy derives from purchase kind (J-19)', () => {
         assert.doesNotMatch(copy, /Entitlement is active|Claim your site/, 'slot copy must not claim a Claim plan/entitlement (J-19)')
     })
 
-    it('plan success copy is unchanged: server default still names the Claim plan + entitlement', () => {
-        assert.match(successPage, /const plan = Astro\.url\.searchParams\.get\('plan'\) \?\? 'Claim your site'/)
-        assert.match(successPage, /Entitlement is active/)
+    it('neither copy promises a receipt, an invoice or an entitlement nothing sends', () => {
+        assert.doesNotMatch(successPage, /Receipt sent|GST invoice|Entitlement is active/)
+        assert.match(successPage, /write to hello@whyknot\.live with your payment ID/)
     })
 
     it('negative control: the pre-fix success page (no sponsor branch) fails the same check', () => {

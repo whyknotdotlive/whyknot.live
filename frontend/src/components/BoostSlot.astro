@@ -21,11 +21,11 @@ interface Props {
 
 const { title, href, blurb, disabled = false } = Astro.props;
 const hasHeader = Boolean(title ?? href ?? blurb);
-const heading = hasHeader ? title : 'Sponsor this board';
+const heading = hasHeader ? title : 'Sponsorship details';
 const body = hasHeader
     ? blurb
-    : 'The boost slot above the board: one paid placement a day, labeled Sponsored, never ranked.';
-const linkHref = disabled ? null : hasHeader ? href ?? null : '/sponsor';
+    : 'Sponsored slots are not on sale.';
+const linkHref = disabled ? null : hasHeader ? href ?? null : '/sponsor/';
 const showHeader = Boolean(heading ?? body);
 ---
 <aside class="card launch-card spot-card boost-slot" data-ad-slot="launch-boost" data-boost-render={hasHeader ? 'props' : 'open'} aria-label="Sponsored placement (does not affect rank)">
@@ -136,7 +136,7 @@ const showHeader = Boolean(heading ?? body);
             const name = slot.dataset.adSlot;
             if (!name) continue;
             // No paid campaign (or the read failed): the honest open-slot CTA
-            // stays and ZERO beacons arm — the house "Sponsor this board" link
+            // stays and ZERO beacons arm — the house "Sponsorship details" link
             // must never count toward a sponsor's impressions or clicks.
             if (!campaign) continue;
             // Paid campaign: swap the open-slot heading/link for the sponsor's,

@@ -1078,6 +1078,20 @@ function withPaymentsEnv<T>(overrides: Record<string, string | undefined>, run: 
 }
 
 describe('payments route money hardening', () => {
+    it('closed checkout still routes verification and webhooks for prior payments', async () => {
+        await withPaymentsEnv({ CHECKOUT_OPEN: undefined, RAZORPAY_WEBHOOK_SECRET: undefined, RAZORPAY_ALLOW_UNSIGNED_WEBHOOKS: undefined }, async () => {
+            const post = (path: string) => paymentsRouter.request(path, {
+                method: 'POST', headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '198.51.100.15' }, body: '{}',
+            })
+            const verify = await post('/payments/verify')
+            assert.strictEqual(verify.status, 400)
+            assert.deepStrictEqual(await verify.json(), { error: 'invalid_request' })
+            const webhook = await post('/payments/webhook')
+            assert.strictEqual(webhook.status, 503)
+            assert.deepStrictEqual(await webhook.json(), { error: 'webhook_not_configured' })
+        })
+    })
+
     it('returns 429 after ten verify attempts in a minute', async () => {
         await withPaymentsEnv({}, async () => {
             let lastStatus = 0
@@ -1811,7 +1825,7 @@ describe('gap 4: per-email recent-order dedupe + stricter create limit', () => {
     })
 
     it('unconfigured payments still answer 503 before any dedupe or DB work (both create routes)', async () => {
-        await withPaymentsEnv({ RAZORPAY_KEY_ID: undefined, RAZORPAY_KEY_SECRET: undefined }, async () => {
+        await withPaymentsEnv({ RAZORPAY_KEY_ID: undefined, RAZORPAY_KEY_SECRET: undefined, CHECKOUT_OPEN: 'true' }, async () => {
             const order = await paymentsRouter.request('/payments/create-order', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },

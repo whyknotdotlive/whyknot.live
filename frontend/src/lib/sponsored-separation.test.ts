@@ -595,7 +595,14 @@ describe('C3: there is no third-party display-ad slot to separate', () => {
         // ad unit, so its pattern list is not a placement and is named out of the scan.
         const offenders = files
             .filter((file) => !file.pathname.endsWith('/backend/src/utils/screener.ts'))
-            .filter((file) => AD_UNIT.test(withoutComments(readFileSync(file, 'utf8'))))
+            .filter((file) => {
+                const text = readFileSync(file, 'utf8')
+                // Only the consent-gated analytics URL is allowed. Keep checking the rest of the consent component.
+                const checked = file.pathname.endsWith('/components/CookieConsent.astro')
+                    ? text.replace('https://www.googletagmanager.com/gtag/js?id=', '')
+                    : text
+                return AD_UNIT.test(withoutComments(checked))
+            })
         assert.deepStrictEqual(offenders.map((file) => file.pathname), [])
     })
 

@@ -2,13 +2,120 @@
 import Modal from './Modal.astro';
 interface Props { part?: 'notice' | 'settings'; }
 const { part = 'settings' } = Astro.props;
+// Google Analytics ID from environment
+const gaId = import.meta.env.PUBLIC_GOOGLE_ANALYTICS_ID || "G-6YR39XYML4";
+
+// Only load Google Analytics in production
+const isProduction = import.meta.env.PROD;
 ---
+
+{part === 'settings' && isProduction && (
+  <>
+    <!-- Google Analytics with Consent Mode v2 -->
+    <script is:inline define:vars={{ gaId }}>
+      // Initialize dataLayer and gtag function
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+
+      // Set default consent state (denied for GDPR compliance)
+      gtag('consent', 'default', {
+        'analytics_storage': 'denied',
+        'ad_storage': 'denied',
+        'ad_personalization': 'denied',
+        'ad_user_data': 'denied',
+        'functionality_storage': 'denied',
+        'personalization_storage': 'denied',
+        'security_storage': 'granted'
+      });
+
+      // Contact Google only after the visitor allows analytics; stop at once if they change their mind.
+      let requested = false;
+      // Google's script reads a search straight from the address bar, past the cleaned
+      // address below, so it is not loaded on an address that carries one.
+      const query = new URLSearchParams(location.search);
+      const isSearch = ['q', 's', 'search', 'query', 'keyword'].some(function(key) { return query.has(key); });
+      function followConsent(allowed) {
+        window['ga-disable-' + gaId] = !allowed;
+        if (allowed && !requested && !isSearch && !/^\/(?:account|payment|edit|launch-status)(?:\/|$)/.test(location.pathname)) {
+          requested = true;
+          gtag('consent', 'update', { 'analytics_storage': 'granted' });
+          gtag('js', new Date());
+          // Nothing after a question mark, and no report code: a screener report's
+          // address opens that report. The referrer is cut the same way, or the next
+          // page would pass the full address on.
+          function clean(at) {
+            return at.origin + at.pathname.replace(/^\/screener\/report\/.*/, '/screener/report');
+          }
+          const referrer = /^https?:/.test(document.referrer) ? clean(new URL(document.referrer)) : '';
+          gtag('config', gaId, {
+            'anonymize_ip': true,
+            'send_page_view': true,
+            'page_location': clean(location),
+            'page_referrer': referrer
+          });
+          const script = document.createElement('script');
+          script.referrerPolicy = 'no-referrer';
+          script.async = true;
+          script.src = 'https://www.googletagmanager.com/gtag/js?id=' + gaId;
+          document.head.appendChild(script);
+        }
+        if (allowed) return;
+        document.cookie.split('; ').forEach(function(pair) {
+          const name = pair.split('=')[0];
+          if (!/^_ga(_|$)/.test(name)) return;
+          ['', '; domain=.whyknot.live', '; domain=.' + location.hostname].forEach(function(domain) {
+            document.cookie = name + '=; max-age=0; path=/' + domain;
+          });
+        });
+      }
+
+      // Listen for consent updates from the cookie consent banner
+      window.addEventListener('cookie-consent-update', function(e) {
+        const consent = e.detail;
+        followConsent(consent.analytics === true);
+        gtag('consent', 'update', {
+          'analytics_storage': consent.analytics ? 'granted' : 'denied',
+          'ad_storage': 'denied',
+          'ad_personalization': 'denied',
+          'ad_user_data': 'denied',
+          'functionality_storage': consent.preferences ? 'granted' : 'denied',
+          'personalization_storage': consent.preferences ? 'granted' : 'denied'
+        });
+      });
+
+      // A choice made in another tab applies here too, or this one would go on reporting after a no.
+      window.addEventListener('storage', function(e) {
+        if (e.key !== null && e.key !== 'whyknot_cookie_consent') return;
+        if (!e.newValue) return followConsent(false);
+        try {
+          followConsent(JSON.parse(e.newValue).analytics === true);
+        } catch (err) {
+          // Ignore a value we did not write
+        }
+      });
+
+      // Check for existing consent on page load
+      (function() {
+        try {
+          const savedConsent = localStorage.getItem('whyknot_cookie_consent');
+          if (savedConsent) {
+            const consent = JSON.parse(savedConsent);
+            window.dispatchEvent(new CustomEvent('cookie-consent-update', { detail: consent }));
+          }
+        } catch (e) {
+          // Ignore localStorage errors
+        }
+      })();
+    </script>
+
+  </>
+)}
 {part === 'notice' ? (
     <section id="cookie-consent-banner" class="cookie-consent" aria-labelledby="cookie-notice-title" data-pagefind-ignore>
         <div class="cookie-consent-container">
             <div>
                 <h2 id="cookie-notice-title" class="cookie-consent-title">A quieter connection.</h2>
-                <p>No analytics or advertising tracking is enabled. Theme and notice choices stay in this browser.</p>
+                <p>Google Analytics uses cookies only if you agree in Storage settings. Dismissing this notice does not give consent.</p>
             </div>
             <div class="cluster">
                 <button type="button" class="btn btn-ghost btn-sm" data-modal-open="cookie-settings">Storage settings</button>
@@ -18,14 +125,15 @@ const { part = 'settings' } = Astro.props;
     </section>
 ) : (
     <Modal id="cookie-settings" title="Cookie and storage settings">
-        <p>No analytics or advertising tracking is enabled. There are no optional tracking categories to accept.</p>
-        <p>The theme choice and this notice's dismissal are saved locally in this browser. Resetting them returns the theme to the system preference and shows the notice again.</p>
+        <p>Google Analytics can count your visits using cookies. You can turn it off here and remove those cookies at any time.</p>
+        <p>Your analytics choice, theme and notice dismissal are saved locally in this browser. Resetting them turns analytics off, restores the system theme and shows the notice again.</p>
         <div class="cluster">
+            <button type="button" class="btn btn-outline" data-google-toggle>Allow Google Analytics</button>
             <button type="button" class="btn btn-outline" data-cookie-reset>Reset local choices</button>
             <button type="button" class="btn btn-outline" data-modal-close>Close settings</button>
         </div>
         <p id="cookie-settings-status" role="status"></p>
-        <p><a href="/cookie-policy">Cookie policy</a> · <a href="/privacy-policy">Privacy policy</a></p>
+        <p><a href="/cookie-policy/">Cookie policy</a> · <a href="/privacy-policy/">Privacy policy</a></p>
     </Modal>
 )}
 <script>
@@ -39,6 +147,34 @@ const { part = 'settings' } = Astro.props;
     let storage: Storage | null = null;
     try { storage = localStorage; } catch { /* storage disabled */ }
     if (notice) notice.hidden = !takeFirstNoticeShow(storage);
+    const googleToggle = document.querySelector<HTMLButtonElement>('[data-google-toggle]');
+    const consentKey = 'whyknot_cookie_consent';
+    let analytics = false;
+    const showChoice = (allowed: boolean) => {
+        analytics = allowed;
+        if (googleToggle) googleToggle.textContent = allowed ? 'Stop Google Analytics' : 'Allow Google Analytics';
+    };
+    const refreshChoice = () => {
+        try { showChoice(JSON.parse(storage?.getItem(consentKey) || 'null')?.analytics === true); }
+        catch { showChoice(false); }
+    };
+    const choose = (allowed: boolean) => {
+        showChoice(allowed);
+        window.dispatchEvent(new CustomEvent('cookie-consent-update', { detail: { analytics: allowed } }));
+    };
+    refreshChoice();
+    window.addEventListener('storage', (event) => {
+        if (event.key === null || event.key === consentKey) refreshChoice();
+    });
+    googleToggle?.addEventListener('click', () => {
+        choose(!analytics);
+        try {
+            localStorage.setItem(consentKey, JSON.stringify({ analytics }));
+            if (status) status.textContent = analytics ? 'Google Analytics is allowed.' : 'Google Analytics is off.';
+        } catch {
+            if (status) status.textContent = 'Browser storage is unavailable. This choice applies to this page only.';
+        }
+    });
     document.querySelector('[data-cookie-dismiss]')?.addEventListener('click', () => {
         if (notice) notice.hidden = true;
         const main = document.getElementById('main-content');
@@ -48,6 +184,7 @@ const { part = 'settings' } = Astro.props;
         }
     });
     document.querySelector('[data-cookie-reset]')?.addEventListener('click', () => {
+        choose(false);
         try {
             localStorage.removeItem(noticeKey);
             localStorage.removeItem('theme');

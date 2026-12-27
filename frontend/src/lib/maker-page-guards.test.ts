@@ -111,7 +111,7 @@ describe('the maker page header', () => {
         assert.match(page, /import\s+SponsoredTag\s+from\s+['"][^'"]*SponsoredTag\.astro['"]/, 'maker page imports SponsoredTag')
         assert.match(page, /<SponsoredTag\s+showWhy\s*\/>/, 'maker page renders the neutral SponsoredTag in the aside')
         assert.match(page, /<aside[^>]*aria-label="Sponsored placement/, 'the aside is labeled as sponsored placement')
-        assert.match(page, /Sponsor this maker/, 'the aside carries the open-slot sponsor CTA text')
+        assert.match(page, /Sponsored slots are not on sale/, 'the aside does not offer a slot for sale')
         assert.doesNotMatch(page, /data-ad-slot=/, 'the maker page declares no ad-slot attribute (BoostSlot owns the single one)')
         const productsAt = page.indexOf('id="maker-products"')
         const asideAt = page.indexOf('Sponsored placement (does not affect rank)')

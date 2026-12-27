@@ -1,13 +1,13 @@
 ---
 import Layout from '../layouts/Layout.astro';
 
-const lastUpdated = "December 5, 2026";
+const lastUpdated = "December 24, 2026";
 const schema = {
   "@context": "https://schema.org",
   "@type": "PrivacyPolicy",
   "name": "Privacy Policy - WhyKnot",
   "description": "WhyKnot's Privacy Policy: what we collect, what we count, who else sees it, and how to change or remove it.",
-  "url": "https://www.whyknot.live/privacy-policy"
+  "url": "https://www.whyknot.live/privacy-policy/"
 };
 ---
 
@@ -54,7 +54,8 @@ const schema = {
               <p>
                 Your email address when you join the loop or write to us, and the text of anything
                 you send: a message, a site you submit, a correction. Nothing else is asked for,
-                and there is no account to create.
+                and reading the site needs no account. A maker can sign in with a link sent to their
+                email, and may pick a public handle.
               </p>
 
               <h3 id="cookies">What we count ourselves</h3>
@@ -62,19 +63,40 @@ const schema = {
                 When a page is opened, our own server adds one to that page's daily total. It is a
                 property of the page, not of you: no IP address, no browser or device detail, no
                 cookie and no identifier, so two people reading the same page on the same day are
-                one number in it. There is no analytics script on this site, no advertising pixel
-                and no consent banner, because there is nothing optional to accept.
+                one number in it.
+              </p>
+              <h3 id="google-analytics">Google Analytics, only if you agree</h3>
+              <p>
+                If you agree, your browser loads Google Analytics. It sets cookies whose names
+                start with _ga, so Google can tell when the same browser comes back. Google receives
+                the pages you open and what you do on them, such as scrolling or following a link,
+                the site that linked you here, your browser and device type, and your IP address,
+                which it uses to work out a rough location. Its advertising features stay off. We give
+                it page addresses without anything after a question mark and without the code in a
+                screener report's address. A page with a search in its address, such as your search
+                results, is not counted at all.
               </p>
               <p>
-                Two preferences stay in this browser's local storage and are never sent: the light
-                or dark you picked, and the fact that you dismissed the storage notice. Opening a
+                If you say no, or do not answer, Google Analytics does not load. You can change your
+                answer at any time under Cookie settings at the foot of any page. Saying no there
+                stops it and deletes its cookies.
+              </p>
+
+              <h3>What stays in your browser</h3>
+              <p>
+                Three choices stay in this browser's local storage and are never sent: the light
+                or dark you picked, the fact that you have seen the storage notice, and your answer
+                about Google Analytics. Opening a
                 site profile mints one random device key so a watch can be counted and the alert
                 choices saved with it; the key itself holds no name or address, and clearing this
                 site's data removes it. If you add an email address for watch alerts, it is stored
                 on our server with that watch, emailed a confirmation link first, and used only to
                 send the alerts you chose; review alerts carry a one-click unsubscribe, and turning
-                a watch off deletes the row. The
-                <a href="/cookie-policy">cookie policy</a> is the same facts in a table.
+                a watch off deletes the row. If you sign in as a maker or open your listing's edit
+                link, that sign-in is kept in this storage too and sent to our server to show it is
+                you. A screener result is kept in the
+                browser until you close the tab. The
+                <a href="/cookie-policy/">cookie policy</a> is the same facts in a table.
               </p>
             </section>
 
@@ -95,15 +117,16 @@ const schema = {
             <section id="information-sharing" class="policy-section">
               <h2>Who else sees it</h2>
               <p>
-                Two services, both doing a job you can see:
+                Two services, and a third only if you agree:
               </p>
               <ul>
                 <li><strong>Our web host</strong> serves these pages and keeps its own request logs under its own policy.</li>
                 <li><strong>Our email provider</strong> delivers the loop and the replies to what you send us.</li>
+                <li><strong>Google Analytics</strong> counts your visit too, <a href="#google-analytics">only if you agree</a>.</li>
               </ul>
               <p>
-                Beyond those two, nobody. We do not sell, rent or trade your information, we run no
-                third-party analytics and no advertising network, and we hand nothing over unless a
+                Beyond those, nobody. We do not sell, rent or trade your information, we run no
+                advertising network, and we hand nothing over unless a
                 lawful request names it specifically.
               </p>
             </section>
@@ -114,6 +137,7 @@ const schema = {
                 <li><strong>Loop address:</strong> until you unsubscribe, then removed.</li>
                 <li><strong>Messages and submissions:</strong> up to three years, so a correction or a repeat request still has its history.</li>
                 <li><strong>Page-view counts:</strong> numbers with nothing personal in them, kept as long as the page exists.</li>
+                <li><strong>Google Analytics, if you agreed:</strong> Google keeps visit details for up to 14 months after your last visit.</li>
               </ul>
               <p>
                 When any of it is no longer needed, it is deleted rather than archived.
