@@ -301,8 +301,8 @@ describe('price strings equal backend paise (no invented amounts)', () => {
                 `${name} slot-select amount sits behind the checkoutOpen gate, plain name when closed`,
             )
         }
-        for (const [name, plan] of [['Claim your site', 'verified'], ['Pro', 'pro'], ['Team', 'team']])
-            assert.match(pricingPage, new RegExp(`name: '${name}',\\s*\\n\\s*price: priceOf\\('${plan}'\\)`))
+        assert.match(pricingPage, /name: 'Claim your site',\s*\n\s*price: priceOf\('verified'\)/)
+        assert.doesNotMatch(pricingPage, /priceOf\('(?:pro|team)'\)/, 'unsellable monthly plans do not render pricing cards')
     })
 
     it('the checkout switch stays pinned false in render.yaml', () => {
