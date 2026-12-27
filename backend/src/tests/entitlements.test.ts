@@ -390,3 +390,53 @@ describe('a paid buyer is not forgotten when the server stops halfway', () => {
         assert.equal(await recordPaymentEvent({ ...paid, eventId: 'evt_old' }, db), false, 'a row from the old version was finished')
     })
 })
+
+// M35: a refund of January on a subscription took back the still-paid February, and an older
+// renewal delivered late replaced the newer charge on the same subscription.
+describe('charges of one subscription keep their own place', () => {
+    const jan = { email: 'buyer@example.com', tier: 'pro' as const, razorpaySubscriptionId: 'sub_1', razorpayPaymentId: 'pay_jan', razorpayChargedAt: new Date('2027-01-01T00:00:00Z') }
+    const feb = { ...jan, razorpayPaymentId: 'pay_feb', razorpayChargedAt: new Date('2027-02-01T00:00:00Z') }
+    const paid = async () => {
+        const store = new MemoryEntitlements()
+        await applyEntitlementGrant(store, jan)
+        await applyEntitlementGrant(store, feb)
+        return store
+    }
+
+    it('keeps February when January is delivered again late', async () => {
+        const store = await paid()
+        await applyEntitlementGrant(store, jan)
+        assert.strictEqual(store.doc?.tiers?.pro?.razorpayPaymentId, 'pay_feb')
+        assert.strictEqual(store.doc?.tiers?.pro?.razorpayChargedAt?.toISOString(), '2027-02-01T00:00:00.000Z')
+    })
+
+    it('keeps February when an undated charge of the same subscription arrives', async () => {
+        const store = await paid()
+        const { razorpayChargedAt: _unknown, ...undated } = jan
+        await applyEntitlementGrant(store, undated)
+        assert.strictEqual(store.doc?.tiers?.pro?.razorpayPaymentId, 'pay_feb')
+    })
+
+    it('still takes a later renewal', async () => {
+        const store = await paid()
+        await applyEntitlementGrant(store, { ...jan, razorpayPaymentId: 'pay_mar', razorpayChargedAt: new Date('2027-03-01T00:00:00Z') })
+        assert.strictEqual(store.doc?.tiers?.pro?.razorpayPaymentId, 'pay_mar')
+    })
+
+    it('does not let a refund of January reach the February that is paid', () => {
+        const doc = { email: 'buyer@example.com', tiers: { pro: { status: 'active', razorpaySubscriptionId: 'sub_1', razorpayPaymentId: 'pay_feb' } } } as unknown as EntitlementDoc
+        const write = buildEntitlementRevoke({ email: 'buyer@example.com', tier: 'pro', reason: 'refunded', razorpayPaymentId: 'pay_jan', razorpaySubscriptionId: 'sub_1' }, new Date(), doc)
+        assert.deepStrictEqual((write.filter as Record<string, unknown>)._id, { $exists: false })
+    })
+
+    it('still revokes when the refunded payment is the one holding the tier, and on a cancellation', () => {
+        const doc = { email: 'buyer@example.com', tiers: { pro: { status: 'active', razorpaySubscriptionId: 'sub_1', razorpayPaymentId: 'pay_feb' } } } as unknown as EntitlementDoc
+        for (const input of [
+            { reason: 'refunded' as const, razorpayPaymentId: 'pay_feb', razorpaySubscriptionId: 'sub_1' },
+            { reason: 'cancelled' as const, razorpaySubscriptionId: 'sub_1' },
+        ]) {
+            const write = buildEntitlementRevoke({ email: 'buyer@example.com', tier: 'pro', ...input }, new Date(), doc)
+            assert.strictEqual((write.filter as Record<string, unknown>)._id, undefined, input.reason)
+        }
+    })
+})

@@ -507,3 +507,66 @@ describe('money truths added after the outside review', () => {
         assert.deepEqual(s.calls, [])
     })
 })
+
+// M35: a crash or two messages at once could leave a refund stuck, or reopen one that finished.
+describe('a refund that has happened stays happened', () => {
+    const claimOf = (s: ReturnType<typeof shop>) => s.db.stores.refund_claims[0]
+
+    it('finishes when the plan was already cancelled before a crash left no mark', async () => {
+        const s = shop({ subscriptions: [plan()] }, '2026-12-03T10:00:00Z')
+        s.pay.cancel = async () => { throw new Error('subscription is already cancelled') }
+        s.pay.fetchSubscription = async () => ({ status: 'cancelled' })
+        const { token } = await s.askFor('refund')
+        const done = await s.post('confirm', { token, order: 'sub_1' })
+        assert.equal(done.body.state, 'done')
+        assert.equal(s.calls.filter((c) => c.startsWith('refund ')).length, 1)
+    })
+
+    it('keeps waiting for a person when the plan is still running and cancelling fails', async () => {
+        const s = shop({ subscriptions: [plan()] }, '2026-12-03T10:00:00Z')
+        s.pay.cancel = async () => { throw new Error('bad gateway') }
+        s.pay.fetchSubscription = async () => ({ status: 'active' })
+        const { token } = await s.askFor('refund')
+        assert.notEqual((await s.post('confirm', { token, order: 'sub_1' })).body.state, 'done')
+        assert.equal(s.calls.filter((c) => c.startsWith('refund ')).length, 0)
+    })
+
+    it('a late failure message does not reopen a refund that finished while it was being handled', async () => {
+        const s = shop({ payment_orders: [order()] })
+        s.state.refundStatus = 'pending'
+        const { token } = await s.askFor('refund')
+        await s.post('confirm', { token, order: 'order_1' })
+        assert.equal(claimOf(s).state, 'sent')
+        const real = s.db.collection
+        let raced = false
+        const racing = { ...s.db, collection: (name: string) => {
+            const collection = real(name)
+            if (name !== 'refund_claims') return collection
+            return { ...collection, updateOne: async (...args: Parameters<typeof collection.updateOne>) => {
+                if (!raced) {
+                    raced = true
+                    await finishRefund({ db: s.db as unknown as SalesDb, paymentId: 'pay_1', amount: 299900, refundId: claimOf(s).refundId as string, send: async (letter) => { s.mails.push(letter); return { ok: true } }, revoke: async () => {} })
+                }
+                return collection.updateOne(...args)
+            } }
+        } }
+        const before = s.mails.length
+        await failRefund({ db: racing as unknown as SalesDb, paymentId: 'pay_1', why: 'refund failed', send: async (letter) => { s.mails.push(letter); return { ok: true } } })
+        assert.equal(claimOf(s).state, 'done')
+        assert.ok(s.mails.slice(before).every((mail) => !/needs a person/.test(mail.subject)), 'nobody is told it failed')
+    })
+
+    it('a late "pending" answer does not overwrite a refund that already arrived', async () => {
+        const s = shop({ payment_orders: [order()] })
+        const refund = s.pay.refund
+        s.state.refundStatus = 'pending'
+        s.pay.refund = async (id, amount, reference) => {
+            const made = await refund(id, amount, reference)
+            await finishRefund({ db: s.db as unknown as SalesDb, paymentId: id, amount, refundId: made.id, send: async () => ({ ok: true }), revoke: async () => {} })
+            return made
+        }
+        const { token } = await s.askFor('refund')
+        await s.post('confirm', { token, order: 'order_1' })
+        assert.equal(claimOf(s).state, 'done')
+    })
+})

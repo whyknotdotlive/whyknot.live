@@ -180,6 +180,18 @@ function flatSets(doc: EntitlementDoc, now: Date): Record<string, unknown> {
     }
 }
 
+/**
+ * A charge of the same subscription that is older than the one on record, or carries no date while
+ * the record has one, must not replace it: renewals are delivered late and out of order (M35).
+ */
+function olderChargeOfSameSubscription(doc: EntitlementDoc | null, input: EntitlementGrantInput): boolean {
+    if (!doc || !input.razorpaySubscriptionId) return false
+    const current = effectiveStates(doc)[input.tier]
+    if (current?.status !== 'active' || current.razorpaySubscriptionId !== input.razorpaySubscriptionId) return false
+    if (!current.razorpayChargedAt || current.razorpayPaymentId === input.razorpayPaymentId) return false
+    return !input.razorpayChargedAt || input.razorpayChargedAt < current.razorpayChargedAt
+}
+
 function lateOldCharge(doc: EntitlementDoc | null, input: EntitlementGrantInput): boolean {
     if (!doc || !input.razorpaySubscriptionId || !input.razorpayChargedAt) return false
     const selected = selectEntitlement(doc)
@@ -204,7 +216,7 @@ export function buildEntitlementGrant(input: EntitlementGrantInput, now = new Da
         ...(input.razorpayChargedAt ? { razorpayChargedAt: input.razorpayChargedAt } : {}),
     }
     const next: EntitlementDoc = { ...doc, email, tiers }
-    if (lateOldCharge(doc, input)) {
+    if (lateOldCharge(doc, input) || olderChargeOfSameSubscription(doc, input)) {
         // The newer active subscription stays as it is; the old charge only shows in payment_events.
         next.tiers = effectiveStates(doc!)
     }
@@ -286,7 +298,10 @@ function revokeScope(input: EntitlementRevokeInput, doc: EntitlementDoc | null):
     if (input.razorpayPaymentId && state?.razorpayPaymentId === input.razorpayPaymentId) {
         return { ...base, [`${prefix}razorpayPaymentId`]: input.razorpayPaymentId }
     }
-    if (input.razorpaySubscriptionId && state?.razorpaySubscriptionId === input.razorpaySubscriptionId) {
+    // A refund names one payment. A later payment of the same subscription holding the tier is a
+    // different, still paid month, so the shared subscription id alone does not reach it (M35).
+    const otherPayment = Boolean(input.razorpayPaymentId && state?.razorpayPaymentId && state.razorpayPaymentId !== input.razorpayPaymentId)
+    if (!otherPayment && input.razorpaySubscriptionId && state?.razorpaySubscriptionId === input.razorpaySubscriptionId) {
         return { ...base, [`${prefix}razorpaySubscriptionId`]: input.razorpaySubscriptionId }
     }
     const noIds = !state?.razorpayPaymentId && !state?.razorpaySubscriptionId && !state?.razorpayOrderId

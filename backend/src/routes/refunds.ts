@@ -77,6 +77,20 @@ export type PayBack = {
     fetchRefunds(paymentId: string): Promise<RefundEntity[]>
     refund(paymentId: string, amount: number, reference: string): Promise<RefundEntity>
     cancel(subscriptionId: string, atMonthEnd: boolean): Promise<unknown>
+    fetchSubscription?(subscriptionId: string): Promise<{ status?: string } | null>
+}
+
+/**
+ * Cancels a plan. "Already cancelled" counts as done: a crash after the payment company accepted
+ * leaves no mark here, and asking again is then refused for ever (M35).
+ */
+async function cancelPlan(pay: PayBack, subscriptionId: string, atMonthEnd: boolean): Promise<void> {
+    try {
+        await pay.cancel(subscriptionId, atMonthEnd)
+    } catch (err) {
+        const status = (await pay.fetchSubscription?.(subscriptionId).catch(() => null))?.status
+        if (status !== 'cancelled' && status !== 'completed' && status !== 'expired') throw err
+    }
 }
 
 export type RefundsDeps = {
@@ -104,6 +118,7 @@ export function razorpayBack(): PayBack | null {
             amount, speed: 'normal', receipt: reference, notes: { reference },
         }) as Promise<RefundEntity>,
         cancel: (id, atMonthEnd) => rzp.subscriptions.cancel(id, atMonthEnd),
+        fetchSubscription: (id) => rzp.subscriptions.fetch(id) as Promise<{ status?: string }>,
     }
 }
 
@@ -357,12 +372,13 @@ async function failClaim(
     const claims = effects.db.collection(REFUND_CLAIMS_COLLECTION)
     const claim = asClaim(await claims.findOne({ _id: claimId }))
     if (!claim) return
+    // Each write refuses a finished claim itself: the success may land between the read and here.
     const first = await claims.updateOne(
-        { _id: claimId, toldAt: { $exists: false } },
+        { _id: claimId, toldAt: { $exists: false }, state: { $ne: 'done' } },
         { $set: { state, why, toldAt: effects.now() } },
     )
     if (first.modifiedCount !== 1) {
-        await claims.updateOne({ _id: claimId }, { $set: { state, why } })
+        await claims.updateOne({ _id: claimId, state: { $ne: 'done' } }, { $set: { state, why } })
         return
     }
     if (!sale || !(claim.askedAt instanceof Date)) return
@@ -461,7 +477,7 @@ async function runClaim(claimId: string, sale: Purchase, effects: RefundEffects 
                 (sale.lastPaidAt && sale.lastPaidAt > sale.paidAt && claim.askedAt && sale.lastPaidAt > claim.askedAt
                     ? sale.lastPaymentId : undefined)
             // stopAskedAt records that cancellation succeeded. In particular it precedes the refund.
-            if (!sale.stopAskedAt) await pay.cancel(sale.order, !late)
+            if (!sale.stopAskedAt) await cancelPlan(pay, sale.order, !late)
             await db.collection(sale.store).updateOne(orderKey(sale), { $set: { stopAskedAt: claim.askedAt } })
             if (!late) {
                 await claims.updateOne({ _id: claimId }, { $set: { state: 'done', doneAt: effects.now(), stoppedDue: true } })
@@ -473,7 +489,7 @@ async function runClaim(claimId: string, sale: Purchase, effects: RefundEffects 
             claim = { ...claim, paymentId: late }
         } else {
             if (isRunning(sale) && !claim.subscriptionCancelledAt) {
-                await pay.cancel(sale.order, false)
+                await cancelPlan(pay, sale.order, false)
                 // Do not change the sale or tier while the refund itself is still pending.
                 await claims.updateOne({ _id: claimId }, { $set: { subscriptionCancelledAt: effects.now() } })
             }
@@ -492,11 +508,11 @@ async function runClaim(claimId: string, sale: Purchase, effects: RefundEffects 
         return 'waiting'
     }
     if (back.state === 'sent') {
-        await claims.updateOne({ _id: claimId }, {
+        const kept = await claims.updateOne({ _id: claimId, state: { $ne: 'done' } }, {
             $set: { state: 'sent', sentAt: effects.now(), refundId: back.refundId, amount: back.amount, paymentId },
             $unset: { why: '' },
         })
-        return 'sent'
+        return kept.modifiedCount === 1 ? 'sent' : 'done'
     }
     await finishRefund({ ...effects, paymentId, refundId: back.refundId, amount: back.amount, sale })
     return 'done'
