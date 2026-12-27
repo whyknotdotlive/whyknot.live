@@ -3,6 +3,7 @@ on:
   push:
     branches: [main, staging, testing, dj/features]
   pull_request:
+    branches: [main, staging, testing, dj/features, 'agent/**']
   workflow_dispatch:
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
