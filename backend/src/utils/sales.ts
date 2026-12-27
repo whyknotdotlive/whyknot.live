@@ -54,6 +54,45 @@ export async function markPaid(
     return first.modifiedCount === 1
 }
 
+/** How long one sender holds a letter before another may take it: a sender that died holds nothing. */
+export const MAIL_LEASE_MS = 10 * 60 * 1000
+
+/**
+ * Sends one letter once. The sender takes the row first (`<mark>Sending`), and the letter counts as
+ * sent (`<mark>`) only after it left. A sender that dies half way is replaced after the lease, so a
+ * letter may at worst arrive twice; it is never silently lost. Says whether it left now.
+ */
+export async function sendOnce(
+    rows: Pick<SalesCollection, 'updateOne'>,
+    key: Record<string, unknown>,
+    mark: string,
+    at: Date,
+    send: () => Promise<{ ok: boolean }>,
+    onError: (error: unknown) => void = () => {},
+): Promise<boolean> {
+    const sending = `${mark}Sending`
+    const took = await rows.updateOne(
+        {
+            ...key,
+            [mark]: { $exists: false },
+            $or: [{ [sending]: { $exists: false } }, { [sending]: { $lte: new Date(at.getTime() - MAIL_LEASE_MS) } }],
+        },
+        { $set: { [sending]: at } },
+    )
+    if (took.modifiedCount !== 1) return false
+    let ok = false
+    try {
+        ok = (await send()).ok
+    } catch (error) {
+        onError(error)
+    }
+    await rows.updateOne(
+        { ...key, [sending]: at },
+        ok ? { $set: { [mark]: at }, $unset: { [sending]: '' } } : { $unset: { [sending]: '' } },
+    )
+    return ok
+}
+
 export type Purchase = {
     /** Which collection holds the row, and by which key. */
     store: 'payment_orders' | 'subscriptions' | 'slot_orders'

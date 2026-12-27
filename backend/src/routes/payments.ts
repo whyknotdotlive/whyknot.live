@@ -8,7 +8,7 @@ import { validateEnv } from '../utils/env'
 import { connectMongo, getDb } from '../utils/mongo'
 import { getRazorpay, getSubscriptionPlanId, isPaymentsConfigured, planChargesOurPrice, PLANS } from '../utils/razorpay'
 import { agreedTo } from '../utils/sale-words'
-import { asPurchase, markPaid, saveConsent, type Purchase, type SalesDb } from '../utils/sales'
+import { asPurchase, markPaid, saveConsent, type Purchase, type SalesDb, sendOnce } from '../utils/sales'
 import { paidMail, sendSaleMail } from '../utils/sale-mails'
 
 import {
@@ -1134,15 +1134,16 @@ export async function mailPaid(
     id: { orderId: string } | { subscriptionId: string },
     db: SalesDb = getDb() as unknown as SalesDb,
     send = sendSaleMail,
-): Promise<void> {
+    at = new Date(),
+): Promise<boolean> {
     try {
         const row = await db.collection(store).findOne(id)
         const sale = row && asPurchase(store, row)
-        if (sale && (await send(paidMail(sale))).ok) {
-            await db.collection(store).updateOne(id, { $set: { paidMailAt: new Date() } })
-        }
+        // Taken before it is sent: the payment page, the webhook and the daily run can all arrive.
+        return Boolean(sale) && await sendOnce(db.collection(store), id, 'paidMailAt', at, () => send(paidMail(sale!)))
     } catch (err) {
         apiLogger.error('paid mail failed', { error: err instanceof Error ? err.message : 'Unknown' })
+        return false
     }
 }
 

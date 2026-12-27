@@ -18,7 +18,7 @@ export function isHttpUrl(value: unknown): value is string {
  * other than what an editor read. The answer is the parsed form, never the raw text.
  */
 export function publicHttpUrl(value: unknown): string | null {
-    if (typeof value !== 'string' || /[\s\u0000-\u001f\u007f]/.test(value)) return null
+    if (typeof value !== 'string' || /[\s\p{Cc}]/u.test(value)) return null
     if (!isHttpUrl(value)) return null
     return new URL(value).href
 }

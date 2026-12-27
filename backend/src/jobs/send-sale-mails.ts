@@ -4,14 +4,14 @@
  * - "you paid" emails that did not leave the first time;
  * - the six-month reminder of a running monthly plan;
  * - a warning to the grievance officer before a report's 48 hours, and its month, run out.
- * Each letter is marked before it counts as sent, so a second run on the same day sends nothing twice.
+ * Each letter is taken by one sender and marked only after it left (utils/sales.ts, sendOnce).
  */
 import { validateEnv } from '../utils/env'
 import { closeMongo, connectMongo, getDb } from '../utils/mongo'
 import { mailPaid } from '../routes/payments'
 import { REFUND_REQUESTS_COLLECTION, razorpayBack, resumeDueRefunds } from '../routes/refunds'
 import { moment, officerMail, reminderMail, sendSaleMail, type SaleMail, type SendSaleMail } from '../utils/sale-mails'
-import { asPurchase, isRunning, orderKey, type Purchase, type SalesDb } from '../utils/sales'
+import { asPurchase, isRunning, orderKey, sendOnce, type Purchase, type SalesDb } from '../utils/sales'
 
 const HOUR_MS = 60 * 60 * 1000
 const DAY_MS = 24 * HOUR_MS
@@ -25,14 +25,8 @@ const WARNINGS = [
 
 export async function sendDueSaleMails(db: SalesDb, now: Date, send: SendSaleMail = sendSaleMail): Promise<number> {
     let sent = 0
-    /** Marks first and takes the mark back if the letter did not leave. */
     const once = async (store: string, key: Record<string, unknown>, mark: string, letter: SaleMail) => {
-        const rows = db.collection(store)
-        const took = await rows.updateOne({ ...key, [mark]: { $exists: false } }, { $set: { [mark]: now } })
-        if (took.modifiedCount !== 1) return
-        const ok = await send(letter).then((result) => result.ok, () => false)
-        if (ok) sent += 1
-        else await rows.updateOne(key, { $unset: { [mark]: '' } })
+        if (await sendOnce(db.collection(store), key, mark, now, () => send(letter))) sent += 1
     }
 
     const missed = { paidAt: { $gte: new Date(now.getTime() - 60 * DAY_MS) }, paidMailAt: { $exists: false } }
@@ -46,8 +40,7 @@ export async function sendDueSaleMails(db: SalesDb, now: Date, send: SendSaleMai
     }
     receipts.sort((a, b) => a.paidAt.getTime() - b.paidAt.getTime())
     for (const { store, sale } of receipts.slice(0, 100)) {
-        await mailPaid(store, orderKey(sale) as { orderId: string }, db, send)
-        sent += 1
+        if (await mailPaid(store, orderKey(sale) as { orderId: string }, db, send, now)) sent += 1
     }
 
     const halfYearAgo = new Date(now)

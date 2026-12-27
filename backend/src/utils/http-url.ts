@@ -5,7 +5,7 @@
  * frontend/src/lib/http-url.ts, which repeats it on the build side.
  */
 export function publicHttpUrl(value: unknown): string | null {
-    if (typeof value !== 'string' || /[\s\u0000-\u001f\u007f]/.test(value)) return null
+    if (typeof value !== 'string' || /[\s\p{Cc}]/u.test(value)) return null
     try {
         const parsed = new URL(value)
         if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null

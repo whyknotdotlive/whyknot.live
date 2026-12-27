@@ -570,3 +570,46 @@ describe('a refund that has happened stays happened', () => {
         assert.equal(claimOf(s).state, 'done')
     })
 })
+
+// M35: a letter was marked as sent before it left, so a crash in between hid it for ever, and two
+// senders at once could both act on the same row.
+describe('a letter or a refund interrupted half way', () => {
+    it('sends the "you paid" letter on a later run when the first sender died mid-send', async () => {
+        const db = fakeDb({ payment_orders: [order()] })
+        const sent: string[] = []
+        const hang = () => new Promise<{ ok: boolean }>(() => {})
+        void mailPaid('payment_orders', { orderId: 'order_1' }, db as unknown as SalesDb, hang)
+        await new Promise((done) => setTimeout(done, 5))
+        assert.equal(db.stores.payment_orders[0].paidMailAt, undefined, 'not marked as sent before it left')
+        const ok = async (letter: SaleMail) => { sent.push(letter.subject); return { ok: true } }
+        await mailPaid('payment_orders', { orderId: 'order_1' }, db as unknown as SalesDb, ok)
+        assert.equal(sent.length, 0, 'the first sender still holds it')
+        await mailPaid('payment_orders', { orderId: 'order_1' }, db as unknown as SalesDb, ok, new Date(Date.now() + 11 * 60 * 1000))
+        assert.equal(sent.length, 1)
+    })
+
+    it('sends the "you paid" letter once when two senders run at the same moment', async () => {
+        const db = fakeDb({ payment_orders: [order()] })
+        let sent = 0
+        const ok = async () => { sent += 1; return { ok: true } }
+        await Promise.all([1, 2].map(() => mailPaid('payment_orders', { orderId: 'order_1' }, db as unknown as SalesDb, ok)))
+        assert.equal(sent, 1)
+        assert.ok(db.stores.payment_orders[0].paidMailAt)
+    })
+
+    it('asks the bank once when two repair runs find the same abandoned claim', async () => {
+        const s = shop({ payment_orders: [order()], refund_claims: [{
+            _id: 'refund:pay_1', want: 'refund', reference: 'WK-1', order: 'order_1', product: 'verified', email: BUYER,
+            askedAt: new Date('2026-12-03T10:00:00Z'), paymentId: 'pay_1', state: 'working', at: new Date('2026-12-03T10:00:00Z'),
+        }] })
+        // The bank answers slowly, so both runs are inside the attempt together.
+        const fetchPayment = s.pay.fetchPayment
+        const listed = s.pay.fetchRefunds
+        s.pay.fetchPayment = async (id) => { await new Promise((done) => setTimeout(done, 5)); return fetchPayment(id) }
+        s.pay.fetchRefunds = async (id) => { const seen = [...await listed(id)]; await new Promise((done) => setTimeout(done, 5)); return seen }
+        const run = () => resumeDueRefunds(s.db as unknown as SalesDb, s.pay, async () => ({ ok: true }), async () => {}, () => s.state.now)
+        await Promise.all([run(), run()])
+        assert.equal(s.calls.filter((call) => call.startsWith('refund ')).length, 1)
+        assert.equal(s.db.stores.refund_claims[0].state, 'done')
+    })
+})

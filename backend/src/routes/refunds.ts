@@ -47,7 +47,7 @@ import {
     refundVerdict,
     stopVerdict,
     type Purchase,
-    type SalesDb,
+    type SalesDb, sendOnce,
 } from '../utils/sales'
 
 import { hashMagicToken } from './maker-auth'
@@ -265,24 +265,16 @@ async function saleForPayment(db: SalesDb, paymentId: string): Promise<Purchase 
     return null
 }
 
-/** Mark before sending and roll the mark back on failure, so a daily retry cannot duplicate a letter. */
+/** One letter per claim and mark, also across retries and a process that died half way. */
 async function mailOnce(
     effects: RefundEffects,
     claimId: string,
     mark: string,
     letter: SaleMail,
 ): Promise<void> {
-    const claims = effects.db.collection(REFUND_CLAIMS_COLLECTION)
-    const markedAt = effects.now()
-    const took = await claims.updateOne({ _id: claimId, [mark]: { $exists: false } }, { $set: { [mark]: markedAt } })
-    if (took.modifiedCount !== 1) return
-    let ok = false
-    try {
-        ok = (await effects.send(letter)).ok
-    } catch (err) {
-        apiLogger.error('sale mail failed', { subject: letter.subject, error: errorText(err) })
-    }
-    if (!ok) await claims.updateOne({ _id: claimId, [mark]: markedAt }, { $unset: { [mark]: '' } })
+    await sendOnce(effects.db.collection(REFUND_CLAIMS_COLLECTION), { _id: claimId }, mark, effects.now(),
+        () => effects.send(letter),
+        (err) => apiLogger.error('sale mail failed', { subject: letter.subject, error: errorText(err) }))
 }
 
 /**
@@ -426,6 +418,7 @@ async function runClaim(claimId: string, sale: Purchase, effects: RefundEffects 
     if (claim.state === 'person') return 'waiting'
 
     if (claim.state === 'done') {
+        if (claim.askId) await db.collection(REFUND_REQUESTS_COLLECTION).updateOne({ _id: claim.askId }, { $set: { state: 'done' } })
         if (claim.paymentId && claim.receiptDue && !claim.receiptAt && typeof claim.amount === 'number') {
             await finishRefund({ ...effects, paymentId: claim.paymentId, refundId: claim.refundId, amount: claim.amount, sale })
         } else if (claim.stoppedDue && !claim.stoppedAt && claim.askedAt && (sale.paidAt || sale.currentEnd)) {
@@ -536,6 +529,12 @@ export async function resumeDueRefunds(
                 (claim.stoppedDue === true && !(claim.stoppedAt instanceof Date))))
         if (!due) continue
         try {
+            if (claim.state === 'working') {
+                // Take it as read: of two runs at once only one goes on to the bank (M35).
+                const took = await db.collection(REFUND_CLAIMS_COLLECTION).updateOne(
+                    { _id: claim._id, state: 'working', at: claim.at }, { $set: { at: now() } })
+                if (took.modifiedCount !== 1) continue
+            }
             const sale = await saleForClaim(db, claim)
             if (sale) await runClaim(claim._id, sale, { db, pay, send, revoke, now })
         } catch (err) {
