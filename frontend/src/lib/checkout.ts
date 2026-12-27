@@ -14,6 +14,7 @@
  */
 
 import { SELLER, isSellerComplete, type Seller } from './seller'
+import { isSellablePlan, type SellablePlan } from './prices'
 
 export type PaidPlan = 'verified' | 'pro' | 'team'
 
@@ -32,7 +33,7 @@ export const SPONSOR_LINK = { href: '/sponsor/', label: 'Sponsor a launch' } as 
 
 /** What a paid card offers: a checkout button, or the launch-update link while money is closed. */
 export type PlanCta =
-    | { kind: 'checkout'; plan: PaidPlan; label: string; href: undefined }
+    | { kind: 'checkout'; plan: SellablePlan; label: string; href: undefined }
     | { kind: 'updates'; label: string; href: string; plan: undefined }
 
 /**
@@ -45,8 +46,9 @@ export function isCheckoutOpen(env: Record<string, unknown> | undefined, seller:
     return String(raw ?? '').trim().toLowerCase() === 'true' && isSellerComplete(seller)
 }
 
-/** The CTA for one paid tier, in the state money is actually in. */
-export function planCta(plan: PaidPlan, open: boolean): PlanCta {
+/** The CTA for one paid tier, or null when that plan delivers nothing we may sell. */
+export function planCta(plan: PaidPlan, open: boolean): PlanCta | null {
+    if (!isSellablePlan(plan)) return null
     if (open) return { kind: 'checkout', plan, label: PLAN_CTA[plan], href: undefined }
     return { kind: 'updates', label: 'Follow launch updates', href: '/newsletter/#subscribe', plan: undefined }
 }

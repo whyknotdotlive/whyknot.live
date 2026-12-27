@@ -14,6 +14,14 @@ export const PRICES = {
     },
 } as const
 
+/** New sales only. Historic pro/team payments still use their existing verify and refund paths. */
+export const SELLABLE_PLANS = ['verified'] as const
+export type SellablePlan = (typeof SELLABLE_PLANS)[number]
+
+export function isSellablePlan(value: unknown): value is SellablePlan {
+    return typeof value === 'string' && (SELLABLE_PLANS as readonly string[]).includes(value)
+}
+
 export type Currency = keyof typeof PRICES
 
 export const DEFAULT_CURRENCY: Currency = 'INR'

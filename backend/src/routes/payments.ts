@@ -1,6 +1,6 @@
 import { Hono, type Context } from 'hono'
 import { isCheckoutOpen } from '../utils/checkout'
-import { DEFAULT_CURRENCY, PRICES, asksForOtherCurrency, pricedCurrency } from '../utils/prices'
+import { DEFAULT_CURRENCY, PRICES, asksForOtherCurrency, isSellablePlan, pricedCurrency } from '../utils/prices'
 import { z } from 'zod'
 import { bodyLimit } from 'hono/body-limit'
 import crypto from 'node:crypto'
@@ -268,14 +268,17 @@ router.post('/payments/create-subscription', async (c) => {
     if (!isCheckoutOpen()) {
         return c.json({ error: 'checkout_closed' }, 503)
     }
-    if (!isPaymentsConfigured()) {
-        return c.json({ error: 'payments_not_configured' }, 503)
-    }
     const body = await c.req.json().catch(() => null)
     if (asksForOtherCurrency(body)) return c.json({ error: 'currency_not_supported' }, 400)
     const parsed = createSubSchema.safeParse(body)
     if (!parsed.success) {
         return c.json({ error: 'invalid_request' }, 400)
+    }
+    if (!isSellablePlan(parsed.data.plan)) {
+        return c.json({ error: 'plan_not_for_sale', message: 'This plan is not for sale.' }, 400)
+    }
+    if (!isPaymentsConfigured()) {
+        return c.json({ error: 'payments_not_configured' }, 503)
     }
     if (!agreedTo(parsed.data.plan, parsed.data.agreed)) return c.json({ error: 'agreement_needed' }, 400)
     const planId = getSubscriptionPlanId(parsed.data.plan)
