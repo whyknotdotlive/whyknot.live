@@ -505,7 +505,8 @@ async function runClaim(claimId: string, sale: Purchase, effects: RefundEffects 
             $set: { state: 'sent', sentAt: effects.now(), refundId: back.refundId, amount: back.amount, paymentId },
             $unset: { why: '' },
         })
-        return kept.modifiedCount === 1 ? 'sent' : 'done'
+        // Matched, not modified: writing the same values again is still a refund on its way.
+        return kept.matchedCount === 0 ? 'done' : 'sent'
     }
     await finishRefund({ ...effects, paymentId, refundId: back.refundId, amount: back.amount, sale })
     return 'done'
@@ -722,9 +723,12 @@ export function createRefundsRouter(deps: RefundsDeps = {}): Hono {
         }
 
         const handOver = async (state: 'waiting' | 'person', why: string): Promise<Response> => {
-            const first = await claims.updateOne({ _id: id, toldAt: { $exists: false } }, { $set: { state, why, toldAt: now() } })
-            if (first.modifiedCount !== 1) await claims.updateOne({ _id: id }, { $set: { state, why } })
-            else {
+            // A refund that finished meanwhile stays finished, and nobody is told it needs a person.
+            const first = await claims.updateOne({ _id: id, toldAt: { $exists: false }, state: { $ne: 'done' } }, { $set: { state, why, toldAt: now() } })
+            if (first.modifiedCount !== 1) {
+                const kept = await claims.updateOne({ _id: id, state: { $ne: 'done' } }, { $set: { state, why } })
+                if (kept.matchedCount === 0) return answer('done')
+            } else {
                 await mail(waitingMail(sale, want, reference, askedAt))
                 await mail(officerMail(`${want} ${reference} needs a person`, [
                     `${sale.email} asked at ${askedAt.toISOString()} to ${want === 'stop' ? 'stop' : 'get a refund for'} ${productLabel(sale.product)}, order ${sale.order}.`,

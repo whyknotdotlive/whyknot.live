@@ -440,3 +440,14 @@ describe('charges of one subscription keep their own place', () => {
         }
     })
 })
+
+describe('an older charge after a refund', () => {
+    it('does not switch a refunded tier on again', async () => {
+        const store = new MemoryEntitlements()
+        const feb = { email: 'buyer@example.com', tier: 'pro' as const, razorpaySubscriptionId: 'sub_1', razorpayPaymentId: 'pay_feb', razorpayChargedAt: new Date('2027-02-01T00:00:00Z') }
+        await applyEntitlementGrant(store, feb)
+        await applyEntitlementRevoke(store, { email: 'buyer@example.com', tier: 'pro', reason: 'refunded', razorpayPaymentId: 'pay_feb', razorpaySubscriptionId: 'sub_1' })
+        await applyEntitlementGrant(store, { ...feb, razorpayPaymentId: 'pay_jan', razorpayChargedAt: new Date('2027-01-01T00:00:00Z') })
+        assert.strictEqual(store.doc?.tiers?.pro?.status, 'refunded')
+    })
+})

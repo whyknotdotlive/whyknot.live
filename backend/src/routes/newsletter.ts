@@ -204,6 +204,12 @@ router.post('/newsletter/subscribe', async (c) => {
 
         const res = await db.collection<NewsletterSubscriberDoc>('newsletter_subscribers').insertOne(document)
 
+        // The reader may have left while this was being written: the mark wins, and no mail goes.
+        if (await db.collection('newsletter_unsubscribes').findOne({ emailHash: unsubscribeToken })) {
+            await db.collection('newsletter_subscribers').deleteOne({ unsubscribeToken })
+            return c.json({ error: 'already_exists', status: 'unsubscribed' }, 409)
+        }
+
         apiLogger.info('Newsletter subscriber created (pending double opt-in)', {
             email,
             source: parsed.data.source,

@@ -135,16 +135,17 @@ async function stillWanted(db: WatchAlertsDb, slug: string, email: string, alert
  * Take one outbox row for this attempt alone: pending, or a send whose lease ran out. The write
  * matches the row exactly as read, so of two flushes at once only one gets it (M35).
  */
-async function claimRow(db: WatchAlertsDb, row: Record<string, unknown>, now: () => Date): Promise<boolean> {
+async function claimRow(db: WatchAlertsDb, row: Record<string, unknown>, now: () => Date): Promise<Record<string, unknown> | null> {
     const at = now()
     const filter: Record<string, unknown> = { _id: row._id, status: row.status ?? 'pending' }
     if (row.status === 'sending') {
         const since = row.claimedAt instanceof Date ? row.claimedAt.valueOf() : Number.NaN
-        if (!(at.valueOf() - since >= SENDING_LEASE_MS)) return false
+        if (!(at.valueOf() - since >= SENDING_LEASE_MS)) return null
         filter.claimedAt = row.claimedAt
     }
     const res = await db.collection(WATCH_ALERT_SENDS_COLLECTION).updateOne(filter, { $set: { status: 'sending', claimedAt: at } })
-    return (res as { matchedCount?: number }).matchedCount === 1
+    // The filter every later write of this attempt uses: a slower, replaced attempt changes nothing.
+    return (res as { matchedCount?: number }).matchedCount === 1 ? { _id: row._id, status: 'sending', claimedAt: at } : null
 }
 
 async function attemptSend(
@@ -159,10 +160,11 @@ async function attemptSend(
         ? (row.alertKey as WatchAlertKey)
         : 'reviews'
     // A row that waited in the outbox is mailed only to somebody who still wants it, and only once.
-    if (!(await claimRow(db, row, now))) return false
+    const mine = await claimRow(db, row, now)
+    if (!mine) return false
     try {
         if (!(await stillWanted(db, slug, email.trim().toLowerCase(), alertKey))) {
-            await db.collection(WATCH_ALERT_SENDS_COLLECTION).updateOne({ _id: row._id, status: 'sending' }, { $set: { status: 'cancelled', cancelledAt: now() } })
+            await db.collection(WATCH_ALERT_SENDS_COLLECTION).updateOne(mine, { $set: { status: 'cancelled', cancelledAt: now() } })
             return false
         }
         const secret = getWatchAlertSecret()
@@ -205,12 +207,12 @@ async function attemptSend(
                 reason: result.reason,
                 error: result.error,
             })
-            await db.collection(WATCH_ALERT_SENDS_COLLECTION).updateOne({ _id: row._id, status: 'sending' }, { $set: { status: 'pending' } })
+            await db.collection(WATCH_ALERT_SENDS_COLLECTION).updateOne(mine, { $set: { status: 'pending' } })
             return false
         }
         const sentAt = now()
         await db.collection(WATCH_ALERT_SENDS_COLLECTION).updateOne(
-            { _id: row._id },
+            mine,
             { $set: { status: 'sent', sentAt } },
         )
         return true
@@ -221,7 +223,7 @@ async function attemptSend(
             error: err instanceof Error ? err.message : 'Unknown error',
         })
         try {
-            await db.collection(WATCH_ALERT_SENDS_COLLECTION).updateOne({ _id: row._id, status: 'sending' }, { $set: { status: 'pending' } })
+            await db.collection(WATCH_ALERT_SENDS_COLLECTION).updateOne(mine, { $set: { status: 'pending' } })
         } catch {
             // The lease runs out and the next flush takes it again.
         }

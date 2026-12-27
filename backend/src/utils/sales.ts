@@ -11,7 +11,7 @@ export interface SalesCollection {
     findOne(filter: Row): Promise<Row | null>
     find(filter: Row): { toArray(): Promise<Row[]> }
     insertOne(doc: Row): Promise<unknown>
-    updateOne(filter: Row, update: Row, options?: { upsert: boolean }): Promise<{ modifiedCount?: number }>
+    updateOne(filter: Row, update: Row, options?: { upsert: boolean }): Promise<{ matchedCount?: number; modifiedCount?: number }>
 }
 
 export interface SalesDb {
@@ -48,7 +48,9 @@ export async function markPaid(
 ): Promise<boolean> {
     const { paymentId, paidAt, currentEnd } = payment
     if (currentEnd) {
-        await rows.updateOne(id, { $set: { currentEnd, lastPaymentId: paymentId, lastPaidAt: paidAt } })
+        // Only forwards: a renewal delivered late must not move the latest charge or the end date back.
+        await rows.updateOne({ ...id, $or: [{ lastPaidAt: { $exists: false } }, { lastPaidAt: { $lt: paidAt } }] },
+            { $set: { currentEnd, lastPaymentId: paymentId, lastPaidAt: paidAt } })
     }
     const first = await rows.updateOne({ ...id, paidAt: { $exists: false } }, { $set: { paymentId, paidAt } })
     return first.modifiedCount === 1

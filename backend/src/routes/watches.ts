@@ -420,6 +420,11 @@ export function createWatchesRouter(deps: WatchesDeps = {}): Hono {
                             : {}),
                     },
                 )
+                // Two links pressed at once each saw the other alert still on: look again, in the write itself.
+                await collection.updateOne(
+                    { slug, email, deviceKey: watch.deviceKey, ...Object.fromEntries(WATCH_ALERT_KEYS.map((key) => [`alerts.${key}`, { $ne: true }])) },
+                    { $unset: { email: 1, emailStatus: 1, emailConfirmTokenHash: 1, emailConfirmExpiresAt: 1 } },
+                )
             }
             const outbox = db.collection(WATCH_ALERT_SENDS_COLLECTION)
             const queued = await outbox.find({ slug, email, alertKey }).toArray()

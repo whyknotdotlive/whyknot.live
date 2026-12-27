@@ -187,7 +187,8 @@ function flatSets(doc: EntitlementDoc, now: Date): Record<string, unknown> {
 function olderChargeOfSameSubscription(doc: EntitlementDoc | null, input: EntitlementGrantInput): boolean {
     if (!doc || !input.razorpaySubscriptionId) return false
     const current = effectiveStates(doc)[input.tier]
-    if (current?.status !== 'active' || current.razorpaySubscriptionId !== input.razorpaySubscriptionId) return false
+    // Also when it was refunded or cancelled since: an older charge must not switch the tier on again.
+    if (!current || current.razorpaySubscriptionId !== input.razorpaySubscriptionId) return false
     if (!current.razorpayChargedAt || current.razorpayPaymentId === input.razorpayPaymentId) return false
     return !input.razorpayChargedAt || input.razorpayChargedAt < current.razorpayChargedAt
 }

@@ -348,7 +348,7 @@ export async function checkMongoHealth(): Promise<boolean> {
         indexRetry ??= verifyRequiredIndexes(db).finally(() => {
             indexRetry = null
         })
-        await indexRetry
+        await pingWithinTimeout(() => indexRetry!)
     } else if (pingHealthy && missingRequired.length > 0 && Date.now() - lastIndexAttempt >= 60_000) {
         if (!indexRetry) {
             const wanted = new Set(missingRequired)

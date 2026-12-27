@@ -1,3 +1,4 @@
+import { resetLocalRateLimiter } from '../utils/rate-limit'
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
 import { Hono } from 'hono'
@@ -848,5 +849,35 @@ describe('newsletter email links and unsubscribe removal', () => {
             assert.deepStrictEqual(await resubscribe.json(), { error: 'already_exists', status: 'unsubscribed' })
             assert.strictEqual(rows.length, 0)
         })
+    })
+})
+
+describe('an unsubscribe that lands while a subscribe is being written', () => {
+    it('wins: no row with the address is left', async () => {
+        const address = 'racer@example.com'
+        const rows: NewsletterSubscriberDoc[] = []
+        const db = fakeNewsletterDb(rows)
+        const collection = db.collection
+        db.collection = ((name: string) => {
+            const real = collection(name)
+            if (name !== 'newsletter_subscribers') return real
+            const writer = real as ReturnType<typeof fakeNewsletterCollection>
+            return {
+                ...writer,
+                insertOne: async (doc: NewsletterSubscriberDoc) => {
+                    db.unsubscribes.push({ emailHash: doc.unsubscribeToken })
+                    return writer.insertOne(doc)
+                },
+                deleteOne: async () => {
+                    rows.splice(0, rows.length)
+                    return { deletedCount: 1 }
+                },
+            }
+        }) as typeof db.collection
+        swappedDb = db as unknown as ReturnType<typeof fakeNewsletterDb>
+        resetLocalRateLimiter()
+        const res = await postSubscribeThroughRoute(address)
+        assert.strictEqual(res.status, 409)
+        assert.strictEqual(rows.length, 0)
     })
 })

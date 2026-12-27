@@ -613,3 +613,15 @@ describe('a letter or a refund interrupted half way', () => {
         assert.equal(s.db.stores.refund_claims[0].state, 'done')
     })
 })
+
+describe('a renewal delivered late', () => {
+    it('never moves the latest charge or the end of the month back', async () => {
+        const db = fakeDb({ subscriptions: [plan()] })
+        const rows = db.collection('subscriptions')
+        const id = { subscriptionId: 'sub_1' }
+        await markPaid(rows, id, { paymentId: 'pay_feb', paidAt: new Date('2027-02-01T10:00:00Z'), currentEnd: new Date('2027-03-01T10:00:00Z') })
+        await markPaid(rows, id, { paymentId: 'pay_jan', paidAt: new Date('2027-01-01T10:00:00Z'), currentEnd: new Date('2027-02-01T10:00:00Z') })
+        assert.equal(db.stores.subscriptions[0].lastPaymentId, 'pay_feb')
+        assert.equal((db.stores.subscriptions[0].currentEnd as Date).toISOString(), '2027-03-01T10:00:00.000Z')
+    })
+})

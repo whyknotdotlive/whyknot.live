@@ -387,8 +387,9 @@ export function createAdminClaimsRouter(deps: AdminClaimsDeps = {}): Hono {
         const previous = (Array.isArray(held.previousOwners) ? held.previousOwners : []) as Row[]
         // Undoing a move gives the earlier owner their account id back, and with it their reviews.
         const returning = [...previous].reverse().find((owner) => owner.email === email)
-        await makers.updateOne(
-          { normalizedHandle },
+        // Only from the account as read: of two moves at once one is refused, so no owner drops from the record.
+        const moved = await makers.updateOne(
+          { normalizedHandle, email: held.email },
           {
             $set: {
               email,
@@ -402,6 +403,7 @@ export function createAdminClaimsRouter(deps: AdminClaimsDeps = {}): Hono {
             },
           },
         )
+        if (moved.matchedCount === 0) return c.json({ error: 'changed_meanwhile' }, 409)
       }
       // Giving the handle settles it only after its account row is safely stored.
       for (const claim of rivalClaims) {

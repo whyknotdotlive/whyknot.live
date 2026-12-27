@@ -71,6 +71,8 @@ function matches(row: Row, filter: Row = {}): boolean {
         }
         if (cond && typeof cond === 'object' && !Array.isArray(cond) && !(cond instanceof Date)) {
             const c = cond as Row
+            if ('$exists' in c) return (row[key] !== undefined) === Boolean(c.$exists)
+            if ('$in' in c) return (c.$in as unknown[]).some((v) => v === row[key] || (v === null && row[key] === undefined))
             if ('$regex' in c) {
                 return new RegExp(
                     String(c.$regex),
@@ -867,6 +869,17 @@ describe('POST /admin/newsletter/preview and POST /admin/newsletter/send', () =>
             // Archive published to newsletter_issues
             assert.equal(db.collections.newsletter_issues.length, 1)
             assert.equal(db.collections.newsletter_issues[0].slug, 'issue-7')
+
+            // The admin form sends no number: the archive still needs one, or the build drops the issue.
+            const unnumbered = await router.request('/admin/newsletter/send', {
+                method: 'POST',
+                headers: { 'content-type': 'application/json', origin: 'https://whyknot.live', cookie: await makeCookie() },
+                body: JSON.stringify({ ...validNewsletterPayload(), underdog: { name: 'Another', tagline: 'Another underdog', url: 'https://another.example' }, meta: { date: '2026-12-22' } }),
+            })
+            assert.equal(unnumbered.status, 200)
+            assert.equal(db.collections.newsletter_issues.at(-1)!.number, 8)
+            sentEmails.splice(2)
+            db.collections.newsletter_sends.splice(2)
 
             // The same issue again: only the reader whose letter failed is tried again.
             const again = await router.request('/admin/newsletter/send', {

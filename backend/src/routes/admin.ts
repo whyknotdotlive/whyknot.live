@@ -530,7 +530,9 @@ export function createAdminRouter(deps: AdminDeps = {}): Hono {
       const today = at.toISOString().slice(0, 10)
       // Approval gives an unvoted launch its full Monday-to-Monday week. A voted launch keeps its
       // day and result; a future legacy off-Monday moves to the Monday after that stored day.
-      const before = status === 'approved' ? (await db.collection('submissions').find({ slug: c.req.param('slug') }).toArray())[0] : null
+      // Read once: the slot is chosen from the same row the write below insists on.
+      const row = status === 'rejected' ? null : await db.collection('submissions').findOne({ slug: c.req.param('slug') })
+      const before = status === 'approved' ? row : null
       const storedDay = String(before?.slotDate ?? '')
       const storedAt = new Date(storedDay)
       // Match the stored YYYY-MM-DD contract, not a date JavaScript silently normalised.
@@ -546,10 +548,9 @@ export function createAdminRouter(deps: AdminDeps = {}): Hono {
       // live again; when somebody else has it by now, the unique index refuses and nothing changes.
       // The write matches the row exactly as read here (status and address), so a review that waited
       // while the owner replaced the pitch, or another review landed, changes nothing (M35).
-      const row = status === 'rejected' ? null : await db.collection('submissions').findOne({ slug: c.req.param('slug') })
       const takesBack = typeof row?.releasedUrl === 'string' && row.urlNormalized !== row.releasedUrl ? row.releasedUrl : null
       const res = await db.collection('submissions').updateOne(
-        { slug: c.req.param('slug'), ...(row ? { status: row.status, ...(row.urlNormalized !== undefined ? { urlNormalized: row.urlNormalized } : {}) } : {}) },
+        { slug: c.req.param('slug'), ...(row ? { status: row.status, urlNormalized: row.urlNormalized ?? { $exists: false } } : {}), ...(movedSlot && !row?.votes ? { votes: { $in: [null, 0] } } : {}) },
         {
           $set: {
             status, reviewReason: parsed.data.reason ?? null, reviewedAt: at, ...(movedSlot ? { slotDate: movedSlot } : {}),
@@ -740,6 +741,13 @@ export function createAdminRouter(deps: AdminDeps = {}): Hono {
     const total = (status: string) => attempts.filter((row) => row.status === status).length
     const archive = issueArchiveDocument(issue, { sent: total('sent'), failed: total('failed') }, now())
     if (archive) {
+      // The archive drops an issue without a number, and the admin form sends none: give it the next one,
+      // and the same one when the same issue is sent again. The slug, which stops double mail, stays.
+      if (!(Number(archive.number) > 0)) {
+        const held = await db.collection('newsletter_issues').findOne({ slug: issue.slug })
+        const latest = await db.collection('newsletter_issues').find({}).sort({ number: -1 }).limit(1).toArray()
+        archive.number = Number(held?.number) > 0 ? held!.number : Number(latest[0]?.number ?? 0) + 1
+      }
       await db.collection('newsletter_issues').updateOne(
         { slug: issue.slug },
         { $set: archive },
