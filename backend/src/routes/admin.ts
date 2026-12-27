@@ -542,12 +542,14 @@ export function createAdminRouter(deps: AdminDeps = {}): Hono {
           movedSlot = nextMonday(future ? storedAt : at).toISOString().slice(0, 10)
         }
       }
-      // A rejected pitch gave its address up. To live again it must take it back; when somebody else
-      // has it by now, the unique index refuses and nothing changes.
+      // A pitch that gave its address up (rejected, or replaced by its owner) must take it back to
+      // live again; when somebody else has it by now, the unique index refuses and nothing changes.
+      // The write matches the row exactly as read here (status and address), so a review that waited
+      // while the owner replaced the pitch, or another review landed, changes nothing (M35).
       const row = status === 'rejected' ? null : await db.collection('submissions').findOne({ slug: c.req.param('slug') })
-      const takesBack = row?.status === 'rejected' && typeof row.releasedUrl === 'string' ? row.releasedUrl : null
+      const takesBack = typeof row?.releasedUrl === 'string' && row.urlNormalized !== row.releasedUrl ? row.releasedUrl : null
       const res = await db.collection('submissions').updateOne(
-        { slug: c.req.param('slug') },
+        { slug: c.req.param('slug'), ...(row ? { status: row.status, ...(row.urlNormalized !== undefined ? { urlNormalized: row.urlNormalized } : {}) } : {}) },
         {
           $set: {
             status, reviewReason: parsed.data.reason ?? null, reviewedAt: at, ...(movedSlot ? { slotDate: movedSlot } : {}),
@@ -556,7 +558,7 @@ export function createAdminRouter(deps: AdminDeps = {}): Hono {
           ...(takesBack ? { $unset: { releasedUrl: '' } } : {}),
         }
       )
-      if (res.matchedCount === 0) return c.json({ error: 'not_found' }, 404)
+      if (res.matchedCount === 0) return c.json({ error: row ? 'changed_meanwhile' : 'not_found' }, row ? 409 : 404)
       // Note: paid-skip refund on reject is wired when Razorpay refunds land (submit-flow follow-up).
       return c.json({ ok: true, status })
     } catch (err) {

@@ -694,6 +694,56 @@ describe('GET /admin/submissions and POST /admin/submissions/:slug', () => {
         })
     })
 
+    // M35: an approval that read pitch A, then waited while the owner replaced A with B and B was
+    // approved, used to finish anyway and leave two approved launches on one address.
+    it('a stale approval never puts a second launch on an address another approved pitch holds', async () => {
+        await withEnv({}, async () => {
+            const db = createFakeDb({ collections: { submissions: [
+                { slug: 'pitch-a', status: 'queued', urlNormalized: 'https://same.example', slotDate: '2099-01-05' },
+            ] } })
+            const router = createAdminRouter({ db: async () => db, now: () => FIXED_NOW })
+            const cookie = await makeCookie()
+            const review = (slug: string) => router.request(`/admin/submissions/${slug}`, {
+                method: 'POST',
+                headers: { 'content-type': 'application/json', origin: 'https://whyknot.live', cookie },
+                body: JSON.stringify({ decision: 'approved' }),
+            })
+            const collection = db.collection
+            let raced = false
+            db.collection = ((name: string) => {
+                const real = collection(name)
+                return {
+                    ...real,
+                    // The unique index on urlNormalized, which the fake does not have.
+                    updateOne: async (filter: Record<string, unknown>, update: { $set?: Record<string, unknown> }, options?: { upsert?: boolean }) => {
+                        const wanted = update.$set?.urlNormalized
+                        if (wanted && db.collections.submissions.some((row) => row.urlNormalized === wanted && row.slug !== filter.slug))
+                            throw Object.assign(new Error('E11000'), { code: 11000 })
+                        return real.updateOne(filter, update, options)
+                    },
+                    findOne: async (...args: Parameters<typeof real.findOne>) => {
+                        const read = await real.findOne(...args)
+                        // What the route read stays what it read: the fake hands out live rows.
+                        const found = read ? structuredClone(read) : read
+                        if (!raced && (args[0] as { slug?: string }).slug === 'pitch-a') {
+                            raced = true
+                            // Meanwhile: the owner replaces A with B, and B is approved.
+                            const a = db.collections.submissions[0]
+                            Object.assign(a, { status: 'rejected', reviewReason: 'replaced by the verified owner', urlNormalized: 'https://same.example#released:pitch-a', releasedUrl: 'https://same.example' })
+                            db.collections.submissions.push({ slug: 'pitch-b', status: 'approved', urlNormalized: 'https://same.example', slotDate: '2099-01-05' })
+                        }
+                        return found
+                    },
+                }
+            }) as typeof collection
+            const stale = await review('pitch-a')
+            assert.equal(stale.status, 409)
+            const approved = db.collections.submissions.filter((row) => row.status === 'approved').map((row) => row.slug)
+            assert.deepEqual(approved, ['pitch-b'])
+            db.collection = collection
+        })
+    })
+
     it('updates submission status on review, rejects invalid decisions, and returns 404 for unknown slug', async () => {
         await withEnv({}, async () => {
             const db = createFakeDb({
