@@ -1,12 +1,19 @@
 ---
+import { policyUpdatedLabel } from '../lib/policy-date';
+import { countingOn } from '../lib/counting';
 import Layout from '../layouts/Layout.astro';
 
-const lastUpdated = "December 24, 2026";
+const lastUpdated = policyUpdatedLabel;
+const counting = countingOn(import.meta.env);
+const summary = counting
+  ? 'WhyKnot sets no cookies unless you agree to Google Analytics. The things this site can keep in your browser, in one table.'
+  : 'WhyKnot sets no cookies. The things this site can keep in your browser, in one table.';
+
 const schema = {
   "@context": "https://schema.org",
   "@type": "WebPage",
   "name": "Cookie Policy - WhyKnot",
-  "description": "WhyKnot sets no cookies unless you agree to Google Analytics. The things this site can keep in your browser, in one table.",
+  "description": summary,
   "url": "https://www.whyknot.live/cookie-policy/"
 };
 
@@ -19,19 +26,21 @@ const rows = [
   {
     name: "Analytics",
     what: "Third-party measurement of who visits and what they read",
-    status: "If you agree, Google Analytics counts your visit. It uses cookies whose names start with _ga, which are deleted if you change your answer to no.",
+    status: counting
+      ? "PostHog counts visits, clicks, page speed and page errors with no cookie. If you agree, Google Analytics also counts your visit. It uses cookies whose names start with _ga, which last one year and are deleted if you change your answer to no."
+      : "Visit counting is not switched on. PostHog and Google Analytics receive nothing.",
   },
   {
     name: "Preference storage",
-    what: "Your light or dark choice, the dismissed notice, your answer about Google Analytics, a screener result until the tab closes, and one random device key for a profile you watch",
-    status: "Kept in this browser, never sent — except that device key, which this browser sends so a watch is counted and its alert choices are remembered. It holds no name or address, and clearing this site's data removes it.",
+    what: "Your light or dark choice, the dismissed notice, your answer about Google Analytics, a choice not to be counted, a screener result until the tab closes, and one random device key for a profile you watch",
+    status: "Kept in this browser, never sent — except that device key, which this browser sends so a watch is counted and its alert choices are remembered, and a completed screener report, which is also kept on our server and removed after three years. The device key holds no name or address, and clearing this site's data removes it.",
   },
 ];
 ---
 
 <Layout
   title="Cookie Policy - WhyKnot"
-  description="WhyKnot sets no cookies unless you agree to Google Analytics. The things this site can keep in your browser, in one table."
+  description={summary}
   keywords="cookie policy, local storage, tracking, privacy, WhyKnot"
   schema={schema}
 >
@@ -42,7 +51,7 @@ const rows = [
           <h1 class="page-title">Cookie Policy</h1>
           <p class="last-updated">Last updated: {lastUpdated}</p>
           <p class="intro-text">
-            This site sets no cookies unless you agree to Google Analytics. Everything a browser
+            {counting ? 'This site sets no cookies unless you agree to Google Analytics.' : 'This site sets no cookies.'} Everything a browser
             can hold for WhyKnot is in the table below.
           </p>
         </div>
@@ -85,7 +94,10 @@ const rows = [
                 </table>
               </div>
               <p>
-                You can change your answer about Google Analytics,
+                A completed screener report is kept on our server and removed after three years.
+              </p>
+              <p>
+                You can switch visit counting off{counting && ', or change your answer about Google Analytics,'}
                 under Cookie settings at the foot of any page.
               </p>
             </section>
@@ -94,7 +106,7 @@ const rows = [
               <h2>Removing it</h2>
               <p>
                 Clearing this site's data in your browser removes the light or dark choice, the
-                dismissed notice, your analytics choice, any Google Analytics cookies and the device
+                dismissed notice, both counting choices, any Google Analytics cookies and the device
                 key in one step. Nothing on our side needs telling;
                 a page's view total is a number with no one attached to it, so there is nothing to
                 undo there.

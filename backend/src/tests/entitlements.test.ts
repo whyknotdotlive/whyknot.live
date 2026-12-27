@@ -5,6 +5,10 @@ import {
     applyEntitlementRevoke,
     buildEntitlementGrant,
     buildEntitlementRevoke,
+    completePaymentEvent,
+    EVENT_STALE_MS,
+    PaymentEventBusyError,
+    recordPaymentEvent,
     selectEntitlement,
     type EntitlementDoc,
     type EntitlementsCollection,
@@ -126,7 +130,7 @@ describe('entitlement grants never lower a paid tier', () => {
         assert.strictEqual(store.doc?.tiers?.verified?.razorpayPaymentId, 'pay_verified', 'the winning concurrent purchase survives')
     })
 
-    it('writes the requested tier when there is no higher row', () => {
+    it('mirrors the same live tier and payment ids for the old flat-only version', () => {
         const write = buildEntitlementGrant({
             email: 'buyer@example.com',
             tier: 'verified',
@@ -134,7 +138,9 @@ describe('entitlement grants never lower a paid tier', () => {
         })
         assert.strictEqual(write.update.$set['tiers.verified.status'], 'active')
         assert.strictEqual(write.update.$set['tiers.verified.razorpayPaymentId'], 'pay_1')
-        assert.strictEqual(write.update.$set.tier, undefined, 'no unconditional flat tier write remains')
+        assert.strictEqual(write.update.$set.tier, 'verified')
+        assert.strictEqual(write.update.$set.status, 'active')
+        assert.strictEqual(write.update.$set.razorpayPaymentId, 'pay_1')
     })
 })
 
@@ -183,7 +189,7 @@ describe('selectEntitlement reads the legacy top-level tier', () => {
             status: 'active',
             tiers: { team: { status: 'refunded' } },
         })
-        assert.strictEqual(refunded, null, 'a refunded team row is not a paid tier')
+        assert.strictEqual(refunded?.status, 'refunded', 'the old reader also sees that Team has ended')
 
         const cancelled = selectEntitlement({
             email: 'buyer@example.com',
@@ -191,7 +197,7 @@ describe('selectEntitlement reads the legacy top-level tier', () => {
             status: 'active',
             tiers: { team: { status: 'cancelled' } },
         })
-        assert.strictEqual(cancelled, null, 'a cancelled team row is not a paid tier')
+        assert.strictEqual(cancelled?.status, 'cancelled', 'the old reader also sees that Team has ended')
     })
 
     it('falls back to a lower active tier when the flat tier was refunded in its own record', () => {
@@ -221,11 +227,11 @@ describe('selectEntitlement reads the legacy top-level tier', () => {
 
     // The branch this covers is the fallback: no active state anywhere. A legacy row that never
     // recorded a status is still readable; a row whose status says refunded is not a paid tier.
-    it('returns null for a row whose flat status is no longer active', () => {
+    it('returns the last ended tier rather than a false active status', () => {
         const refunded = selectEntitlement({ email: 'buyer@example.com', tier: 'pro', status: 'refunded' })
-        assert.strictEqual(refunded, null)
+        assert.strictEqual(refunded?.status, 'refunded')
         const cancelled = selectEntitlement({ email: 'buyer@example.com', tier: 'team', status: 'cancelled' })
-        assert.strictEqual(cancelled, null)
+        assert.strictEqual(cancelled?.status, 'cancelled')
     })
 
     it('still reads a legacy row that carries no status at all', () => {
@@ -271,7 +277,8 @@ describe('a refund writes the tier back', () => {
             razorpayPaymentId: 'pay_TEAM1',
             razorpayRefundId: 'rfnd_1',
         })
-        assert.strictEqual(selectEntitlement(store.doc), null, 'the refunded team is not a paid tier')
+        assert.strictEqual(selectEntitlement(store.doc)?.status, 'refunded', 'both readers see that Team ended')
+        assert.strictEqual(store.doc?.status, 'refunded', 'the flat mirror cannot return refunded access')
     })
 
     it('leaves a lower tier the same buyer still holds', async () => {
@@ -293,5 +300,93 @@ describe('a refund writes the tier back', () => {
         const store = new MemoryEntitlements()
         await applyEntitlementRevoke(store, { email: 'nobody@example.com', tier: 'pro', reason: 'refunded' })
         assert.strictEqual(store.doc, null, 'no phantom refunded row for an unknown payment')
+    })
+
+    it('a late cancellation cannot remove a newer subscription, while its own refund still can', async () => {
+        const store = new MemoryEntitlements()
+        await applyEntitlementGrant(store, {
+            email: 'buyer@example.com', tier: 'team', razorpaySubscriptionId: 'sub_new', razorpayPaymentId: 'pay_new',
+        })
+        await applyEntitlementRevoke(store, {
+            email: 'buyer@example.com', tier: 'team', reason: 'cancelled', razorpaySubscriptionId: 'sub_old',
+        })
+        assert.strictEqual(store.doc?.tiers?.team?.status, 'active')
+        assert.strictEqual(store.doc?.razorpaySubscriptionId, 'sub_new')
+
+        await applyEntitlementRevoke(store, {
+            email: 'buyer@example.com', tier: 'team', reason: 'refunded',
+            razorpaySubscriptionId: 'sub_new', razorpayPaymentId: 'pay_new',
+        })
+        assert.strictEqual(store.doc?.tiers?.team?.status, 'refunded')
+        assert.strictEqual(store.doc?.status, 'refunded')
+    })
+
+    it('a late charge from the old subscription cannot take the pointer from a newer active one', async () => {
+        const store = new MemoryEntitlements()
+        const newerAt = new Date('2027-01-10T00:00:00Z')
+        await applyEntitlementGrant(store, {
+            email: 'buyer@example.com', tier: 'team', razorpaySubscriptionId: 'sub_new', razorpayChargedAt: newerAt,
+        }, newerAt)
+        await applyEntitlementGrant(store, {
+            email: 'buyer@example.com', tier: 'team', razorpaySubscriptionId: 'sub_old',
+            razorpayChargedAt: new Date('2027-01-09T00:00:00Z'),
+        }, new Date('2027-01-11T00:00:00Z'))
+        assert.strictEqual(store.doc?.razorpaySubscriptionId, 'sub_new')
+        assert.strictEqual(store.doc?.tiers?.team?.razorpaySubscriptionId, 'sub_new')
+    })
+
+    it('preserves an old flat grant, and a later old write wins its tier when read again', async () => {
+        const oldAt = new Date('2026-12-01T00:00:00Z')
+        const store = new MemoryEntitlements()
+        store.doc = {
+            email: 'buyer@example.com', tier: 'team', status: 'active', razorpaySubscriptionId: 'sub_old', updatedAt: oldAt,
+        }
+        await applyEntitlementGrant(store, {
+            email: 'buyer@example.com', tier: 'verified', razorpayPaymentId: 'pay_badge',
+        }, new Date('2026-12-02T00:00:00Z'))
+        assert.strictEqual(store.doc?.tiers?.team?.razorpaySubscriptionId, 'sub_old')
+        assert.strictEqual(store.doc?.tier, 'team')
+
+        store.doc.tier = 'team'
+        store.doc.status = 'refunded'
+        store.doc.razorpaySubscriptionId = null
+        store.doc.updatedAt = new Date('2026-12-03T00:00:00Z')
+        assert.strictEqual(selectEntitlement(store.doc)?.tier, 'verified')
+        assert.strictEqual(store.doc.tiers?.team?.status, 'active', 'the read itself does not write')
+
+        await applyEntitlementGrant(store, {
+            email: 'buyer@example.com', tier: 'verified', razorpayPaymentId: 'pay_badge',
+        }, new Date('2026-12-04T00:00:00Z'))
+        assert.strictEqual(store.doc.tiers?.team?.status, 'refunded', 'the later old flat write wins while rolling forward')
+    })
+})
+
+describe('a paid buyer is not forgotten when the server stops halfway', () => {
+    it('lets a later delivery finish the work, and does finished work only once', async () => {
+        const rows: Array<Record<string, unknown>> = []
+        const fits = (row: Record<string, unknown>, filter: Record<string, unknown>) =>
+            Object.entries(filter).every(([key, want]) => (want as { $exists?: boolean })?.$exists === false ? !(key in row) : row[key] === want)
+        const db = { collection: () => ({
+            insertOne: async (row: Record<string, unknown>) => {
+                if (rows.some((one) => one.key === row.key)) throw Object.assign(new Error('duplicate'), { code: 11000 })
+                rows.push({ ...row })
+            },
+            findOne: async (filter: Record<string, unknown>) => rows.find((row) => fits(row, filter)) ?? null,
+            updateOne: async (filter: Record<string, unknown>, update: { $set: Record<string, unknown> }) => {
+                const row = rows.find((one) => fits(one, filter))
+                if (row) Object.assign(row, update.$set)
+                return { modifiedCount: row ? 1 : 0 }
+            },
+        }) } as unknown as Parameters<typeof recordPaymentEvent>[1]
+        const paid = { eventId: 'evt_1', type: 'payment.captured', raw: {} }
+        assert.equal(await recordPaymentEvent(paid, db), true)
+        await assert.rejects(recordPaymentEvent(paid, db), PaymentEventBusyError)
+        rows[0].workingAt = new Date(Date.now() - EVENT_STALE_MS - 1)
+        const both = await Promise.allSettled([recordPaymentEvent(paid, db), recordPaymentEvent(paid, db)])
+        assert.equal(both.filter((one) => one.status === 'fulfilled' && one.value).length, 1, 'one delivery takes it over')
+        await completePaymentEvent('evt_1', db)
+        assert.equal(await recordPaymentEvent(paid, db), false)
+        rows.push({ key: 'evt_old' })
+        assert.equal(await recordPaymentEvent({ ...paid, eventId: 'evt_old' }, db), false, 'a row from the old version was finished')
     })
 })

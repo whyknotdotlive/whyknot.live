@@ -13,6 +13,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { readSource, stripAstroComments } from './guard-helpers'
+import { SELLER, type Seller, missingSellerDetails, sellerForPrint } from './seller'
 import {
     CHECKOUT_OPEN_ENV,
     PLAN_CTA,
@@ -21,6 +22,8 @@ import {
     isCheckoutOpen,
     planCta,
 } from './checkout'
+
+const FILLED = Object.fromEntries(Object.keys(SELLER).map((field) => [field, 'Test value'])) as Seller
 
 const page = (rel: string) => readSource(import.meta.url, rel)
 
@@ -36,13 +39,13 @@ describe('isCheckoutOpen', () => {
             { [CHECKOUT_OPEN_ENV]: 'TRUE!' },
         ]
         for (const env of closed) {
-            assert.strictEqual(isCheckoutOpen(env as Record<string, unknown> | undefined), false)
+            assert.strictEqual(isCheckoutOpen(env as Record<string, unknown> | undefined, FILLED), false)
         }
     })
 
     it('opens on an explicit true, whatever the case or padding', () => {
         for (const value of ['true', 'TRUE', ' true ', 'True']) {
-            assert.strictEqual(isCheckoutOpen({ [CHECKOUT_OPEN_ENV]: value }), true)
+            assert.strictEqual(isCheckoutOpen({ [CHECKOUT_OPEN_ENV]: value }, FILLED), true)
         }
     })
 
@@ -150,5 +153,17 @@ describe('the sponsor page', () => {
             hasSponsorCheckoutContract(`${src}\n<form data-checkout-available="false"></form>`),
             false,
         )
+    })
+})
+
+describe('printed seller details', () => {
+    it('never open checkout: what fills a gap in a letter is not a detail the owner gave', () => {
+        const blank = Object.fromEntries(Object.keys(SELLER).map((field) => [field, null])) as Seller
+        const printed = sellerForPrint(blank)
+        assert.strictEqual(printed.supportEmail, 'hello@whyknot.live')
+        assert.strictEqual(printed.address, null, 'an email address is no postal address')
+        assert.strictEqual(isCheckoutOpen({ [CHECKOUT_OPEN_ENV]: 'true' }, blank), false)
+        assert.strictEqual(isCheckoutOpen({ [CHECKOUT_OPEN_ENV]: 'true' }), missingSellerDetails(SELLER).length === 0)
+        assert.doesNotMatch(readSource(import.meta.url, './checkout.ts'), /sellerForPrint/)
     })
 })

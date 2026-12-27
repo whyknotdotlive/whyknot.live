@@ -1,6 +1,8 @@
-import { after, before, describe, it } from 'node:test'
+import { after, before, beforeEach, describe, it } from 'node:test'
+import { resetLocalRateLimiter } from '../utils/rate-limit'
 import { ObjectId } from 'mongodb'
 import assert from 'node:assert'
+import { saleWords } from '../utils/sale-words'
 import { sign } from 'hono/jwt'
 import { createMakerAuthRouter, type MakerAuthDeps } from '../routes/maker-auth'
 import { createSubmitRouter } from '../routes/submit'
@@ -8,7 +10,7 @@ import { createVotesRouter } from '../routes/votes'
 import { createReviewsRouter } from '../routes/reviews'
 import { createCommentsRouter } from '../routes/comments'
 import { createSponsorRouter } from '../routes/sponsor'
-import { claimStartCaps, mailCaps } from '../utils/maker-limits'
+import { claimStartCaps, inboxMailCap, mailCaps } from '../utils/maker-limits'
 import { createClaimRouter } from '../routes/claim'
 import { createAdminClaimsRouter } from '../routes/admin-claims'
 import { MAKER_SESSION_AUDIENCE, signMakerAuthSession, signMakerSession } from '../utils/maker-session'
@@ -65,7 +67,7 @@ function duplicate(): Error {
     return Object.assign(new Error('E11000 duplicate key'), { code: 11000 })
 }
 
-function world(seed: Record<string, Row[]> = {}, options: { brokenIndexes?: boolean; duringCheck?: () => void } = {}) {
+function world(seed: Record<string, Row[]> = {}, options: { brokenIndexes?: boolean | ((name: string, keys: Row) => boolean); failMakerInsert?: boolean; duringCheck?: () => void } = {}) {
     const stores: Record<string, Row[]> = {}
     for (const [name, rows] of Object.entries(seed)) stores[name] = rows.map((row) => ({ ...row }))
     const indexes: Array<{ name: string; keys: Row; options?: Row }> = []
@@ -93,10 +95,14 @@ function world(seed: Record<string, Row[]> = {}, options: { brokenIndexes?: bool
                 countDocuments: async (filter: Row = {}) => found(filter).length,
                 aggregate: () => ({ toArray: async () => [] }),
                 createIndex: async (keys: Row, opts?: Row) => {
-                    if (options.brokenIndexes && name.startsWith('maker')) throw new Error('index build failed')
+                    const broken = typeof options.brokenIndexes === 'function'
+                        ? options.brokenIndexes(name, keys)
+                        : options.brokenIndexes && name.startsWith('maker')
+                    if (broken) throw new Error('index build failed')
                     indexes.push({ name, keys, options: opts })
                 },
                 insertOne: async (doc: Row) => {
+                    if (options.failMakerInsert && name === 'makers') throw new Error('account store unavailable')
                     if (clash(name, doc)) throw duplicate()
                     rows.push({ ...doc })
                     return { acknowledged: true }
@@ -119,6 +125,7 @@ function world(seed: Record<string, Row[]> = {}, options: { brokenIndexes?: bool
     }
 
     const mail: Array<{ to: string; url?: string; notice?: string }> = []
+    const claimMail: string[] = []
     const authDeps = {
         db: async () => db,
         secret: () => SECRET,
@@ -134,11 +141,14 @@ function world(seed: Record<string, Row[]> = {}, options: { brokenIndexes?: bool
     }
     const auth = createMakerAuthRouter(authDeps as unknown as MakerAuthDeps)
     const submit = createSubmitRouter({ db: async () => db, secret: () => SECRET })
-    const votes = createVotesRouter({ db: async () => db, secret: () => SECRET })
+    const votes = createVotesRouter({ db: async () => db, secret: () => SECRET, now: () => clock })
     const claim = createClaimRouter({
         db: async () => db,
         secret: () => SECRET,
-        sendEmail: async () => ({ ok: true }) as never,
+        sendEmail: async (to: string) => {
+            claimMail.push(to)
+            return { ok: true }
+        },
         runCheck: async () => {
             options.duringCheck?.()
             return { ok: true, detail: 'found' }
@@ -208,6 +218,7 @@ function world(seed: Record<string, Row[]> = {}, options: { brokenIndexes?: bool
         sponsorOrder: (slug: string, key: string) =>
             send(sponsor, '/sponsor/order', 'POST', key, {
                 slot: 'launch-boost',
+                agreed: saleWords('launch-boost').boxes,
                 date: '2026-12-20',
                 email: 'ada@example.com',
                 url: `https://whyknot.live/launches/${slug}`,
@@ -235,6 +246,7 @@ function world(seed: Record<string, Row[]> = {}, options: { brokenIndexes?: bool
             post(auth, '/auth/maker/request', { email, makerHandle, listingKeys: [] }, undefined, visitor),
         indexes,
         mail,
+        claimMail,
         admin,
         later(ms: number) {
             clock = new Date(clock.getTime() + ms)
@@ -252,7 +264,14 @@ function world(seed: Record<string, Row[]> = {}, options: { brokenIndexes?: bool
                 makerHandle,
             }, token)
         },
-        vote: (token: string) => post(votes, '/launches/first/vote', {}, token),
+        // On somebody else's launch that is open today: a maker cannot vote for their own.
+        vote: (token: string) => {
+            const launches = (stores.submissions ??= [])
+            if (!launches.some((row) => row.slug === 'neighbour')) {
+                launches.push({ slug: 'neighbour', makerHandle: 'neighbour', status: 'approved', slotDate: clock.toISOString().slice(0, 10) })
+            }
+            return post(votes, '/launches/neighbour/vote', {}, token)
+        },
         claim: (makerHandle: string, ownerEmail: string, token?: string) =>
             post(claim, '/claim/start', { makerHandle, ownerEmail, domain: 'mine.example', method: 'dns' }, token),
         decide: (id: string, body: unknown) => post(admin, `/admin/claims/${id}`, body),
@@ -287,6 +306,9 @@ const claimRow = (over: Row = {}): Row => ({
 })
 const session = (over: Partial<{ makerId: string; makerHandle: string; email: string }> = {}) =>
     signMakerAuthSession({ makerId: 'maker-alice', makerHandle: 'alice', email: 'alice@example.com', ...over }, SECRET)
+
+// One limiter serves every route, so each case starts with no counted requests.
+beforeEach(resetLocalRateLimiter)
 
 describe('a claim awaiting approval', () => {
     it('opens the account for nobody, its own email included', async () => {
@@ -474,6 +496,13 @@ describe('the account and the link', () => {
         const w = world({}, { brokenIndexes: true })
         assert.strictEqual((await w.ask('a@example.com', 'fresh')).status, 503)
         assert.strictEqual((await w.verify('a'.repeat(64))).status, 503)
+        assert.strictEqual(w.mail.length, 0)
+    })
+
+    it('still builds the mail-cap fences when a sign-in index fails', async () => {
+        const w = world({}, { brokenIndexes: (name, keys) => name === 'maker_login_challenges' && keys.tokenHash === 1 })
+        assert.strictEqual((await w.ask('a@example.com', 'fresh')).status, 503)
+        assert.ok(w.indexes.some((index) => index.name === 'maker_mail_slots' && index.keys.key === 1))
         assert.strictEqual(w.mail.length, 0)
     })
 
@@ -896,11 +925,11 @@ describe('the sponsor orders shown when a handle moves', () => {
 })
 
 describe('12. giving a handle that has no account', () => {
-    it('withdraws a rival approval, so the rival cannot open it', async () => {
-        const w = world({ claims: [approved({ ownerEmail: 'rival@example.com' })] })
-        await w.assign({ handle: 'bob', email: 'bob@example.com' })
-        assert.strictEqual(w.stores.claims[0].status, 'rejected')
-        assert.strictEqual(await w.signIn('rival@example.com', 'bob'), false)
+    it('keeps the old owner’s approval when the new account cannot be stored', async () => {
+        const w = world({ claims: [approved({ ownerEmail: 'rival@example.com' })] }, { failMakerInsert: true })
+        assert.strictEqual((await w.assign({ handle: 'bob', email: 'bob@example.com' })).status, 500)
+        assert.strictEqual(w.stores.claims[0].status, 'approved')
+        assert.strictEqual(w.stores.makers?.length ?? 0, 0)
     })
 })
 
@@ -1015,6 +1044,19 @@ describe('16. claim starts', () => {
     })
 })
 
+describe('claim emails to one inbox', () => {
+    it('stop at the daily cap whoever asks, while the claims still start', async () => {
+        const w = world()
+        for (let i = 0; i < 5; i += 1) {
+            const res = await w.claimFrom(`203.0.113.${20 + i}`, `flood${i}`, 'Victim@example.com')
+            assert.deepStrictEqual([res.status, res.body.emailSent], [201, i < 3], String(i))
+        }
+        assert.deepStrictEqual(w.claimMail, Array(3).fill('victim@example.com'))
+        const other = await w.claimFrom('203.0.113.40', 'calm', 'other@example.com')
+        assert.strictEqual(other.body.emailSent, true)
+    })
+})
+
 describe('claims from one email on one domain', () => {
     const one = (claimId: string, over: Row = {}): Row =>
         claimRow({ claimId, makerHandle: claimId, ownerEmail: 'x@example.com', domain: 'spam.example', status: 'pending', ...over })
@@ -1097,6 +1139,7 @@ describe('the limits as server settings', () => {
         MAKER_MAIL_PER_VISITOR_PER_DAY: () => mailCaps().perVisitorPerDay,
         MAKER_CLAIM_PER_VISITOR_PER_DAY: () => claimStartCaps().perVisitorPerDay,
         MAKER_CLAIM_OVERALL_PER_DAY: () => claimStartCaps().overallPerDay,
+        MAIL_PER_INBOX_PER_DAY: inboxMailCap,
     }
     const withSetting = async (name: string, value: string | undefined, run: () => unknown) => {
         const before = process.env[name]
@@ -1111,7 +1154,7 @@ describe('the limits as server settings', () => {
     }
 
     it('keeps the default when unset or badly typed, and takes a good number', async () => {
-        const defaults = [5, 60, 3, 10, 5, 30]
+        const defaults = [5, 60, 3, 10, 5, 30, 3]
         for (const [i, [name, read]] of Object.entries(settings).entries()) {
             for (const bad of [undefined, '', '0', '-1', '1.5', '1e3', 'ten', '1000000']) {
                 await withSetting(name, bad, () => assert.strictEqual(read(), defaults[i], `${name}=${bad}`))

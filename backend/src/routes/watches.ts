@@ -19,7 +19,7 @@
  */
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
-import { validateEnv } from '../utils/env'
+import { getApiBase, validateEnv } from '../utils/env'
 import { connectMongo, getDb } from '../utils/mongo'
 import { apiLogger } from '../utils/logger'
 import { SITE_SCANS_COLLECTION } from '../utils/sites'
@@ -38,12 +38,15 @@ import {
     WATCH_ALERT_KEYS,
     type WatchAlertKey,
 } from '../utils/watches'
-import { getSiteBase, sendNewsletterEmail } from '../utils/email'
+import { sendNewsletterEmail } from '../utils/email'
+import { ensureMakerIndexes } from '../utils/maker-handle'
+import { mayMailInbox } from '../utils/maker-limits'
 import { buildWatchConfirmHtml, buildWatchConfirmText } from '../templates/watch-alert'
 import {
     flushPendingWatchAlerts,
     getWatchAlertSecret,
     verifyWatchUnsubToken,
+    WATCH_ALERT_SENDS_COLLECTION,
     type WatchAlertSend,
     type WatchAlertsDb,
 } from '../jobs/send-watch-alerts'
@@ -78,6 +81,8 @@ export interface WatchesDeps {
     now?: () => Date
     /** Confirm-mail sender; production sends via Resend, a test captures. Never throws in production. */
     sendEmail?: WatchAlertSend
+    /** The per-receiver cap; a test can refuse the mail without a counter store. */
+    mayMailInbox?: (email: string) => Promise<boolean>
 }
 
 const defaultSendEmail: WatchAlertSend = async (args) => {
@@ -284,20 +289,31 @@ export function createWatchesRouter(deps: WatchesDeps = {}): Hono {
             // Best-effort confirm mail after the write lands: a failed send never fails the
             // save (the visitor can re-submit the same address to ask again).
             if (confirmTokenToSend && confirmEmailToSend) {
+                // The visitor cannot spend another inbox's confirmation allowance.
+                let allowed = false
                 try {
-                    const confirmUrl = `${getSiteBase()}/api/sites/${encodeURIComponent(slug)}/watch-alerts/confirm?token=${encodeURIComponent(confirmTokenToSend)}`
-                    const send = deps.sendEmail ?? defaultSendEmail
-                    await send({
-                        to: confirmEmailToSend,
-                        subject: 'Confirm your WhyKnot watch alert email',
-                        html: buildWatchConfirmHtml({ email: confirmEmailToSend, confirmUrl }),
-                        text: buildWatchConfirmText({ email: confirmEmailToSend, confirmUrl }),
-                    })
-                } catch (err) {
-                    apiLogger.warn('Watch alert confirm mail failed', {
-                        error: err instanceof Error ? err.message : 'Unknown error',
-                        slug,
-                    })
+                    allowed = deps.mayMailInbox
+                        ? await deps.mayMailInbox(confirmEmailToSend)
+                        : (await ensureMakerIndexes(db)) && (await mayMailInbox(db, 'watch', confirmEmailToSend))
+                } catch {
+                    // The saved watch still stands when the counter cannot answer.
+                }
+                if (allowed) {
+                    try {
+                        const confirmUrl = `${getApiBase()}/api/sites/${encodeURIComponent(slug)}/watch-alerts/confirm?token=${encodeURIComponent(confirmTokenToSend)}`
+                        const send = deps.sendEmail ?? defaultSendEmail
+                        await send({
+                            to: confirmEmailToSend,
+                            subject: 'Confirm your WhyKnot watch alert email',
+                            html: buildWatchConfirmHtml({ email: confirmEmailToSend, confirmUrl }),
+                            text: buildWatchConfirmText({ email: confirmEmailToSend, confirmUrl }),
+                        })
+                    } catch (err) {
+                        apiLogger.warn('Watch alert confirm mail failed', {
+                            error: err instanceof Error ? err.message : 'Unknown error',
+                            slug,
+                        })
+                    }
                 }
             }
 
@@ -366,8 +382,10 @@ export function createWatchesRouter(deps: WatchesDeps = {}): Hono {
 
     // Signed per-type unsubscribe: flips only the requested pref (default reviews, so
     // links sent before per-type tokens existed keep working), on every row for this
-    // email+slug. No login — the HMAC token (signed over that type) is the credential;
-    // a token minted for another type does not verify here.
+    // email+slug. A row loses its address only when no other alert remains on, and only
+    // this type's queued rows go, so the other requested alerts can still arrive.
+    // No login — the HMAC token (signed over that type) is the credential; a token
+    // minted for another type does not verify here.
     router.get('/sites/:slug/watch-alerts/unsubscribe', async (c) => {
         const slug = (c.req.param('slug') ?? '').trim()
         const token = (c.req.query('token') ?? '').trim()
@@ -389,10 +407,25 @@ export function createWatchesRouter(deps: WatchesDeps = {}): Hono {
             }
             const db = await resolveDb()
             const collection = db.collection(WATCHES_COLLECTION)
-            await collection.updateMany?.(
-                { slug, email },
-                { $set: { [`alerts.${alertKey}`]: false } },
-            )
+            const watches = await collection.find({ slug, email }).toArray()
+            for (const watch of watches) {
+                const alerts = toWatchState(watch).alerts
+                const anotherAlertOn = WATCH_ALERT_KEYS.some((key) => key !== alertKey && alerts[key])
+                await collection.updateOne(
+                    { slug, email, deviceKey: watch.deviceKey },
+                    {
+                        $set: { [`alerts.${alertKey}`]: false },
+                        ...(!anotherAlertOn
+                            ? { $unset: { email: 1, emailStatus: 1, emailConfirmTokenHash: 1, emailConfirmExpiresAt: 1 } }
+                            : {}),
+                    },
+                )
+            }
+            const outbox = db.collection(WATCH_ALERT_SENDS_COLLECTION)
+            const queued = await outbox.find({ slug, email, alertKey }).toArray()
+            for (const row of queued) {
+                await outbox.deleteOne({ _id: row._id })
+            }
             return c.json({ ok: true })
         } catch (err) {
             apiLogger.error('Watch alert unsubscribe error', {

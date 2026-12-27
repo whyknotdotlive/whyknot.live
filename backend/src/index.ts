@@ -8,6 +8,7 @@ import { securityHeaders, rateLimitMiddleware } from './middleware/security'
 import waitlistRouter from './routes/waitlist'
 import adminRouter from './routes/admin'
 import paymentsRouter from './routes/payments'
+import refundsRouter from './routes/refunds'
 import scrapeRouter from './routes/scrape'
 import submitRouter from './routes/submit'
 import slotsRouter from './routes/slots'
@@ -17,6 +18,7 @@ import newsletterRouter from './routes/newsletter'
 import screenerRouter from './routes/screener'
 import catalogRouter from './routes/catalog'
 import votesRouter from './routes/votes'
+import adminVotesRouter from './routes/admin-votes'
 import commentsRouter from './routes/comments'
 import sitesRouter from './routes/sites'
 import adminSitesRouter from './routes/admin-sites'
@@ -31,8 +33,8 @@ import makerAuthRouter from './routes/maker-auth'
 import { mailRouter, internalMailRouter } from './routes/mail'
 import { validateEnv } from './utils/env'
 import { allowedOrigins } from './utils/origins'
-import { connectMongo, closeMongo, checkMongoHealth } from './utils/mongo'
-import { connectRedis, disconnectRedis, checkRedisHealth } from './utils/redis'
+import { connectMongo, closeMongo, checkMongoHealth, missingIndexes } from './utils/mongo'
+import { startRedis, disconnectRedis, checkRedisHealth, redisStatus } from './utils/redis'
 import { logger, apiLogger, createRequestTimer } from './utils/logger'
 
 const env = validateEnv()
@@ -76,7 +78,7 @@ logger.info('CORS origins configured', { origins: corsOrigins });
 app.use('/api/*', cors({
     origin: corsOrigins,
     credentials: true,
-    allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'OPTIONS'],
+    allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     // X-Watch-Key is the device key a site watch travels in (routes/watches.ts). It is a
     // preference holder, not a credential, and it never rides in a cookie or a URL.
     allowHeaders: ['Content-Type', 'Authorization', 'X-Watch-Key'],
@@ -97,6 +99,7 @@ app.use('/api/*', rateLimitMiddleware())
 app.route('/api', waitlistRouter)
 app.route('/api', adminRouter)
 app.route('/api', paymentsRouter)
+app.route('/api', refundsRouter)
 app.route('/api', scrapeRouter)
 app.route('/api', submitRouter)
 app.route('/api', slotsRouter)
@@ -106,6 +109,7 @@ app.route('/api', newsletterRouter)
 app.route('/api', screenerRouter)
 app.route('/api', catalogRouter)
 app.route('/api', votesRouter)
+app.route('/api', adminVotesRouter)
 app.route('/api', commentsRouter)
 app.route('/api', sitesRouter)
 app.route('/api', adminSitesRouter)
@@ -146,23 +150,24 @@ app.get('/', (c) => c.json({
 // Detailed health check endpoint for Render
 app.get('/health', async (c) => {
     try {
-        const isRedisEnabled = env.USE_REDIS_RATE_LIMIT === '1' && Boolean(env.REDIS_URL)
+        // Redis is asked first: a hung one is dropped here and reported as down.
+        await checkRedisHealth()
+        const redis = redisStatus()
         const mongoHealthy = await checkMongoHealth()
-        const redisHealthy = isRedisEnabled ? await checkRedisHealth() : true
 
-        const checks = {
-            mongodb: mongoHealthy,
-            redis: isRedisEnabled ? (redisHealthy ? 'healthy' : 'unhealthy') : 'disabled (in-memory rate limiting)',
-            timestamp: new Date().toISOString()
-        }
-
-        const allHealthy = mongoHealthy && redisHealthy
-
+        // Redis only keeps rate-limit counts. While it is missing the service still works, so the
+        // answer stays 200; anything else would make the host restart a server that is fine.
         return c.json({
-            ok: allHealthy,
-            status: allHealthy ? 'healthy' : 'degraded',
-            checks
-        }, allHealthy ? 200 : 503)
+            ok: mongoHealthy,
+            status: mongoHealthy && redis !== 'down' ? 'healthy' : 'degraded',
+            checks: {
+                mongodb: mongoHealthy,
+                // How many database rules are missing. Their names stay in our own log.
+                indexes: missingIndexes().length,
+                redis: { up: 'up', down: 'down (limits in memory)', off: 'not configured (limits in memory)' }[redis],
+                timestamp: new Date().toISOString()
+            }
+        }, mongoHealthy ? 200 : 503)
     } catch (error) {
         return c.json({
             ok: false,
@@ -174,6 +179,13 @@ app.get('/health', async (c) => {
 
 // Startup function with retry logic
 async function startup() {
+    // In the background: the server starts, and keeps running, with or without Redis.
+    if (env.REDIS_URL) {
+        startRedis(env.REDIS_URL)
+    } else {
+        logger.info('Redis not configured, rate limits are counted in memory')
+    }
+
     const maxRetries = 3
     let retries = 0
 
@@ -183,14 +195,6 @@ async function startup() {
             logger.info(`Attempting MongoDB connection`, { attempt: retries + 1, maxRetries })
             await connectMongo(env.MONGODB_URI, env.MONGODB_DB)
             logger.info('MongoDB connected successfully')
-
-            // Connect to Redis if configured
-            if (env.REDIS_URL) {
-                await connectRedis(env.REDIS_URL)
-                logger.info('Redis connected')
-            } else {
-                logger.warn('Redis not configured - using in-memory rate limiting')
-            }
 
             return // Success
         } catch (error) {

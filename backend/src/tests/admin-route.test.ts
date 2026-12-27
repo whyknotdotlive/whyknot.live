@@ -2,6 +2,7 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import bcrypt from 'bcrypt'
 import { sign } from 'hono/jwt'
+import { resetLocalRateLimiter } from '../middleware/security'
 import {
     createAdminRouter,
     type AdminDb,
@@ -65,6 +66,9 @@ async function makeCookie(options: {
 
 function matches(row: Row, filter: Row = {}): boolean {
     return Object.entries(filter).every(([key, cond]) => {
+        if (key === '$or') {
+            return Array.isArray(cond) && cond.some((part) => matches(row, part as Row))
+        }
         if (cond && typeof cond === 'object' && !Array.isArray(cond) && !(cond instanceof Date)) {
             const c = cond as Row
             if ('$regex' in c) {
@@ -73,10 +77,21 @@ function matches(row: Row, filter: Row = {}): boolean {
                     typeof c.$options === 'string' ? c.$options : ''
                 ).test(String(row[key] ?? ''))
             }
-            if ('$gte' in c) {
+            if ('$gte' in c || '$gt' in c || '$lt' in c) {
                 const rv = row[key] instanceof Date ? (row[key] as Date).getTime() : Number(row[key])
-                const cv = c.$gte instanceof Date ? (c.$gte as Date).getTime() : Number(c.$gte)
-                return rv >= cv
+                if ('$gte' in c) {
+                    const cv = c.$gte instanceof Date ? (c.$gte as Date).getTime() : Number(c.$gte)
+                    if (rv < cv) return false
+                }
+                if ('$gt' in c) {
+                    const cv = c.$gt instanceof Date ? (c.$gt as Date).getTime() : Number(c.$gt)
+                    if (rv <= cv) return false
+                }
+                if ('$lt' in c) {
+                    const cv = c.$lt instanceof Date ? (c.$lt as Date).getTime() : Number(c.$lt)
+                    if (rv >= cv) return false
+                }
+                return true
             }
             return false
         }
@@ -117,6 +132,7 @@ function createFakeDb(options: {
         submissions: [],
         newsletter_subscribers: [],
         newsletter_sends: [],
+        newsletter_unsubscribes: [],
         newsletter_issues: [],
         ...(options.collections ?? {}),
     }
@@ -140,6 +156,11 @@ function createFakeDb(options: {
                 return collections[name]
             }
             return {
+                findOne: async (filter) => {
+                    ensureNotFailing()
+                    seenFilters.push({ collection: name, filter })
+                    return getRows().find((row) => matches(row, filter)) ?? null
+                },
                 countDocuments: async (filter) => {
                     ensureNotFailing()
                     seenFilters.push({ collection: name, filter })
@@ -179,14 +200,22 @@ function createFakeDb(options: {
                     const existing = rows.find((r) => matches(r, filter))
                     if (!existing) {
                         if (updateOptions?.upsert) {
-                            rows.push({ ...filter, ...((update.$set as Row | undefined) ?? {}) })
-                            return { matchedCount: 0, modifiedCount: 0 }
+                            // The real store's unique index: one record per issue and reader.
+                            if (name === 'newsletter_sends' && rows.some((r) => r.issueSlug === filter.issueSlug && r.email === filter.email)) {
+                                throw Object.assign(new Error('E11000 duplicate key'), { code: 11000 })
+                            }
+                            rows.push({
+                                ...Object.fromEntries(Object.entries(filter).filter(([key]) => !key.startsWith('$'))),
+                                ...((update.$set as Row | undefined) ?? {}),
+                            })
+                            return { matchedCount: 0, modifiedCount: 0, upsertedCount: 1 }
                         }
                         return { matchedCount: 0, modifiedCount: 0 }
                     }
                     Object.assign(existing, (update.$set as Row | undefined) ?? {})
                     return { matchedCount: 1, modifiedCount: 1 }
                 },
+                createIndex: async () => 'ok',
                 insertMany: async (docs) => {
                     ensureNotFailing()
                     insertedMany.push({ collection: name, docs })
@@ -214,6 +243,19 @@ function validNewsletterPayload() {
         ],
         underdog: { name: 'U1', tagline: 'Underdog 1', url: 'https://u1.example' },
     }
+}
+
+async function postNewsletter(
+    router: ReturnType<typeof createAdminRouter>,
+    path: 'preview' | 'send',
+    cookie: string,
+    body: unknown,
+): Promise<Response> {
+    return router.request(`/admin/newsletter/${path}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: 'https://whyknot.live', cookie },
+        body: JSON.stringify(body),
+    })
 }
 
 describe('Admin auth guards (verifyAdminToken negative controls)', () => {
@@ -358,6 +400,39 @@ describe('POST /admin/login', () => {
             }
         )
     })
+
+    for (const [label, env] of [
+        ['Redis is off', {}],
+        ['Redis is failing', { USE_REDIS_RATE_LIMIT: '1', REDIS_URL: 'redis://127.0.0.1:6379' }],
+    ] as const) {
+        it(`refuses the sixth password guess when ${label}, and opens again after 15 minutes`, async () => {
+            await withEnv(env, async () => {
+                resetLocalRateLimiter()
+                let clock = FIXED_NOW.getTime()
+                const router = createAdminRouter({
+                    db: async () => createFakeDb(),
+                    now: () => new Date(clock),
+                    redisRateLimit: async () => { throw new Error('redis down') },
+                })
+                const guess = (password: string) => router.request('/admin/login', {
+                    method: 'POST',
+                    headers: { 'content-type': 'application/json' },
+                    body: JSON.stringify({ password }),
+                })
+                try {
+                    for (let n = 0; n < 5; n += 1) assert.equal((await guess('wrong-password')).status, 401)
+                    const refused = await guess(TEST_PASSWORD)
+                    assert.equal(refused.status, 429)
+                    assert.equal(((await refused.json()) as { retryAfter: number }).retryAfter, 900)
+
+                    clock += 900_001
+                    assert.equal((await guess(TEST_PASSWORD)).status, 200)
+                } finally {
+                    resetLocalRateLimiter()
+                }
+            })
+        })
+    }
 })
 
 describe('GET /admin/waitlist', () => {
@@ -430,8 +505,11 @@ describe('GET /admin/waitlist', () => {
                 csvRes.headers.get('content-disposition'),
                 'attachment; filename="waitlist-2026-12-15.csv"'
             )
-            const csv = await csvRes.text()
-            assert.ok(csv.startsWith('\uFEFF"Position","Email","Interests","Joined"'))
+            // The mark is checked in the bytes: text() drops it, as the Fetch standard says.
+            const bytes = new Uint8Array(await csvRes.arrayBuffer())
+            assert.deepEqual([...bytes.slice(0, 3)], [0xef, 0xbb, 0xbf])
+            const csv = new TextDecoder().decode(bytes)
+            assert.ok(csv.startsWith('"Position","Email","Interests","Joined"'))
             assert.ok(csv.includes('"quoted""user@example.com"'))
             assert.ok(csv.includes('"launches; deals"'))
         })
@@ -564,6 +642,58 @@ describe('GET /admin/submissions and POST /admin/submissions/:slug', () => {
         })
     })
 
+    it('gives unvoted approvals a future Monday and keeps votes or an existing approval put', async () => {
+        await withEnv({}, async () => {
+            const today = FIXED_NOW.toISOString().slice(0, 10)
+            const rows: Row[] = [
+                { slug: 'late', status: 'queued', slotDate: '2020-01-01' },
+                { slug: 'today', status: 'queued', slotDate: today },
+                { slug: 'off-monday', status: 'queued', slotDate: '2099-01-01' },
+                { slug: 'future-monday', status: 'queued', slotDate: '2099-01-05' },
+                { slug: 'voted', status: 'changes_requested', slotDate: '2020-01-01', votes: 3 },
+                { slug: 'live', status: 'approved', slotDate: '2020-01-01' },
+            ]
+            const db = createFakeDb({ collections: { submissions: rows } })
+            const router = createAdminRouter({ db: async () => db, now: () => FIXED_NOW })
+            for (const { slug } of rows) {
+                const res = await router.request(`/admin/submissions/${slug}`, {
+                    method: 'POST',
+                    headers: { 'content-type': 'application/json', origin: 'https://whyknot.live', cookie: await makeCookie() },
+                    body: JSON.stringify({ decision: 'approved' }),
+                })
+                assert.equal(res.status, 200)
+            }
+            const { nextMonday } = await import('../utils/vote-rules')
+            const next = nextMonday(FIXED_NOW).toISOString().slice(0, 10)
+            assert.deepEqual(
+                db.collections.submissions.map((row) => row.slotDate),
+                [next, next, '2099-01-05', '2099-01-05', '2020-01-01', '2020-01-01'],
+            )
+        })
+    })
+
+    it('a rejected pitch takes its address back when approved, unless somebody else has it by now', async () => {
+        await withEnv({}, async () => {
+            const db = createFakeDb({ collections: { submissions: [
+                { slug: 'first', status: 'rejected', urlNormalized: 'https://one.example#released:first', releasedUrl: 'https://one.example', slotDate: '2099-01-05' },
+            ] } })
+            const router = createAdminRouter({ db: async () => db, now: () => FIXED_NOW })
+            const cookie = await makeCookie()
+            const approve = () => router.request('/admin/submissions/first', {
+                method: 'POST',
+                headers: { 'content-type': 'application/json', origin: 'https://whyknot.live', cookie },
+                body: JSON.stringify({ decision: 'approved' }),
+            })
+            const collection = db.collection
+            db.collection = ((name: string) => ({ ...collection(name), updateOne: async () => { throw Object.assign(new Error('E11000'), { code: 11000 }) } })) as typeof collection
+            const taken = await approve()
+            assert.deepEqual([taken.status, await taken.json(), db.collections.submissions[0].status], [409, { error: 'address_taken' }, 'rejected'])
+            db.collection = collection
+            assert.equal((await approve()).status, 200)
+            assert.deepEqual([db.collections.submissions[0].status, db.collections.submissions[0].urlNormalized], ['approved', 'https://one.example'])
+        })
+    })
+
     it('updates submission status on review, rejects invalid decisions, and returns 404 for unknown slug', async () => {
         await withEnv({}, async () => {
             const db = createFakeDb({
@@ -671,6 +801,7 @@ describe('POST /admin/newsletter/preview and POST /admin/newsletter/send', () =>
                 sent: 1,
                 failed: 1,
                 skipped: 0,
+                unsure: 0,
                 sponsor: false,
             })
 
@@ -686,6 +817,166 @@ describe('POST /admin/newsletter/preview and POST /admin/newsletter/send', () =>
             // Archive published to newsletter_issues
             assert.equal(db.collections.newsletter_issues.length, 1)
             assert.equal(db.collections.newsletter_issues[0].slug, 'issue-7')
+
+            // The same issue again: only the reader whose letter failed is tried again.
+            const again = await router.request('/admin/newsletter/send', {
+                method: 'POST',
+                headers: { 'content-type': 'application/json', origin: 'https://whyknot.live', cookie: await makeCookie() },
+                body: JSON.stringify({ ...validNewsletterPayload(), meta: { number: 7, slug: 'issue-7', date: '2026-12-15' } }),
+            })
+            assert.equal(again.status, 200)
+            assert.deepEqual(sentEmails.slice(2).map((m) => m.to), ['confirmed2@example.com'])
+            assert.equal(db.collections.newsletter_sends.length, 2)
+        })
+    })
+
+    it('refuses script schemes and credentials in every newsletter link position', async () => {
+        await withEnv({}, async () => {
+            const router = createAdminRouter({ db: async () => createFakeDb(), now: () => FIXED_NOW })
+            const cookie = await makeCookie()
+            type Payload = ReturnType<typeof validNewsletterPayload>
+            const poison: Array<(body: Payload) => void> = [
+                (body) => { body.rising[0].url = 'javascript:alert(1)' },
+                (body) => { body.deals[0].url = 'https://editor:secret@example.com/' },
+                (body) => { body.underdog.url = 'https://editor@example.com/' },
+            ]
+            for (const path of ['preview', 'send'] as const) {
+                for (const change of poison) {
+                    const body = validNewsletterPayload()
+                    change(body)
+                    const response = await postNewsletter(router, path, cookie, body)
+                    assert.equal(response.status, 400, `${path} accepted a dangerous newsletter URL`)
+                }
+            }
+            const sponsored = await postNewsletter(router, 'send', cookie, {
+                ...validNewsletterPayload(),
+                sponsor: { name: 'Sponsor', tagline: 'A paid slot', url: 'javascript:alert(1)', sponsored: true },
+            })
+            assert.equal(sponsored.status, 400)
+        })
+    })
+
+    it('reuses tomorrow\'s slug by content fingerprint so the hundred first readers are not mailed twice', async () => {
+        await withEnv({}, async () => {
+            const subscribers = Array.from({ length: 101 }, (_, index) => ({
+                email: `reader-${index + 1}@example.com`,
+                status: 'confirmed',
+                unsubscribeToken: `token-${index + 1}`,
+            }))
+            const db = createFakeDb({ collections: { newsletter_subscribers: subscribers } })
+            let clock = FIXED_NOW
+            const sent: AdminNewsletterEmailInput[] = []
+            const router = createAdminRouter({
+                db: async () => db,
+                now: () => clock,
+                sendNewsletterEmail: async (input) => { sent.push(input); return { ok: true } },
+            })
+            const cookie = await makeCookie()
+            const first = await postNewsletter(router, 'send', cookie, {
+                ...validNewsletterPayload(),
+                meta: { date: '2026-12-15' },
+            })
+            assert.deepEqual(await first.json(), { ok: true, recipients: 101, sent: 100, failed: 0, skipped: 1, unsure: 0, sponsor: false })
+            const slug = String(db.collections.newsletter_sends[0].issueSlug)
+            const fingerprint = String(db.collections.newsletter_sends[0].fingerprint)
+            assert.match(fingerprint, /^[a-f0-9]{64}$/)
+
+            clock = new Date(FIXED_NOW.getTime() + 24 * 60 * 60 * 1000)
+            const second = await postNewsletter(router, 'send', cookie, {
+                ...validNewsletterPayload(),
+                meta: { date: '2026-12-16' },
+            })
+            assert.deepEqual(await second.json(), { ok: true, recipients: 101, sent: 1, failed: 0, skipped: 0, unsure: 0, sponsor: false })
+            assert.deepEqual(sent.slice(100).map((input) => input.to), ['reader-101@example.com'])
+            assert.equal(new Set(sent.map((input) => input.to)).size, 101, 'no reader received the continued issue twice')
+            assert.equal(db.collections.newsletter_sends.length, 101)
+            assert.ok(db.collections.newsletter_sends.every((row) => row.issueSlug === slug && row.fingerprint === fingerprint))
+        })
+    })
+
+    it('retries a recent crashed letter with the same Resend key but reports an old crash unsure', async () => {
+        await withEnv({}, async () => {
+            const db = createFakeDb({ collections: {
+                newsletter_subscribers: [
+                    { email: 'stale@example.com', status: 'confirmed', unsubscribeToken: 'tok-stale' },
+                    { email: 'fresh@example.com', status: 'confirmed', unsubscribeToken: 'tok-fresh' },
+                    { email: 'ancient@example.com', status: 'confirmed', unsubscribeToken: 'tok-ancient' },
+                ],
+                newsletter_sends: [
+                    { issueSlug: 'issue-crash', email: 'stale@example.com', status: 'sending', sentAt: new Date(FIXED_NOW.getTime() - 11 * 60_000) },
+                    { issueSlug: 'issue-crash', email: 'ancient@example.com', status: 'sending', sentAt: new Date(FIXED_NOW.getTime() - 23 * 60 * 60_000 - 1) },
+                ],
+            } })
+            const sent: AdminNewsletterEmailInput[] = []
+            const router = createAdminRouter({
+                db: async () => db,
+                now: () => FIXED_NOW,
+                sendNewsletterEmail: async (input) => { sent.push(input); return { ok: true } },
+            })
+            const response = await postNewsletter(router, 'send', await makeCookie(), {
+                ...validNewsletterPayload(),
+                meta: { slug: 'issue-crash', number: 9, date: '2026-12-15' },
+            })
+            assert.deepEqual(await response.json(), { ok: true, recipients: 3, sent: 2, failed: 0, skipped: 0, unsure: 1, sponsor: false })
+            assert.deepEqual(sent.map((input) => input.to), ['fresh@example.com', 'stale@example.com'])
+            assert.equal(sent.find((input) => input.to === 'stale@example.com')?.idempotencyKey, 'issue-crash:tok-stale')
+            assert.equal(db.collections.newsletter_sends.find((row) => row.email === 'ancient@example.com')?.status, 'sending')
+            const fingerprint = db.collections.newsletter_sends.find((row) => row.email === 'fresh@example.com')?.fingerprint
+            assert.match(String(fingerprint), /^[a-f0-9]{64}$/)
+            assert.equal(db.collections.newsletter_sends.find((row) => row.email === 'stale@example.com')?.fingerprint, fingerprint)
+        })
+    })
+
+    it('tries every never-mailed reader before an earlier failure can spend the daily cap', async () => {
+        await withEnv({}, async () => {
+            const subscribers = [
+                { email: 'failed@example.com', status: 'confirmed', unsubscribeToken: 'tok-failed' },
+                ...Array.from({ length: 100 }, (_, index) => ({ email: `new-${index}@example.com`, status: 'confirmed', unsubscribeToken: `tok-new-${index}` })),
+            ]
+            const db = createFakeDb({ collections: {
+                newsletter_subscribers: subscribers,
+                newsletter_sends: [{ issueSlug: 'issue-order', email: 'failed@example.com', status: 'failed', sentAt: new Date(FIXED_NOW.getTime() - 60_000) }],
+            } })
+            const sent: string[] = []
+            const router = createAdminRouter({
+                db: async () => db,
+                now: () => FIXED_NOW,
+                sendNewsletterEmail: async (input) => { sent.push(input.to); return { ok: true } },
+            })
+            const response = await postNewsletter(router, 'send', await makeCookie(), {
+                ...validNewsletterPayload(),
+                meta: { slug: 'issue-order', number: 10, date: '2026-12-15' },
+            })
+            const body = await response.json() as { sent: number; skipped: number; unsure: number }
+            assert.equal(body.sent, 100)
+            assert.equal(body.skipped, 1)
+            assert.equal(body.unsure, 0)
+            assert.equal(sent.length, 100)
+            assert.ok(!sent.includes('failed@example.com'))
+            assert.equal(new Set(sent).size, 100)
+            assert.ok(sent.every((email) => email.startsWith('new-')))
+        })
+    })
+
+    it('skips a reader who has a suppression mark even when their stale row still says confirmed', async () => {
+        await withEnv({}, async () => {
+            const db = createFakeDb({ collections: {
+                newsletter_subscribers: [{ email: 'left@example.com', status: 'confirmed', unsubscribeToken: 'tok-left' }],
+                newsletter_unsubscribes: [{ emailHash: 'tok-left' }],
+            } })
+            let providerCalls = 0
+            const router = createAdminRouter({
+                db: async () => db,
+                now: () => FIXED_NOW,
+                sendNewsletterEmail: async () => { providerCalls += 1; return { ok: true } },
+            })
+            const response = await postNewsletter(router, 'send', await makeCookie(), {
+                ...validNewsletterPayload(),
+                meta: { slug: 'issue-suppression', number: 11, date: '2026-12-15' },
+            })
+            assert.deepEqual(await response.json(), { ok: true, recipients: 1, sent: 0, failed: 0, skipped: 1, unsure: 0, sponsor: false })
+            assert.equal(providerCalls, 0)
+            assert.equal(db.collections.newsletter_sends[0].status, 'skipped')
         })
     })
 
@@ -724,6 +1015,7 @@ describe('POST /admin/newsletter/preview and POST /admin/newsletter/send', () =>
                 sent: 0,
                 failed: 0,
                 skipped: 0,
+                unsure: 0,
                 sponsor: false,
             })
             assert.equal(sentEmails.length, 0)

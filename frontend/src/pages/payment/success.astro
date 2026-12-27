@@ -5,6 +5,7 @@ import SectionHeader from '../../components/SectionHeader.astro';
 import { isCheckoutOpen } from '../../lib/checkout';
 
 const checkoutOpen = isCheckoutOpen(import.meta.env);
+import { isSellerComplete } from '../../lib/seller';
 
 ---
 <Layout title={checkoutOpen ? "Payment successful | WhyKnot" : "Payment help | WhyKnot"} description="What to do after a WhyKnot payment.">
@@ -25,6 +26,7 @@ const checkoutOpen = isCheckoutOpen(import.meta.env);
                 <p class="card-tagline">DNS, file, or meta verification.</p>
             </a>
         </div>
+        {isSellerComplete() && <p class="method-note">Changed your mind? <a href="/cancel-or-refund/">Cancel or get a refund</a>.</p>}
     </div>
 </Layout>
 

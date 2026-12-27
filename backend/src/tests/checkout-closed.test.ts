@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import payments from '../routes/payments'
 import sponsor from '../routes/sponsor'
 import { isCheckoutOpen } from '../utils/checkout'
+import { EXAMPLE_SELLER } from './seller-example'
 
 const post = (router: typeof payments, path: string) =>
     router.request(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
@@ -33,7 +34,7 @@ describe('checkout is closed unless the service opens it', () => {
     }
 
     test('only an explicit true opens it', () => {
-        assert.equal(isCheckoutOpen({ CHECKOUT_OPEN: ' TRUE ' }), true)
-        assert.equal(isCheckoutOpen({}), false)
+        assert.equal(isCheckoutOpen({ CHECKOUT_OPEN: ' TRUE ' }, EXAMPLE_SELLER), true)
+        assert.equal(isCheckoutOpen({}, EXAMPLE_SELLER), false)
     })
 })

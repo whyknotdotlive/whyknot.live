@@ -20,8 +20,7 @@
  */
 
 import { isNewBadgeFresh } from './launch-badge'
-import type { VotesBySource } from './ranking'
-import { createCachedBuildFetcher, loadJsonArrayPage } from './build-fetch'
+import { BUILD_FETCH_TIMEOUT_MS, createCachedBuildFetcher, loadJsonArrayPage } from './build-fetch'
 import { isoDay, text } from './coerce'
 
 /** One row as `GET /api/launches` returns it, before validation. */
@@ -37,7 +36,6 @@ export interface ApiLaunchRow {
     status?: unknown
     votes?: unknown
     comments?: unknown
-    votesBySource?: unknown
 }
 
 /** A validated API row. */
@@ -52,7 +50,6 @@ export interface PublicLaunch {
     publishedAt: string | null
     votes: number
     comments: number
-    votesBySource: VotesBySource | null
 }
 
 /** The shape the launch pages already read. Kept structural so this file does not import Astro. */
@@ -65,7 +62,8 @@ export interface LaunchLike {
     url?: string
     votes: number
     comments: number
-    votesBySource?: VotesBySource | null
+    /** When the maker sent it in: the earlier one wins a tie. */
+    submittedAt?: Date | null
     rank: number
     badge: 'New' | 'Screened' | 'Verified' | "Editor's Pick" | null
     verified: boolean
@@ -83,26 +81,6 @@ export interface LaunchLike {
  */
 function count(value: unknown): number {
     return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0
-}
-
-/**
- * The per-source tally, or null when the row carries none.
- *
- * Only the two sources `VOTE_WEIGHTS` publishes a number for are copied: a third key would name a
- * kind of vote the methodology page does not describe, and `weightedVotes` refuses it at render
- * time, so it is dropped here instead of breaking a page.
- */
-function voteTally(value: unknown): VotesBySource | null {
-    if (!value || typeof value !== 'object') return null
-    const raw = value as Record<string, unknown>
-    const out: VotesBySource = {}
-    let seen = false
-    for (const source of ['verified', 'unverified'] as const) {
-        if (raw[source] === undefined) continue
-        out[source] = count(raw[source])
-        seen = true
-    }
-    return seen ? out : null
 }
 
 /**
@@ -137,7 +115,6 @@ export function parsePublicLaunch(raw: unknown): PublicLaunch | null {
         })(),
         votes: count(row.votes),
         comments: count(row.comments),
-        votesBySource: voteTally(row.votesBySource),
     }
 }
 
@@ -148,8 +125,8 @@ export function parsePublicLaunch(raw: unknown): PublicLaunch | null {
  * (`isNewBadgeFresh`, launch-badge.ts — Monday 00:00 UTC inclusive to now, the
  * Week board's window); outside that week it is null, because the store records
  * an approval, not a screening score, and inventing 'Screened' for an old row
- * would claim an audit that never happened. `votes`, `comments` and the
- * per-source tally are the store's own counts, carried exactly as served and 0
+ * would claim an audit that never happened. `votes` and `comments`
+ * are the store's own counts, carried exactly as served and 0
  * when the store has none - the vote route is now the only writer, so there is
  * nothing to invent.
  */
@@ -170,7 +147,7 @@ export function launchFromPublic(launch: PublicLaunch, rank: number, now: Date):
         url: launch.url || undefined,
         votes: launch.votes,
         comments: launch.comments,
-        votesBySource: launch.votesBySource,
+        submittedAt: launch.publishedAt ? new Date(launch.publishedAt) : null,
         rank,
         badge: isNewBadgeFresh(published, now) ? 'New' : null,
         verified: false,
@@ -218,7 +195,7 @@ export function mergeLaunches<T extends LaunchLike>(staticLaunches: T[], rows: u
             tagline: replacement.tagline,
             votes: replacement.votes,
             comments: replacement.comments,
-            votesBySource: replacement.votesBySource,
+            submittedAt: replacement.submittedAt,
             ...(replacement.url ? { url: replacement.url } : {}),
             ...(replacement.makerHandle ? { makerHandle: replacement.makerHandle } : {}),
         }
@@ -233,31 +210,45 @@ export function mergeLaunches<T extends LaunchLike>(staticLaunches: T[], rows: u
     return merged
 }
 
-/** A page size the store accepts, one page is enough for a build. */
+/** A page size the store accepts. */
 export const CATALOG_PAGE_SIZE = 60
+const CATALOG_MAX_PAGES = 50
 
-/**
- * One endpoint, one request per build. The board is rendered on many pages and the global rate
- * limit is 100/min (docs/API.md), so a fetch per page 429s a full catalog and silently ships a
- * board with launches missing. The in-flight promise is cached at module scope and shared. The cache
- * lives for one process: a production build starts clean, and a dev server is restarted after the
- * store returns, so a failed read is never served to a later build.
- */
-const cachedCatalogLaunches = createCachedBuildFetcher((base, fetchImpl, log) =>
-    loadJsonArrayPage(base, fetchImpl, log, {
-        path: '/api/launches',
-        field: 'launches',
-        pageSize: CATALOG_PAGE_SIZE,
-        messages: {
-            httpError: (status) => `catalog read answered ${status}; falling back to the checked-in board`,
-            invalidBody: 'catalog read did not answer a launch list; falling back to the checked-in board',
-            // No paging scheme yet: a full page may have cut off a launch that was already published,
-            // which would take a live listing off the site. Say so instead of shipping it quietly.
-            pageFull: (pageSize) => `catalog page is full (${pageSize}); an older launch may be missing`,
-            requestFailed: (reason) => `catalog read failed (${reason}); falling back to the checked-in board`,
-        },
-    })
-)
+const catalogMessages = {
+    httpError: (status: number) => `catalog read answered ${status}; falling back to the checked-in board`,
+    invalidBody: 'catalog read did not answer a launch list; falling back to the checked-in board',
+    pageFull: (pageSize: number) => `catalog page is full (${pageSize}); an older launch may be missing`,
+    requestFailed: (reason: string) => `catalog read failed (${reason}); falling back to the checked-in board`,
+}
+
+/** One cached read shares one timeout across all pages and across every rendered page. */
+const cachedCatalogLaunches = createCachedBuildFetcher(async (base, fetchImpl, log) => {
+    const launches: unknown[] = []
+    const signal = AbortSignal.timeout(BUILD_FETCH_TIMEOUT_MS)
+    for (let page = 0; page < CATALOG_MAX_PAGES; page += 1) {
+        const messages = page === 0 ? catalogMessages : {
+            ...catalogMessages,
+            httpError: (status: number) => `catalog page ${page + 1} read answered ${status}; keeping ${launches.length} launches already read`,
+            invalidBody: `catalog page ${page + 1} read did not answer a launch list; keeping ${launches.length} launches already read`,
+            requestFailed: (reason: string) => `catalog page ${page + 1} read failed (${reason}); keeping ${launches.length} launches already read`,
+        }
+        const loaded = await loadJsonArrayPage(base, fetchImpl, log, {
+            path: '/api/launches',
+            field: 'launches',
+            pageSize: CATALOG_PAGE_SIZE,
+            offset: page * CATALOG_PAGE_SIZE,
+            signal,
+            warnOnFullPage: false,
+            messages,
+        })
+        // The first failure keeps the checked-in fallback; a later one keeps the good pages.
+        if (loaded === null) return page === 0 ? null : launches
+        launches.push(...loaded)
+        if (loaded.length < CATALOG_PAGE_SIZE) return launches
+    }
+    log(catalogMessages.pageFull(CATALOG_PAGE_SIZE))
+    return launches
+})
 
 /**
  * Fetch the approved catalog. Returns null - never throws - when the store cannot answer, so a

@@ -82,10 +82,15 @@ Secrets live in gitignored `.env` files and in the Render dashboard. They never 
 | `REDIS_URL`, `USE_REDIS_RATE_LIMIT` | optional | without them rate limiting is in-memory only, and resets on every deploy |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | for money | without them checkout returns `payments_not_configured` |
 | `RAZORPAY_WEBHOOK_SECRET` | for money | the webhook fails CLOSED outside development without it |
-| `RAZORPAY_CURRENCY` | optional | `INR` |
+| `RAZORPAY_CURRENCY` | optional | `INR` only. A currency with no price in `backend/src/utils/prices.ts` stops the start |
+| `CHECKOUT_OPEN` | for money | `true` lets the server create orders and subscriptions. Anything else refuses them; verify, webhooks and refunds still work. It opens nothing while a seller detail is missing: run `bun run sales-check` in `frontend/` |
 | `RESEND_API_KEY`, `ENABLE_EMAIL`, `EMAIL_FROM`, `EMAIL_REPLY_TO` | for email | `ENABLE_EMAIL=1` turns sending on |
 
 The values for all of these exist in the local `backend/.env`.
+
+**Before checkout opens**: fill `backend/src/data/seller.json` and copy it to `frontend/src/data/seller.json`,
+then run `bun src/jobs/send-sale-mails.ts` in `backend/` once a day (six-month reminders, missed receipts,
+and a warning to the grievance officer before a report's 48 hours run out).
 
 **Public site build** (Environment): `PUBLIC_API_BASE_URL=https://api.whyknot.live`. This one is
 baked into the bundle at build time — the browser calls that host for every API request. The
@@ -120,6 +125,15 @@ curl -sS https://api.render.com/v1/services/<serviceId>/deploys/<deployId> \
 
 Service ids (as of 2026-10-21): public `srv-d3ti4gfdiees73diqvig`, admin
 `srv-d416v3mr433s73b6tqk0`, backend `srv-d3v7mde3jp1c7389j1hg`.
+
+**Before a release of the frontend — the open release list:**
+
+- **Cloudflare's crawler block:** leave it on. It blocks AI training crawlers, as `robots.txt` does since 26 Dec 2026 (owner: answers yes, training no).
+- **Security headers:** `render.yaml` lists them for the site. If the service is not run from this file, set the same five on Render by hand, and on the admin service too, which sends none today.
+- **`POLICY_UPDATED`** in `frontend/src/lib/policy-date.ts`: set it to the release day if a policy page changed; needs Jay's yes, nothing changed at Cloudflare or live.
+- **`release-check`**: run `bun run release-check` in `frontend/` after setting the policy date; needs Jay's yes, nothing changed at Cloudflare or live.
+
+**Before checkout opens:** the paid plans promise seats, API access, analytics and exports that were not found working on 23 Dec 2026. Each must be made true or removed before anyone opens checkout. Until then checkout stays closed. It also stays closed while a seller detail is missing (`data/seller.json`).
 
 **Before any deploy:** the gates must be green on the build box, never on the Mac. The smallest
 proof is typecheck and lint in the touched package, plus a frontend build for any page or CSS

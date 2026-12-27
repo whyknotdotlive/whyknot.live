@@ -4,8 +4,10 @@ import { bodyLimit } from 'hono/body-limit'
 import crypto from 'node:crypto'
 import { connectMongo, getDb } from '../utils/mongo'
 import { validateEnv } from '../utils/env'
-import { connectRedis, rateLimitCheck } from '../utils/redis'
+import { checkRateLimit, routesUseRedis, setRateLimitHeaders } from '../utils/rate-limit'
 import { getClientAddress } from '../utils/request'
+import { ensureMakerIndexes } from '../utils/maker-handle'
+import { mayMailInbox } from '../utils/maker-limits'
 import { apiLogger } from '../utils/logger'
 import { getSiteBase, sendConfirmEmailIfEnabled, type NewsletterEmailResult } from '../utils/email'
 
@@ -86,6 +88,24 @@ export function verifyUnsubscribeToken(email: string, token: string, secret: str
     }
 }
 
+export interface RetryNewsletterUnsubscribeDb {
+    collection(name: string): unknown
+}
+
+type UnsubscribeRows = {
+    findOne(filter: Record<string, unknown>): Promise<Record<string, unknown> | null>
+    deleteOne(filter: Record<string, unknown>): Promise<unknown>
+}
+
+/** A saved suppression mark is not proof that the earlier subscriber-row delete finished. */
+export async function retryNewsletterUnsubscribe(db: RetryNewsletterUnsubscribeDb, token: string): Promise<boolean> {
+    const marks = db.collection('newsletter_unsubscribes') as UnsubscribeRows
+    if (!(await marks.findOne({ emailHash: token }))) return false
+    const subscribers = db.collection('newsletter_subscribers') as UnsubscribeRows
+    await subscribers.deleteOne({ unsubscribeToken: token })
+    return true
+}
+
 export function createConfirmToken(): string {
     return crypto.randomBytes(32).toString('hex')
 }
@@ -129,80 +149,9 @@ export function duplicateSubscribeStatus(
     return null
 }
 
-// Local in-memory rate limit state used when Redis is unavailable (mirrors waitlist.ts)
-type LocalRateEntry = { count: number; expiresAt: number }
-const recent = new Map<string, LocalRateEntry>()
-const WINDOW = 60 * 1000 // 1 minute
 const MAX_PER_WINDOW = 10
-const MAX_TRACKED_IPS = 1000
 
 router.use('*', bodyLimit({ maxSize: 16 * 1024 }))
-
-function pruneRecent(now: number) {
-    for (const [ip, entry] of recent) {
-        if (entry.expiresAt <= now) {
-            recent.delete(ip)
-        }
-    }
-    if (recent.size <= MAX_TRACKED_IPS) {
-        return
-    }
-    const entries = Array.from(recent.entries())
-    entries.sort((a, b) => a[1].expiresAt - b[1].expiresAt)
-    for (const [ip] of entries) {
-        recent.delete(ip)
-        if (recent.size <= MAX_TRACKED_IPS) {
-            break
-        }
-    }
-}
-
-function applyLocalRateLimit(ip: string, now: number) {
-    pruneRecent(now)
-    const entry = recent.get(ip)
-    if (!entry || entry.expiresAt <= now) {
-        recent.set(ip, { count: 1, expiresAt: now + WINDOW })
-        return { allowed: true, remaining: MAX_PER_WINDOW - 1, resetAt: now + WINDOW }
-    }
-    entry.count += 1
-    return {
-        allowed: entry.count <= MAX_PER_WINDOW,
-        remaining: Math.max(0, MAX_PER_WINDOW - entry.count),
-        resetAt: entry.expiresAt,
-    }
-}
-
-async function applyRateLimit(c: { header: (k: string, v: string) => void }, ip: string, env: { USE_REDIS_RATE_LIMIT?: string; REDIS_URL?: string }): Promise<{ allowed: boolean }> {
-    const useRedis = env.USE_REDIS_RATE_LIMIT === '1' && env.REDIS_URL
-    if (useRedis && env.REDIS_URL) {
-        try {
-            await connectRedis(env.REDIS_URL)
-            const rateLimit = await rateLimitCheck(`newsletter:${ip}`, MAX_PER_WINDOW, 60)
-            c.header('X-RateLimit-Limit', String(MAX_PER_WINDOW))
-            c.header('X-RateLimit-Remaining', String(rateLimit.remaining))
-            c.header('X-RateLimit-Reset', String(rateLimit.resetAt))
-            if (!rateLimit.allowed) {
-                apiLogger.warn('Rate limit exceeded', { ip, endpoint: 'newsletter-subscribe' })
-                return { allowed: false }
-            }
-            return { allowed: true }
-        } catch (redisError) {
-            apiLogger.error('Redis rate limit error, falling back to in-memory', {
-                error: redisError instanceof Error ? redisError.message : 'Unknown error',
-            })
-        }
-    }
-    const now = Date.now()
-    const localResult = applyLocalRateLimit(ip, now)
-    c.header('X-RateLimit-Limit', String(MAX_PER_WINDOW))
-    c.header('X-RateLimit-Remaining', String(localResult.remaining))
-    c.header('X-RateLimit-Reset', String(localResult.resetAt))
-    if (!localResult.allowed) {
-        apiLogger.warn('Rate limit exceeded (in-memory)', { ip, endpoint: 'newsletter-subscribe' })
-        return { allowed: false }
-    }
-    return { allowed: true }
-}
 
 router.post('/newsletter/subscribe', async (c) => {
     const body = await c.req.json().catch(() => null)
@@ -225,8 +174,10 @@ router.post('/newsletter/subscribe', async (c) => {
     const ip = getClientAddress(c)
     apiLogger.debug('Processing newsletter subscription', { email: parsed.data.email, ip })
 
-    const rate = await applyRateLimit(c, ip, env)
-    if (!rate.allowed) {
+    const rateLimit = await checkRateLimit(`newsletter:${ip}`, MAX_PER_WINDOW, 60, routesUseRedis(env))
+    setRateLimitHeaders(c, MAX_PER_WINDOW, rateLimit)
+    if (!rateLimit.allowed) {
+        apiLogger.warn('Rate limit exceeded', { ip, endpoint: 'newsletter-subscribe' })
         return c.json({ error: 'rate_limited' }, 429)
     }
 
@@ -234,6 +185,11 @@ router.post('/newsletter/subscribe', async (c) => {
         const email = parsed.data.email.trim().toLowerCase()
         const confirmToken = createConfirmToken()
         const unsubscribeToken = createUnsubscribeToken(email, getNewsletterUnsubSecret())
+        const suppressed = await db.collection('newsletter_unsubscribes').findOne({ emailHash: unsubscribeToken })
+        if (suppressed) {
+            apiLogger.debug('Newsletter subscribe refused: address previously unsubscribed')
+            return c.json({ error: 'already_exists', status: 'unsubscribed' }, 409)
+        }
         const document: NewsletterSubscriberDoc = {
             email,
             status: 'pending',
@@ -272,6 +228,11 @@ router.post('/newsletter/subscribe', async (c) => {
             } catch {
                 // The duplicate lookup is best effort; the ordinary 409 answer still stands.
             }
+            if (existing?.status === 'pending' && existing.confirmToken) {
+                // Counted per receiver: the visitor limit above cannot protect one inbox from many visitors.
+                const mayMail = (await ensureMakerIndexes(db)) && (await mayMailInbox(db, 'newsletter', existing.email).catch(() => false))
+                if (!mayMail) return c.json({ error: 'rate_limited' }, 429)
+            }
             const outcome = await resendPendingConfirmation(existing)
             if (outcome.resent) {
                 return c.json({ ok: true, pending: true, resent: true, emailSent: outcome.emailSent })
@@ -303,10 +264,16 @@ router.get('/newsletter/confirm', async (c) => {
         if (existing.status === 'confirmed') {
             return c.json({ ok: true, already: true })
         }
-        await db.collection<NewsletterSubscriberDoc>('newsletter_subscribers').updateOne(
-            { confirmToken: token },
+        const suppressed = await db.collection('newsletter_unsubscribes').findOne({
+            emailHash: createUnsubscribeToken(existing.email, getNewsletterUnsubSecret()),
+        })
+        if (suppressed) return c.json({ error: 'unsubscribed' }, 409)
+        // The state is part of the atomic filter: an old link cannot revive an unsubscribed row.
+        const result = await db.collection<NewsletterSubscriberDoc>('newsletter_subscribers').updateOne(
+            { confirmToken: token, status: 'pending' },
             { $set: { status: 'confirmed', confirmedAt: new Date() } },
         )
+        if (result.matchedCount !== 1) return c.json({ error: 'not_pending' }, 409)
         apiLogger.info('Newsletter subscription confirmed', { email: existing.email })
         return c.json({ ok: true })
     } catch (err) {
@@ -327,6 +294,9 @@ router.get('/newsletter/unsubscribe', async (c) => {
     const db = getDb()
     try {
         // No login required — the HMAC-signed token IS the credential.
+        if (await retryNewsletterUnsubscribe(db, token)) {
+            return c.json({ ok: true, already: true })
+        }
         const existing = await db.collection<NewsletterSubscriberDoc>('newsletter_subscribers').findOne({ unsubscribeToken: token })
         if (!existing) {
             return c.json({ error: 'invalid_token' }, 404)
@@ -337,14 +307,18 @@ router.get('/newsletter/unsubscribe', async (c) => {
             apiLogger.warn('Newsletter unsubscribe token mismatch', { email: existing.email })
             return c.json({ error: 'invalid_token' }, 404)
         }
-        if (existing.status === 'unsubscribed') {
-            return c.json({ ok: true, already: true })
-        }
-        await db.collection<NewsletterSubscriberDoc>('newsletter_subscribers').updateOne(
-            { unsubscribeToken: token },
-            { $set: { status: 'unsubscribed', unsubscribedAt: new Date() } },
+        // Removal, not a status mark: the subscriber row (with the address, IP and tokens)
+        // is deleted. Only the keyed hash of the address is kept so the address is never
+        // mailed again and a public re-subscribe cannot undo the unsubscribe.
+        // The mark goes in first: a stop between the two writes then leaves the address
+        // still blocked, never free to be added back.
+        await db.collection('newsletter_unsubscribes').updateOne(
+            { emailHash: token },
+            { $setOnInsert: { emailHash: token, unsubscribedAt: new Date() } },
+            { upsert: true },
         )
-        apiLogger.info('Newsletter unsubscribe', { email: existing.email })
+        await db.collection<NewsletterSubscriberDoc>('newsletter_subscribers').deleteOne({ unsubscribeToken: token })
+        apiLogger.info('Newsletter unsubscribe', { source: 'newsletter' })
         return c.json({ ok: true })
     } catch (err) {
         apiLogger.error('Newsletter unsubscribe error', {

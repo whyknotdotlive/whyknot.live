@@ -8,7 +8,9 @@ import EmptyState from '../../components/EmptyState.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import CheckoutButton from '../../components/CheckoutButton.astro';
 import SectionHeader from '../../components/SectionHeader.astro';
-import { SPONSOR_LINK, checkoutNote, isCheckoutOpen, planCta, type PaidPlan } from '../../lib/checkout';
+import { SPONSOR_LINK, WHO_CAN_BUY, checkoutNote, isCheckoutOpen, planCta, type PaidPlan } from '../../lib/checkout';
+import { priceOf } from '../../lib/sale-words';
+import { isSellerComplete } from '../../lib/seller';
 
 /* Jay's pick, 5 Dec 2026: the plans point at checkout and link the sponsor page on deploy day,
    built now behind the deploy. Closed, the page keeps saying so; open, the card offers the real
@@ -17,7 +19,7 @@ const checkoutOpen = isCheckoutOpen(import.meta.env);
 const availability = checkoutNote(checkoutOpen);
 
 const title = 'Pricing | WhyKnot';
-const description = 'Free discovery forever. Paid tiers for makers who want verification, analytics, distribution, and API access.';
+const description = 'Free discovery and public reports. Claim your site with domain ownership verification.';
 
 const FREE = ['Browse and search the library', 'Submit a site or launch', 'Claim your site with a domain check'];
 
@@ -39,57 +41,32 @@ const TIERS = [
     },
     {
         name: 'Claim your site',
-        price: '₹2,999',
+        price: priceOf('verified'),
         period: 'one-time',
         blurb: 'Prove ownership, own your profile.',
-        features: ['Domain verification badge', 'Claimed profile + corrections', 'Launch eligibility', 'Audit receipts history'],
+        features: ['Domain verification badge', 'Claimed profile + corrections', 'Launch eligibility'],
         cta: 'Claim your site',
         plan: 'verified',
         featured: true,
     },
-    {
-        name: 'Pro',
-        price: '₹1,499',
-        period: 'per month',
-        blurb: 'Measure everything you launch.',
-        features: ['Everything in Claim your site', 'Maker analytics dashboard', 'Performance tracking + alerts', 'Priority review queue'],
-        cta: 'Start Pro',
-        plan: 'pro',
-        featured: false,
-    },
-    {
-        name: 'Team',
-        price: '₹3,999',
-        period: 'per month',
-        blurb: 'Ship the whole portfolio together.',
-        features: ['Everything in Pro', '5 seats, unlimited products', 'API access + webhooks', 'Priority review queue'],
-        cta: 'Start Team',
-        plan: 'team',
-        featured: false,
-    },
 ];
 
-const CARDS = TIERS.map((tier) => ({
-    ...tier,
-    paid: 'plan' in tier && tier.plan ? planCta(tier.plan as PaidPlan, checkoutOpen) : null,
-}));
+const CARDS = TIERS.flatMap((tier) => {
+    const product = 'plan' in tier && tier.plan ? (tier.plan as PaidPlan) : null;
+    const paid = product ? planCta(product, checkoutOpen) : null;
+    return product && !paid ? [] : [{ ...tier, paid }];
+});
 
 const ENTITLEMENTS = [
-    ['Discovery, profiles, public reports', 'Yes', 'Yes', 'Yes', 'Yes'],
-    ['Claimed profile', 'No', 'Yes', 'Yes', 'Yes'],
-    ['Launch eligibility', 'No', 'Yes', 'Yes', 'Yes'],
-    ['Maker analytics', 'No', 'Basics', 'Full', 'Full + team'],
-    ['Audit reports / month', 'Included', 'Included', 'Included', 'Unlimited'],
-    ['API + webhooks', 'No', 'No', 'Add-on', 'Yes'],
-    ['Seats', '1', '1', '1', '5'],
+    ['Discovery, profiles, public reports', 'Yes', 'Yes'],
+    ['Claimed profile', 'No', 'Yes'],
+    ['Launch eligibility', 'No', 'Yes'],
 ];
 
 const FAQS = [
-    ['Does paying improve my score?', 'No. Scores come from independent editorial curation. Paid placement is labeled Sponsored and cannot touch scores, ranks, or badges. The ranking inputs have no field for it.'],
+    ['Does paying improve my score?', 'No. Money buys no score, rank or badge. Paid placement is labeled Sponsored and is not a ranking input.'],
     ['What does Verified actually prove?', 'Domain ownership at a point in time. Not revenue, not quality, not endorsement.'],
-    ['Can I cancel?', 'Monthly plans cancel anytime; one-time verification never expires while the token resolves.'],
-    ['Can I relaunch?', 'Yes: paid, major-version only (1.x → 2.0), once per major version. The original stays archived and the badge shows the relaunch count.'],
-    ['What happens to my data?', 'Exports ship with every paid tier. Leaving takes your content with you.'],
+    ['Can I get my money back?', 'Yes, all of it, within 14 days of your first payment. You need no reason. If something is faulty, tell us at any time.'],
 ];
 ---
 
@@ -144,9 +121,11 @@ const FAQS = [
         <SectionHeader level={1}
             eyebrow="Pricing"
             title="Free to explore. Fair to build on."
-            aside="Free discovery forever. Paid tiers for makers."
+            aside="Free discovery. Domain verification for site owners."
         />
         {availability && <p class="method-note" id="checkout-availability">{availability}</p>}
+        <p class="method-note">{WHO_CAN_BUY}</p>
+        {isSellerComplete() && <p class="method-note"><a href="/cancel-or-refund/">Cancel or get a refund</a> online, any time. <a href="/refund-policy/">Refund Policy</a></p>}
         <div class="card-grid" data-cols="2">
             {CARDS.map((tier) => (
                 <article class="card spot-card" data-tone={tier.featured ? 'accent' : undefined}>
@@ -187,7 +166,7 @@ const FAQS = [
         <div class="table-scroll">
             <table class="data-table">
                 <thead>
-                    <tr><th scope="col">Capability</th><th scope="col">Explorer</th><th scope="col">Claim your site</th><th scope="col">Pro</th><th scope="col">Team</th></tr>
+                    <tr><th scope="col">Capability</th><th scope="col">Explorer</th><th scope="col">Claim your site</th></tr>
                 </thead>
                 <tbody>
                     {ENTITLEMENTS.map((row) => (
@@ -195,15 +174,11 @@ const FAQS = [
                             <th scope="row">{row[0]}</th>
                             <td>{row[1]}</td>
                             <td>{row[2]}</td>
-                            <td>{row[3]}</td>
-                            <td>{row[4]}</td>
                         </tr>
                     ))}
                 </tbody>
             </table>
         </div>
-        <p class="card-tagline">* Unlimited within fair-use screening quotas. API metering is per-call with monthly statements.</p>
-
         <h2 style="margin-top: var(--space-8)">Questions</h2>
         {FAQS.map((faq, index) => (
             <AccordionItem title={faq[0]} id={`pricing-faq-${index + 1}`}>
