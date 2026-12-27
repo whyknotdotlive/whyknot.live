@@ -1519,6 +1519,11 @@ html.js [data-split].is-visible .ch { opacity: 1; transform: none; }
 }
 :root[data-theme="dark"] .section-index { color: var(--color-accent-200); }
 .section-header-main { min-width: 0; }
+/* layout.css centres each header inside its own narrow box; here it starts at the left like the cards. */
+.left-head .section-header, .left-head .section-description { text-align: left; }
+.left-head .section-header { margin-top: var(--space-3); }
+/* On a phone the fixed menu bar covers the first line. */
+@media (max-width: 767px) { .left-head { padding-top: 3.5rem; } }
 .section-aside { margin-top: var(--space-2); }
 
 /* Search hint in a human voice. */

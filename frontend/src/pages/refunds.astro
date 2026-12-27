@@ -6,17 +6,17 @@ import Breadcrumbs from '../components/Breadcrumbs.astro';
 import SectionHeader from '../components/SectionHeader.astro';
 
 const title = 'Refunds | WhyKnot';
-const description = 'Your full money back within 14 days of paying, without giving a reason.';
+const description = 'Ask within 14 days of paying and you get all your money back, without giving a reason.';
 ---
 
 <Layout title={title} description={description} constrainContent>
     <div class="container section left-head">
         <Breadcrumbs trail={[{ label: 'Refunds' }]} />
-        <SectionHeader eyebrow="Refunds" title="Your money back within 14 days" description="Nothing is on sale today." />
+        <SectionHeader title="14 days to change your mind" description="Nothing is on sale today." />
         <article class="card" style="max-width: 44rem">
             <p style="margin: 0">
-                When it is: you get your full money back within 14 days of paying, whoever you are and without giving a
-                reason.
+                When it is: ask within 14 days of paying and you get all your money back, whoever you are and without
+                giving a reason.
             </p>
             <p style="margin: var(--space-4) 0 0; overflow-wrap: anywhere">
                 Write to <a href="mailto:support@whyknot.live?subject=Refund">support@whyknot.live</a> with your payment ID.
@@ -27,17 +27,3 @@ const description = 'Your full money back within 14 days of paying, without givi
         </p>
     </div>
 </Layout>
-
-<style>
-    /* layout.css centres every section header inside its own narrow box; here it starts at the left like the cards. */
-    .left-head :global(.section-header),
-    .left-head :global(.section-description) {
-        text-align: left;
-    }
-    /* On a phone the fixed menu bar covers the first line. */
-    @media (max-width: 767px) {
-        .left-head {
-            padding-top: 3.5rem;
-        }
-    }
-</style>
