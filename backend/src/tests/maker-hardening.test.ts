@@ -1181,3 +1181,19 @@ describe('withdrawing an approval', () => {
         assert.ok(w.stores.claims[0].withdrawnAt instanceof Date)
     })
 })
+
+// M35 (M33 #9): giving a handle again to the owner who already has it voided that owner's edit keys.
+describe('an editor gives a handle to the owner who already has it', () => {
+    it('changes nothing, and the listing key keeps working', async () => {
+        const w = world({ makers: [ALICE], submissions: [] })
+        assert.strictEqual((await w.assign({ handle: 'alice', email: 'alice@example.com' })).status, 200)
+        // The editor's write uses the wall clock, so the listing is made after it on that clock.
+        await new Promise((done) => setTimeout(done, 5))
+        ;(w.stores.submissions ??= []).push({ ...LISTING, slug: 'later', status: 'queued', createdAt: new Date() })
+        const key = await keyFor('later')
+        assert.strictEqual((await w.edit('later', key)).status, 200)
+        await new Promise((done) => setTimeout(done, 5))
+        assert.strictEqual((await w.assign({ handle: 'alice', email: 'alice@example.com' })).status, 200)
+        assert.strictEqual((await w.edit('later', key)).status, 200)
+    })
+})

@@ -381,7 +381,8 @@ export function createAdminClaimsRouter(deps: AdminClaimsDeps = {}): Hono {
           makerId, handle, normalizedHandle, email, keysVoidBefore: now, verifiedAt: now, createdAt: now, updatedAt: now,
         })
       } else if (held.email === email) {
-        await makers.updateOne({ normalizedHandle }, { $set: { keysVoidBefore: now, updatedAt: now } })
+        // The same owner again: nothing moves, so their listing keys and sign-ins stay good (M35).
+        // Keys end only when the handle goes to somebody else, below.
       } else {
         const previous = (Array.isArray(held.previousOwners) ? held.previousOwners : []) as Row[]
         // Undoing a move gives the earlier owner their account id back, and with it their reviews.
