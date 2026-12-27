@@ -71,7 +71,7 @@ const hasEmailLinkLabels = (
     return (
         /<a href="mailto:hello@whyknot\.live\?subject=Feedback" class="footer-link">Email us<\/a>/.test(cleanLayout) &&
         !/href="\/feedback\/"[^>]*>Feedback</.test(cleanLayout) &&
-        /mailto:support@whyknot\.live/.test(cleanContact) && !/<form/.test(cleanContact) &&
+        /'support@whyknot\.live'/.test(cleanContact) && !/<form/.test(cleanContact) &&
         !/Share product feedback/.test(cleanContact) &&
         /<a href="\/feedback\/">Email us about a problem<\/a>/.test(cleanStatus) &&
         /\{ url: '\/feedback\/', changefreq: 'monthly', priority: '0\.4' \}/.test(cleanSitemap) &&
@@ -110,7 +110,7 @@ describe('M22: every link to /feedback labels it as email, and the route stays c
         assert.strictEqual(
             hasEmailLinkLabels(
                 layout,
-                contact.replace('Email us about a problem or an idea', 'Share product feedback'),
+                contact.replace("'support@whyknot.live'", "'nobody@example.com'"),
                 status,
                 sitemapPages,
                 feedback,

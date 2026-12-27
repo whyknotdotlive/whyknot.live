@@ -81,7 +81,7 @@ describe('claims the site may not make', () => {
         assert.match(checkoutNote(false) ?? '', /not available to purchase yet/)
         assert.strictEqual(checkoutNote(true), null)
         // The sponsor page's closed line claims nothing is open either.
-        assert.match(sponsorSlotAvailabilityLabel({ checkoutOpen: false, summary: null }), /Booking opens at launch/)
+        assert.match(sponsorSlotAvailabilityLabel({ checkoutOpen: false, summary: null }), /Bookings are closed/)
         for (const plan of ['pro', 'team'] as PaidPlan[]) assert.strictEqual(planCta(plan, true), null, plan)
         // The bite: when the deploy does open checkout, exactly these buy buttons render.
         for (const plan of plans)

@@ -1,4 +1,5 @@
 ---
+import { policyUpdatedLabel } from '../lib/policy-date';
 import Layout from '../layouts/Layout.astro';
 import { SELLER, isSellerComplete } from '../lib/seller';
 import { PLAN_MONTHS, SELLER_NAME } from '../lib/sale-words';
@@ -33,7 +34,7 @@ const SECTIONS = [
 ];
 const number = (id: string) => SECTIONS.findIndex(([section]) => section === id) + 1;
 
-const lastUpdated = "December 28, 2026";
+const lastUpdated = policyUpdatedLabel;
 const schema = {
  "@context": "https://schema.org",
  "@type": "WebPage",

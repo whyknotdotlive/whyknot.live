@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const page = readFileSync(new URL('./mail.astro', import.meta.url), 'utf8');
+const page = readFileSync(new URL('./pages/mail.astro', import.meta.url), 'utf8');
 const start = page.indexOf('    async function openMessage(');
 const end = page.indexOf('    async function loadList(', start);
 const openMessage = page.slice(start, end);

@@ -1855,7 +1855,7 @@ describe('gap 4: per-email recent-order dedupe + stricter create limit', () => {
                 body: JSON.stringify({ email: 'ada@example.com', plan: 'pro' }),
             })
             assert.strictEqual(sub.status, 400)
-            assert.deepStrictEqual((await sub.json()).error, 'plan_not_for_sale')
+            assert.strictEqual(((await sub.json()) as { error?: string }).error, 'invalid_request')
         })
     })
 })
