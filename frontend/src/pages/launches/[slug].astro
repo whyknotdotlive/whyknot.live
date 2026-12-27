@@ -25,6 +25,7 @@ import {
 } from '../../lib/content';
 import { hasStory, launchFacts, plural } from '../../lib/launch-facts';
 import { validHttpsImageUrl } from '../../lib/og-meta';
+import { publicHttpUrl } from '../../lib/http-url';
 import { launchWeekContext } from '../../lib/launch-events';
 import { launchFaqPairs, launchSchemaGraph } from '../../lib/launch-schema';
 import { buildRankBadgeHtml } from '../../lib/embed-badges';
@@ -37,6 +38,8 @@ export async function getStaticPaths() {
 }
 
 const { launch } = Astro.props;
+// Only a checked web address becomes the outbound button; a bad stored one leaves the listing without it.
+const visitUrl = publicHttpUrl(launch.url);
 const [makers, sites, allLaunches] = await Promise.all([getFlatMakers(), getFlatSites(), getFlatLaunches()]);
 const maker = launch.makerHandle ? makers.find((entry) => entry.slug === launch.makerHandle) : undefined;
 const site = launch.siteSlug ? sites.find((entry) => entry.slug === launch.siteSlug) : undefined;
@@ -121,7 +124,7 @@ const ogImageAlt = ogImage ? `${launch.name} website preview on WhyKnot` : undef
                         <a class="launch-action-link" href="#comments">
                             {launch.comments === 0 ? 'Join the discussion' : plural(launch.comments, 'comment', 'comments')}
                         </a>
-                        {launch.url && <a class="btn" href={launch.url}>Visit website</a>}
+                        {visitUrl && <a class="btn" href={visitUrl}>Visit website</a>}
                         {maker && (
                             <a href={`/maker/${maker.slug}/`} class="cluster launch-maker-link">
                                 <Avatar name={maker.name} size="sm" />

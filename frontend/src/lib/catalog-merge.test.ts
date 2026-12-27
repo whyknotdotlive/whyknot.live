@@ -310,24 +310,7 @@ describe('fetchCatalogLaunches build safety', () => {
         assert.deepStrictEqual(lines, [])
     })
 
-    it('keeps earlier pages and prints one line when a later page fails', async () => {
-        const lines: string[] = []
-        let calls = 0
-        const full = Array.from({ length: 60 }, (_, i) => row({ slug: `launch-${i}` }))
-        const stub = (async () => {
-            calls += 1
-            return calls === 1
-                ? new Response(JSON.stringify({ launches: full }), { status: 200 })
-                : new Response('unavailable', { status: 503 })
-        }) as unknown as typeof fetch
-        const rows = await fetchCatalogLaunches('https://partial.example', stub, (line) => lines.push(line))
-        assert.strictEqual(rows?.length, 60)
-        assert.strictEqual(calls, 2)
-        assert.strictEqual(lines.length, 1)
-        assert.match(lines[0], /keeping 60 launches already read/)
-    })
-
-    it('stops after fifty full pages and warns once about possible truncation', async () => {
+    it('stops after fifty full pages, answers null and warns once about possible truncation', async () => {
         const lines: string[] = []
         let calls = 0
         const stub = (async (url: string) => {
@@ -337,9 +320,61 @@ describe('fetchCatalogLaunches build safety', () => {
             return new Response(JSON.stringify({ launches }), { status: 200 })
         }) as unknown as typeof fetch
         const rows = await fetchCatalogLaunches('https://capped.example', stub, (line) => lines.push(line))
-        assert.strictEqual(rows?.length, 3000)
+        assert.strictEqual(rows, null, 'a possibly cut list is no list')
         assert.strictEqual(calls, 50)
         assert.strictEqual(lines.length, 1)
         assert.match(lines[0], /older launch/)
+    })
+})
+
+// M35: an old stored launch link reached "Visit website" unchecked, and could replace a curated one.
+const UNSAFE_LINKS = [
+    'javascript:alert(1)',
+    'JaVaScRiPt:alert(1)',
+    ' https://arcade.example',
+    'https://arc\nade.example',
+    'https://user:secret@arcade.example',
+    '//arcade.example',
+    'data:text/html,<script>alert(1)</script>',
+]
+
+describe('launch links that may be published', () => {
+    it('drops every unsafe stored link and keeps the listing', () => {
+        for (const url of UNSAFE_LINKS) {
+            const parsed = parsePublicLaunch(row({ url }))
+            assert.ok(parsed, url)
+            assert.strictEqual(parsed.url, '', url)
+        }
+    })
+
+    it('keeps an ordinary web address, in its parsed form', () => {
+        assert.strictEqual(parsePublicLaunch(row({ url: 'https://arcade.example' }))?.url, 'https://arcade.example/')
+        assert.strictEqual(parsePublicLaunch(row({ url: 'http://arcade.example/a?b=1' }))?.url, 'http://arcade.example/a?b=1')
+        assert.strictEqual(parsePublicLaunch(row({ url: 'HTTPS://Arcade.Example/x' }))?.url, 'https://arcade.example/x')
+    })
+
+    it('never lets an unsafe store link replace a curated one', () => {
+        const curated = staticLaunch({ slug: 'arcade-atlas', url: 'https://curated.example/' })
+        for (const url of UNSAFE_LINKS) {
+            const [merged] = mergeLaunches([curated], [row({ url })], now)
+            assert.strictEqual(merged.url, 'https://curated.example/', url)
+        }
+    })
+})
+
+// M35: a later catalog page that failed left a short list, and the build dropped public pages.
+describe('fetchCatalogLaunches never answers half a list', () => {
+    it('answers null when a later page fails, so the caller cannot publish a short board', async () => {
+        const lines: string[] = []
+        let calls = 0
+        const full = Array.from({ length: 60 }, (_, i) => row({ slug: `whole-${i}` }))
+        const stub = (async () => {
+            calls += 1
+            return calls === 1
+                ? new Response(JSON.stringify({ launches: full }), { status: 200 })
+                : new Response('unavailable', { status: 503 })
+        }) as unknown as typeof fetch
+        assert.strictEqual(await fetchCatalogLaunches('https://half.example', stub, (line) => lines.push(line)), null)
+        assert.strictEqual(lines.length, 1)
     })
 })

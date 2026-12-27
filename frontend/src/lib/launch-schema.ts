@@ -14,6 +14,7 @@
  * Pure: no Astro, no network.
  */
 import { formatDayRange, type LaunchWeekContext } from './launch-events';
+import { publicHttpUrl } from './http-url';
 
 export interface SchemaLaunch {
     slug: string;
@@ -111,7 +112,7 @@ export function launchSchemaGraph<T>(
     const application: Record<string, unknown> = {
         '@type': 'WebApplication',
         name,
-        url: text(launch.url) ?? pageUrl,
+        url: publicHttpUrl(launch.url) ?? pageUrl,
         mainEntityOfPage: pageUrl,
     };
     const description = text(launch.tagline);

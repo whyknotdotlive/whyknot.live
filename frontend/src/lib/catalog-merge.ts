@@ -22,6 +22,7 @@
 import { isNewBadgeFresh } from './launch-badge'
 import { BUILD_FETCH_TIMEOUT_MS, createCachedBuildFetcher, loadJsonArrayPage } from './build-fetch'
 import { isoDay, text } from './coerce'
+import { publicHttpUrl } from './http-url'
 
 /** One row as `GET /api/launches` returns it, before validation. */
 export interface ApiLaunchRow {
@@ -103,7 +104,7 @@ export function parsePublicLaunch(raw: unknown): PublicLaunch | null {
         slug,
         name,
         tagline,
-        url: text(row.url) ?? '',
+        url: publicHttpUrl(row.url) ?? '',
         topics,
         makerHandle: text(row.makerHandle),
         slotDate: isoDay(row.slotDate),
@@ -217,7 +218,7 @@ const CATALOG_MAX_PAGES = 50
 const catalogMessages = {
     httpError: (status: number) => `catalog read answered ${status}; falling back to the checked-in board`,
     invalidBody: 'catalog read did not answer a launch list; falling back to the checked-in board',
-    pageFull: (pageSize: number) => `catalog page is full (${pageSize}); an older launch may be missing`,
+    pageFull: (pageSize: number) => `catalog page is full (${pageSize}); an older launch may be missing, so the list is not used`,
     requestFailed: (reason: string) => `catalog read failed (${reason}); falling back to the checked-in board`,
 }
 
@@ -228,9 +229,9 @@ const cachedCatalogLaunches = createCachedBuildFetcher(async (base, fetchImpl, l
     for (let page = 0; page < CATALOG_MAX_PAGES; page += 1) {
         const messages = page === 0 ? catalogMessages : {
             ...catalogMessages,
-            httpError: (status: number) => `catalog page ${page + 1} read answered ${status}; keeping ${launches.length} launches already read`,
-            invalidBody: `catalog page ${page + 1} read did not answer a launch list; keeping ${launches.length} launches already read`,
-            requestFailed: (reason: string) => `catalog page ${page + 1} read failed (${reason}); keeping ${launches.length} launches already read`,
+            httpError: (status: number) => `catalog page ${page + 1} read answered ${status}; a half list is not published`,
+            invalidBody: `catalog page ${page + 1} read did not answer a launch list; a half list is not published`,
+            requestFailed: (reason: string) => `catalog page ${page + 1} read failed (${reason}); a half list is not published`,
         }
         const loaded = await loadJsonArrayPage(base, fetchImpl, log, {
             path: '/api/launches',
@@ -241,13 +242,13 @@ const cachedCatalogLaunches = createCachedBuildFetcher(async (base, fetchImpl, l
             warnOnFullPage: false,
             messages,
         })
-        // The first failure keeps the checked-in fallback; a later one keeps the good pages.
-        if (loaded === null) return page === 0 ? null : launches
+        // Any failed page means the list is not whole: publishing it would drop public pages (M35).
+        if (loaded === null) return null
         launches.push(...loaded)
         if (loaded.length < CATALOG_PAGE_SIZE) return launches
     }
     log(catalogMessages.pageFull(CATALOG_PAGE_SIZE))
-    return launches
+    return null
 })
 
 /**

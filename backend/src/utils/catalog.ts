@@ -1,3 +1,4 @@
+import { publicHttpUrl } from './http-url'
 /**
  * Public catalog projection for approved submissions.
  *
@@ -72,7 +73,7 @@ export function toPublicLaunch(doc: SubmissionLike | null | undefined): PublicLa
         slug,
         name,
         tagline,
-        url: text(doc.url) ?? '',
+        url: publicHttpUrl(doc.url) ?? '',
         topics,
         makerHandle: text(doc.makerHandle),
         slotDate: text(doc.slotDate),

@@ -150,3 +150,18 @@ describe('pageWindow', () => {
         assert.deepStrictEqual(pageWindow('10', 'abc'), { limit: 10, offset: 0 })
     })
 })
+
+// M35: an old stored launch link reached the public projection unchecked.
+describe('toPublicLaunch links', () => {
+    it('publishes no unsafe stored link and keeps the listing', () => {
+        for (const url of ['javascript:alert(1)', 'JaVaScRiPt:alert(1)', ' https://a.example', 'https://a.ex\nample', 'https://u:p@a.example', '//a.example', 'data:text/html,x']) {
+            const launch = toPublicLaunch({ ...approved, url })
+            assert.ok(launch, url)
+            assert.strictEqual(launch.url, '', url)
+        }
+    })
+
+    it('keeps an ordinary web address', () => {
+        assert.strictEqual(toPublicLaunch({ ...approved, url: 'https://arcade.example/x' })?.url, 'https://arcade.example/x')
+    })
+})

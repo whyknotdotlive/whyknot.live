@@ -180,6 +180,9 @@ export async function getFlatLaunches(): Promise<FlatLaunch[]> {
     if (!apiBase) return curated;
 
     const rows = await fetchCatalogLaunches(apiBase, fetch, announceCatalogFallback);
+    // A production build that cannot read the whole list stops, so the live site keeps its last good
+    // board instead of dropping every launch the store holds (M35). Other builds use the collection.
+    if (!rows && import.meta.env.PROD) throw new Error('[launches] production build stopped: the store did not give the whole launch list');
     if (!rows) return curated;
     return mergeLaunches(curated, rows, new Date()) as FlatLaunch[];
 }
