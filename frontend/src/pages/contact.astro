@@ -14,4 +14,26 @@ const MAILBOXES = [
     ['Press', 'hello@whyknot.live'],
 ];
 ---
+
+<Layout title={title} description={description} constrainContent>
+    <div class="container section left-head">
+        <Breadcrumbs trail={[{ label: 'Contact' }]} />
+        <SectionHeader
+            title="Write to us"
+            description="WhyKnot is run by Resquest by Jay Patel, India."
+        />
+        <div class="card-grid" data-cols="3">
+            {MAILBOXES.map(([label, address]) => (
+                <article class="card spot-card">
+                    <h3 style="margin: 0">{label}</h3>
+                    <p style="margin: var(--space-3) 0 0; overflow-wrap: anywhere">
+                        <a href={`mailto:${address}`}>{address}</a>
+                    </p>
+                </article>
+            ))}
+        </div>
+        <p class="method-note" style="margin-top: var(--space-8)">
+            How to get your money back: <a href="/refunds/">Refunds</a>
+        </p>
+    </div>
 </Layout>

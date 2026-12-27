@@ -384,7 +384,7 @@ describe('payment success copy derives from purchase kind (J-19)', () => {
 
     it('neither copy promises a receipt, an invoice or an entitlement nothing sends', () => {
         assert.doesNotMatch(successPage, /Receipt sent|GST invoice|Entitlement is active/)
-        assert.match(successPage, /write to hello@whyknot\.live with your payment ID/)
+        assert.match(successPage, /write to support@whyknot\.live with your payment ID/)
     })
 
     it('negative control: the pre-fix success page (no sponsor branch) fails the same check', () => {

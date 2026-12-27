@@ -59,7 +59,7 @@ describe('claims the site may not make', () => {
         // The one lever both money pages read (`isCheckoutOpen`, lib/checkout.ts):
         // closed unless the deploy says exactly true. While closed, no paid tier
         // offers its buy button, whatever the deploy variable says instead.
-        const plans: PaidPlan[] = ['verified', 'pro', 'team']
+        const plans: PaidPlan[] = ['verified']
         const closedEnvs: (Record<string, unknown> | undefined)[] = [
             undefined,
             {},
@@ -71,7 +71,7 @@ describe('claims the site may not make', () => {
         for (const env of closedEnvs) {
             assert.strictEqual(isCheckoutOpen(env), false, String(JSON.stringify(env) ?? 'unset'))
             for (const plan of plans) {
-                const cta = planCta(plan, isCheckoutOpen(env))
+                const cta = planCta(plan, isCheckoutOpen(env))!
                 assert.notStrictEqual(cta.kind, 'checkout', `${plan} on ${String(JSON.stringify(env) ?? 'unset')}`)
                 assert.notStrictEqual(cta.label, PLAN_CTA[plan], `${plan} on ${String(JSON.stringify(env) ?? 'unset')}`)
                 assert.ok(cta.kind === 'updates' && cta.href === '/newsletter/#subscribe')
@@ -82,6 +82,7 @@ describe('claims the site may not make', () => {
         assert.strictEqual(checkoutNote(true), null)
         // The sponsor page's closed line claims nothing is open either.
         assert.match(sponsorSlotAvailabilityLabel({ checkoutOpen: false, summary: null }), /Booking opens at launch/)
+        for (const plan of ['pro', 'team'] as PaidPlan[]) assert.strictEqual(planCta(plan, true), null, plan)
         // The bite: when the deploy does open checkout, exactly these buy buttons render.
         for (const plan of plans)
             assert.deepStrictEqual(planCta(plan, true), { kind: 'checkout', plan, label: PLAN_CTA[plan], href: undefined })

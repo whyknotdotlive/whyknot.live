@@ -71,7 +71,7 @@ const hasEmailLinkLabels = (
     return (
         /<a href="mailto:hello@whyknot\.live\?subject=Feedback" class="footer-link">Email us<\/a>/.test(cleanLayout) &&
         !/href="\/feedback\/"[^>]*>Feedback</.test(cleanLayout) &&
-        /<a href="\/feedback\/">Email us about a problem or an idea<\/a>/.test(cleanContact) &&
+        /mailto:support@whyknot\.live/.test(cleanContact) && !/<form/.test(cleanContact) &&
         !/Share product feedback/.test(cleanContact) &&
         /<a href="\/feedback\/">Email us about a problem<\/a>/.test(cleanStatus) &&
         /\{ url: '\/feedback\/', changefreq: 'monthly', priority: '0\.4' \}/.test(cleanSitemap) &&

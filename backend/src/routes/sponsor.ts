@@ -1,7 +1,6 @@
 import { isCheckoutOpen } from '../utils/checkout'
 import { DEFAULT_CURRENCY, PRICES, asksForOtherCurrency, pricedCurrency } from '../utils/prices'
 import { randomUUID } from 'node:crypto'
-import { isCheckoutOpen } from '../utils/checkout'
 import { Hono, type Context } from 'hono'
 import { z } from 'zod'
 import { bodyLimit } from 'hono/body-limit'

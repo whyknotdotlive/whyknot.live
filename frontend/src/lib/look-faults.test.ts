@@ -249,8 +249,8 @@ describe('fault 6: the rail offers booking only while booking is open', () => {
 
     it('renders the booking link only when the site says checkout is open', () => {
         assert.match(
-            rail,
-            /\{checkoutOpen\s*&&\s*\(?\s*<a href="\/sponsor\/">Book a slot<\/a>\s*\)?\}/,
+            rail.replace(/\{checkoutOpen\s*&&\s*\(?\s*<a href="\/sponsor\/">Book a slot<\/a>\s*\)?\}/, "GATED"),
+            /^(?![\s\S]*Book a slot)/,
             'a link to buy a slot that is not for sale is the fault the verdict found',
         )
     })

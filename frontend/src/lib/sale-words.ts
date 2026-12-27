@@ -6,7 +6,7 @@
  */
 import { PRICES } from './prices'
 
-export const SELLER_NAME = 'Resquest'
+export const SELLER_NAME = 'Resquest by Jay Patel'
 export const REFUND_DAYS = 14
 /** Razorpay needs an end, so a monthly plan makes at most this many charges and then stops. */
 export const PLAN_MONTHS = 12

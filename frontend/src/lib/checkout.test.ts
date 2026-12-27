@@ -56,8 +56,10 @@ describe('isCheckoutOpen', () => {
 
 describe('planCta', () => {
     it('offers the launch-update link while checkout is closed', () => {
-        for (const plan of ['verified', 'pro', 'team'] as const) {
-            const cta = planCta(plan, false)
+        assert.strictEqual(planCta('pro', false), null)
+        assert.strictEqual(planCta('team', false), null)
+        for (const plan of ['verified'] as const) {
+            const cta = planCta(plan, false)!
             assert.strictEqual(cta.kind, 'updates')
             assert.strictEqual(cta.href, '/newsletter/#subscribe')
             assert.strictEqual(cta.label, 'Follow launch updates')
@@ -66,7 +68,7 @@ describe('planCta', () => {
     })
 
     it('offers the checkout button, with the tier own label, once open', () => {
-        const cta = planCta('verified', true)
+        const cta = planCta('verified', true)!
         assert.strictEqual(cta.kind, 'checkout')
         assert.strictEqual(cta.plan, 'verified')
         assert.strictEqual(cta.label, PLAN_CTA.verified)
@@ -78,9 +80,9 @@ describe('planCta', () => {
             { verified: PLAN_CTA.verified, pro: PLAN_CTA.pro, team: PLAN_CTA.team },
             { verified: 'Claim your site', pro: 'Start Pro', team: 'Start Team' },
         )
-        for (const plan of ['verified', 'pro', 'team'] as const) {
-            assert.notStrictEqual(planCta(plan, true).label, 'Pay now')
-        }
+        assert.notStrictEqual(planCta('verified', true)?.label, 'Pay now')
+        assert.strictEqual(planCta('pro', true), null)
+        assert.strictEqual(planCta('team', true), null)
     })
 })
 

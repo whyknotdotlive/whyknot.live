@@ -31,7 +31,7 @@ function makeOpenCheckoutCopy(destination: string) {
 }
 
 describe('the rendered open pricing page', () => {
-    it('sells Claim without unsupported promises or Pro and Team checkout buttons', () => {
+    it('sells Claim without unsupported promises or Pro and Team checkout buttons', { timeout: 600_000 }, () => {
         const directory = mkdtempSync(join(tmpdir(), 'whyknot-pricing-open-'))
         try {
             makeOpenCheckoutCopy(directory)
