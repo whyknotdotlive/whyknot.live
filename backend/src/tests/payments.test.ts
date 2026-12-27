@@ -1940,3 +1940,30 @@ describe('interrupted event work and live refund decisions', () => {
         assert.strictEqual((calls.grant[0] as { email: string }).email, 'buyer@example.com')
     })
 })
+
+// M35: a captured payment of another amount gave no access, yet the order was marked paid and a
+// receipt went out.
+describe('a payment of the wrong amount settles nothing', () => {
+    const run = async (amount: number, currency = 'INR') => {
+        const raw = verifiedEvent('payment.captured', { id: 'pay_w', order_id: 'order_w', status: 'captured', amount, currency, amount_refunded: 0, created_at: 1_800_000_000 })
+        const sig = crypto.createHmac('sha256', WEBHOOK_SECRET).update(raw).digest('hex')
+        const { effects, calls } = makeEffects()
+        const settled: string[] = []
+        const receipts: string[] = []
+        effects.findPaymentOrder = async () => ({ orderId: 'order_w', email: 'buyer@example.com', plan: 'verified', amount: 10_000, currency: 'INR' })
+        effects.settleCheckout = async (input) => { settled.push(input.status) }
+        effects.markPaid = async (sale) => { receipts.push(String(sale.paymentId)) }
+        const res = await processWebhook({ rawBody: raw, signature: sig, eventId: `evt_w_${amount}_${currency}`, secret: WEBHOOK_SECRET, effects })
+        return { status: res.status, granted: calls.grant.length, settled, receipts }
+    }
+
+    it('keeps a short or foreign payment for a person: no access, not paid, no receipt', async () => {
+        for (const [amount, currency] of [[9_000, 'INR'], [10_000, 'USD']] as const) {
+            assert.deepStrictEqual(await run(amount, currency), { status: 200, granted: 0, settled: [], receipts: [] })
+        }
+    })
+
+    it('settles the exact amount', async () => {
+        assert.deepStrictEqual(await run(10_000), { status: 200, granted: 1, settled: ['paid'], receipts: ['pay_w'] })
+    })
+})

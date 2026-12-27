@@ -885,6 +885,9 @@ export async function processWebhook(input: {
         const captured = !liveMissing && source?.status === 'captured'
         const refunded = (source?.amount_refunded ?? 0) > 0 || Boolean(source?.refund_status)
         const barOk = captured && !refunded
+        // Money that does not match the order it names settles nothing: no access, no "paid", no
+        // receipt. A person looks at it (M35).
+        let priceMismatch = false
         const barRefusal = (): 'payment_not_captured' | 'payment_refunded' | null => {
             if (!captured) return 'payment_not_captured'
             if (refunded) return 'payment_refunded'
@@ -911,8 +914,10 @@ export async function processWebhook(input: {
                     // still runs. An entitlement payment with no order buys nothing.
                     effects.logWarn('order_not_found', { paymentId, orderId })
                 } else if (source?.amount !== stored.amount) {
+                    priceMismatch = true
                     effects.logWarn('payment_amount_mismatch', { paymentId, orderId })
                 } else if (source?.currency !== stored.currency) {
+                    priceMismatch = true
                     effects.logWarn('payment_currency_mismatch', { paymentId, orderId })
                 } else if (!(await claimGrant(paymentId))) {
                     // The other caller already granted this payment. Bookkeeping row only.
@@ -1040,11 +1045,11 @@ export async function processWebhook(input: {
                 status: subscription.status ?? event.slice('subscription.'.length),
             })
         }
-        if (barOk && (event === 'payment.captured' || event === 'order.paid') && orderId) {
+        if (barOk && !priceMismatch && (event === 'payment.captured' || event === 'order.paid') && orderId) {
             await effects.settleCheckout?.({ orderId, status: 'paid' })
         }
         const paidAt = fromSeconds(source?.created_at)
-        if (barOk && paymentId && paidAt && (event === 'payment.captured' || event === 'order.paid') && orderId) {
+        if (barOk && !priceMismatch && paymentId && paidAt && (event === 'payment.captured' || event === 'order.paid') && orderId) {
             await effects.markPaid?.({ orderId, paymentId, paidAt })
         }
         if (barOk && paymentId && paidAt && event === 'subscription.charged' && subscription?.id) {
