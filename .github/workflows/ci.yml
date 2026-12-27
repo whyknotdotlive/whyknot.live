@@ -1,9 +1,8 @@
 name: Verify
 on:
   push:
-    branches: [dj/features, main, staging, development, 'agent/**', 'feature/**', 'fix/**']
+    branches: [main, staging, testing, dj/features]
   pull_request:
-    branches: [dj/features]
   workflow_dispatch:
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
@@ -14,13 +13,16 @@ jobs:
   verify:
     name: Verify ${{ matrix.package }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         package: [frontend, backend, admin]
     steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: '1.4.4'
       - name: Install frozen dependencies
@@ -38,13 +40,29 @@ jobs:
       - name: Build
         run: bun run build
         working-directory: ${{ matrix.package }}
+      - name: Size limit (public site)
+        if: matrix.package == 'frontend'
+        working-directory: frontend
+        run: |
+          js=$(find dist/_astro -name '*.js' -exec cat {} + | wc -c)
+          css=$(find dist -name '*.css' -exec cat {} + | wc -c)
+          echo "JavaScript $js bytes, CSS $css bytes" >> "$GITHUB_STEP_SUMMARY"
+          test "$js" -le 1240000 || { echo "::error::JavaScript grew past 1240000 bytes"; exit 1; }
+          test "$css" -le 375000 || { echo "::error::CSS grew past 375000 bytes"; exit 1; }
+      - name: Lighthouse (accessibility and search, built pages)
+        if: matrix.package == 'frontend'
+        working-directory: frontend
+        run: bunx @lhci/cli@0.15.1 autorun --collect.staticDistDir=dist --collect.url=http://localhost/index.html --collect.url=http://localhost/about/index.html --collect.numberOfRuns=1 --assert.assertions.categories:accessibility='["error",{"minScore":0.9}]' --assert.assertions.categories:seo='["error",{"minScore":0.9}]'
 
   verify-mail-worker:
     name: Verify mail-worker
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: '1.4.4'
       - name: Lint
@@ -53,3 +71,25 @@ jobs:
       - name: Tests
         run: bun run test
         working-directory: mail-worker
+
+  security:
+    name: Security
+    uses: ./.github/workflows/security.yml
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+
+  required:
+    name: Required checks
+    if: always()
+    needs: [verify, verify-mail-worker, security]
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Every job must have passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do test "$result" = success; done

@@ -1,0 +1,2 @@
+# docs/BRANCHING_STRATEGY.md is gone but CONTRIBUTING.md still links it. Remove this line with that link.
+BRANCHING_STRATEGY.md
