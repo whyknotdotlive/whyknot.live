@@ -36,6 +36,8 @@ function matches(row: Row, filter: Row): boolean {
     return Object.entries(filter).every(([key, cond]) => {
         if (key === '$or') return (cond as Row[]).some((sub) => matches(row, sub))
         if (key === '_id') return String(row[key]) === String(cond)
+        // Dotted paths and $ne, as the cleanup after two unsubscribes uses them.
+        if (cond && typeof cond === 'object' && '$ne' in (cond as Row)) return key.split('.').reduce<unknown>((v, part) => (v as Row | undefined)?.[part], row) !== (cond as Row).$ne
         if (cond && typeof cond === 'object' && !Array.isArray(cond) && !(cond instanceof Date)) {
             const c = cond as Row
             if ('$in' in c) return (c.$in as unknown[]).includes(row[key])
@@ -933,6 +935,56 @@ describe('watch alerts are checked again at send time and sent once', () => {
             assert.strictEqual(first.sent + second.sent, 1)
             assert.deepStrictEqual(mail.calls, [EMAIL])
             assert.strictEqual(state.sends[0].status, 'sent')
+        })
+    })
+})
+
+describe('two senders and two unsubscribe links at once', () => {
+    it('leaves no address behind when the last two alerts are switched off at the same moment', async () => {
+        await withEnv(async () => {
+            const state: FakeState = {
+                watches: [watchRow({ email: EMAIL, emailStatus: 'confirmed', alerts: { reviews: true, score: true, verification: false, digest: false } })],
+                reviews: [], sends: [],
+            }
+            const real = fakeDb(state)
+            // Both requests read before either writes: each sees the other alert still on.
+            const db = { collection: (name: string) => {
+                const c = real.collection(name) as unknown as Record<string, (...args: unknown[]) => unknown>
+                if (name !== 'watches') return c
+                return { ...c,
+                    find: (filter: Row) => ({ toArray: async () => structuredClone(state.watches.filter((r) => matches(r, filter))) }),
+                    findOne: async (filter: Row) => structuredClone(state.watches.find((r) => matches(r, filter)) ?? null),
+                    updateOne: async (...args: unknown[]) => { await new Promise((done) => setTimeout(done, 5)); return c.updateOne(...args) },
+                }
+            } } as unknown as WatchAlertsDb
+            const router = createWatchesRouter({ db: async () => db as never })
+            const secret = process.env.ADMIN_JWT_SECRET as string
+            const link = (type: 'reviews' | 'score') => router.request(`/sites/acme.test/watch-alerts/unsubscribe?email=${encodeURIComponent(EMAIL)}&type=${type}&token=${createWatchUnsubToken(EMAIL, 'acme.test', secret, type)}`)
+            const answers = await Promise.all([link('reviews'), link('score')])
+            assert.deepStrictEqual(answers.map((r) => r.status), [200, 200])
+            assert.strictEqual(state.watches[0].email, undefined)
+        })
+    })
+
+    it('a replaced sender that fails late leaves the newer sender its row', async () => {
+        await withEnv(async () => {
+            const state: FakeState = {
+                watches: [watchRow({ email: EMAIL, emailStatus: 'confirmed' })], reviews: [],
+                sends: [{ _id: 'row-1', slug: 'acme.test', alertKey: 'reviews', eventId: 'e1', email: EMAIL, status: 'pending' }],
+            }
+            const db = fakeDb(state)
+            let fail!: () => void
+            const slow: WatchAlertSend = () => new Promise((done) => { fail = () => done({ ok: false }) })
+            const first = flushPendingWatchAlerts(db, { send: slow, now: () => new Date('2026-12-05T12:00:00.000Z') })
+            await new Promise((done) => setTimeout(done, 5))
+            const failFirst = fail
+            const second = flushPendingWatchAlerts(db, { send: slow, now: () => new Date('2026-12-05T12:30:00.000Z') })
+            await new Promise((done) => setTimeout(done, 5))
+            failFirst()
+            await first
+            assert.strictEqual(state.sends[0].status, 'sending', 'the newer attempt still holds the row')
+            fail()
+            await second
         })
     })
 })
