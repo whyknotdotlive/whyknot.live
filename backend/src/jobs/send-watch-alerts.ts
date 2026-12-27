@@ -117,6 +117,36 @@ function isDuplicateKey(err: unknown): boolean {
     return typeof err === 'object' && err !== null && 'code' in err && (err as { code?: unknown }).code === 11000
 }
 
+/** A send that stopped half way (the process died) may be taken again after this long. */
+const SENDING_LEASE_MS = 10 * 60 * 1000
+
+/** True while the address still watches this site, is confirmed, and wants this kind of alert. */
+async function stillWanted(db: WatchAlertsDb, slug: string, email: string, alertKey: WatchAlertKey): Promise<boolean> {
+    const rows = await db.collection(WATCHES_COLLECTION).find({ slug }).toArray()
+    return rows.some((row) => {
+        const address = typeof row.email === 'string' ? row.email.trim().toLowerCase() : ''
+        if (address !== email || row.emailStatus !== 'confirmed') return false
+        const alerts = normaliseAlerts(row.alerts)
+        return Boolean(alerts && alerts[alertKey])
+    })
+}
+
+/**
+ * Take one outbox row for this attempt alone: pending, or a send whose lease ran out. The write
+ * matches the row exactly as read, so of two flushes at once only one gets it (M35).
+ */
+async function claimRow(db: WatchAlertsDb, row: Record<string, unknown>, now: () => Date): Promise<boolean> {
+    const at = now()
+    const filter: Record<string, unknown> = { _id: row._id, status: row.status ?? 'pending' }
+    if (row.status === 'sending') {
+        const since = row.claimedAt instanceof Date ? row.claimedAt.valueOf() : Number.NaN
+        if (!(at.valueOf() - since >= SENDING_LEASE_MS)) return false
+        filter.claimedAt = row.claimedAt
+    }
+    const res = await db.collection(WATCH_ALERT_SENDS_COLLECTION).updateOne(filter, { $set: { status: 'sending', claimedAt: at } })
+    return (res as { matchedCount?: number }).matchedCount === 1
+}
+
 async function attemptSend(
     db: WatchAlertsDb,
     row: Record<string, unknown>,
@@ -128,7 +158,13 @@ async function attemptSend(
     const alertKey: WatchAlertKey = (WATCH_ALERT_KEYS as readonly string[]).includes(String(row.alertKey ?? ''))
         ? (row.alertKey as WatchAlertKey)
         : 'reviews'
+    // A row that waited in the outbox is mailed only to somebody who still wants it, and only once.
+    if (!(await claimRow(db, row, now))) return false
     try {
+        if (!(await stillWanted(db, slug, email.trim().toLowerCase(), alertKey))) {
+            await db.collection(WATCH_ALERT_SENDS_COLLECTION).updateOne({ _id: row._id, status: 'sending' }, { $set: { status: 'cancelled', cancelledAt: now() } })
+            return false
+        }
         const secret = getWatchAlertSecret()
         const token = createWatchUnsubToken(email, slug, secret, alertKey)
         const unsubscribeUrl = `${getApiBase()}/api/sites/${encodeURIComponent(slug)}/watch-alerts/unsubscribe?email=${encodeURIComponent(email)}&type=${alertKey}&token=${token}`
@@ -169,6 +205,7 @@ async function attemptSend(
                 reason: result.reason,
                 error: result.error,
             })
+            await db.collection(WATCH_ALERT_SENDS_COLLECTION).updateOne({ _id: row._id, status: 'sending' }, { $set: { status: 'pending' } })
             return false
         }
         const sentAt = now()
@@ -183,6 +220,11 @@ async function attemptSend(
             slug,
             error: err instanceof Error ? err.message : 'Unknown error',
         })
+        try {
+            await db.collection(WATCH_ALERT_SENDS_COLLECTION).updateOne({ _id: row._id, status: 'sending' }, { $set: { status: 'pending' } })
+        } catch {
+            // The lease runs out and the next flush takes it again.
+        }
         return false
     }
 }
@@ -359,7 +401,7 @@ export async function flushPendingWatchAlerts(
     const now = deps.now ?? (() => new Date())
     const send = deps.send ?? defaultSend
     const limit = Math.max(1, deps.limit ?? MAX_WATCH_ALERT_SENDS_PER_RUN)
-    const pending = await db.collection(WATCH_ALERT_SENDS_COLLECTION).find({ status: 'pending' }).toArray()
+    const pending = await db.collection(WATCH_ALERT_SENDS_COLLECTION).find({ status: { $in: ['pending', 'sending'] } }).toArray()
     const batch = pending.slice(0, limit)
     let sent = 0
     for (const row of batch) {

@@ -292,7 +292,7 @@ describe('review-approved watch alerts', () => {
             const sends: Row[] = Array.from({ length: 105 }, (_, i) => ({
                 _id: `seed-${i}`, slug: 'acme.test', alertKey: 'reviews', eventId: `r${i}:2026-12-05T12:00:00.000Z`, email: `w${i}@example.com`, status: 'pending',
             }))
-            const state: FakeState = { watches: [], reviews: [], sends }
+            const state: FakeState = { watches: Array.from({ length: 105 }, (_, i) => watchRow({ deviceKey: `device-${i}`, email: `w${i}@example.com`, emailStatus: 'confirmed' })), reviews: [], sends }
             let sent = 0
             const result = await flushPendingWatchAlerts(fakeDb(state), {
                 send: async () => {
@@ -655,11 +655,13 @@ describe('round-2 hardening: moderation does not await sends (F3)', () => {
             assert.strictEqual(raced, 'responded:200')
             assert.strictEqual(state.reviews[0].status, 'approved')
             assert.strictEqual(state.sends.length, 1)
-            assert.strictEqual(state.sends[0].status, 'pending')
+            assert.strictEqual(state.sends[0].status, 'sending')
             assert.ok(sendCalls >= 1, 'the drain kicked off its first send without blocking the response')
-            ;(release as (() => void) | null)?.()
+            // A flush while that send is still in flight must not mail the same row again (M35).
             const flushed = await flushPendingWatchAlerts(db, { send: async () => ({ ok: true }) })
-            assert.ok(flushed.sent >= 1)
+            assert.strictEqual(flushed.sent, 0)
+            ;(release as (() => void) | null)?.()
+            await new Promise((done) => setTimeout(done, 5))
             assert.strictEqual(state.sends[0].status, 'sent')
         })
     })
@@ -868,6 +870,69 @@ describe('watch alert links on the API host and unsubscribing removes the addres
             assert.strictEqual(state.watches[0].email, EMAIL, 're-adding goes through double opt-in')
             assert.strictEqual(state.watches[0].emailStatus, 'pending')
             assert.strictEqual(capturedAgain.length, 1)
+        })
+    })
+})
+
+// M35 (M33 #11): a row queued before an unwatch was still mailed, and two flushes at once mailed it twice.
+describe('watch alerts are checked again at send time and sent once', () => {
+    const pending = (over: Row = {}): Row => ({
+        _id: 'pend-1', slug: 'acme.test', alertKey: 'reviews', eventId: 'r1:2026-12-05T12:00:00.000Z', email: EMAIL, status: 'pending', ...over,
+    })
+    const counting = () => {
+        const calls: string[] = []
+        const send: WatchAlertSend = async (message) => {
+            calls.push(message.to)
+            return { ok: true }
+        }
+        return { calls, send }
+    }
+
+    it('sends a pending alert to a confirmed watcher who still wants it', async () => {
+        await withEnv(async () => {
+            const state: FakeState = { watches: [watchRow({ email: EMAIL, emailStatus: 'confirmed' })], reviews: [], sends: [pending()] }
+            const mail = counting()
+            assert.strictEqual((await flushPendingWatchAlerts(fakeDb(state), { send: mail.send })).sent, 1)
+            assert.deepStrictEqual(mail.calls, [EMAIL])
+        })
+    })
+
+    it('sends nothing after the watch is gone, or that alert is switched off, or the address is no longer confirmed', async () => {
+        await withEnv(async () => {
+            for (const watches of [
+                [],
+                [watchRow({ email: EMAIL, emailStatus: 'confirmed', alerts: { reviews: false, score: true, verification: true, digest: false } })],
+                [watchRow({ email: EMAIL, emailStatus: 'pending' })],
+                [watchRow({ email: 'someone-else@example.com', emailStatus: 'confirmed' })],
+            ]) {
+                const state: FakeState = { watches, reviews: [], sends: [pending()] }
+                const mail = counting()
+                const result = await flushPendingWatchAlerts(fakeDb(state), { send: mail.send })
+                assert.strictEqual(result.sent, 0)
+                assert.deepStrictEqual(mail.calls, [])
+                assert.strictEqual(state.sends[0].status, 'cancelled')
+            }
+        })
+    })
+
+    it('two flushes at the same moment send the alert once', async () => {
+        await withEnv(async () => {
+            const state: FakeState = { watches: [watchRow({ email: EMAIL, emailStatus: 'confirmed' })], reviews: [], sends: [pending()] }
+            const db = fakeDb(state)
+            const mail = counting()
+            let release!: () => void
+            const gate = new Promise<void>((done) => { release = done })
+            const slow: WatchAlertSend = async (message) => {
+                await gate
+                return mail.send(message)
+            }
+            const both = Promise.all([flushPendingWatchAlerts(db, { send: slow }), flushPendingWatchAlerts(db, { send: slow })])
+            await new Promise((done) => setTimeout(done, 5))
+            release()
+            const [first, second] = await both
+            assert.strictEqual(first.sent + second.sent, 1)
+            assert.deepStrictEqual(mail.calls, [EMAIL])
+            assert.strictEqual(state.sends[0].status, 'sent')
         })
     })
 })
