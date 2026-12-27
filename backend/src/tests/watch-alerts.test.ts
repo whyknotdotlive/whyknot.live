@@ -658,7 +658,7 @@ describe('round-2 hardening: moderation does not await sends (F3)', () => {
             assert.strictEqual(state.sends[0].status, 'sending')
             assert.ok(sendCalls >= 1, 'the drain kicked off its first send without blocking the response')
             // A flush while that send is still in flight must not mail the same row again (M35).
-            const flushed = await flushPendingWatchAlerts(db, { send: async () => ({ ok: true }) })
+            const flushed = await flushPendingWatchAlerts(db, { send: async () => ({ ok: true }), now: () => new Date('2026-12-05T12:01:00.000Z') })
             assert.strictEqual(flushed.sent, 0)
             ;(release as (() => void) | null)?.()
             await new Promise((done) => setTimeout(done, 5))
