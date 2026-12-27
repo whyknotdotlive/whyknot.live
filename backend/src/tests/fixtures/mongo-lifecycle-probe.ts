@@ -177,6 +177,23 @@ if (scenario === 'concurrent') {
     assert.equal(events.filter(event => event === 'index:waitlist').length, 2)
     assert.deepEqual(missingIndexes(), [])
     await closeMongo()
+} else if (scenario === 'index-drift') {
+    await connect()
+    assert.equal(await checkMongoHealth(), true)
+    // A fence dropped by hand (or a restored copy without it) after a good start (M35).
+    const rows = builtIndexes.get('waitlist')!
+    rows.splice(0, rows.length)
+    const clock = Date.now
+    Date.now = () => clock() + 61_000
+    try {
+        assert.equal(await checkMongoHealth(), false, 'a dropped fence is noticed within a minute')
+        assert.equal(missingIndexes().length, 1)
+        Date.now = () => clock() + 122_000
+        assert.equal(await checkMongoHealth(), true, 'and built again on the next try')
+    } finally {
+        Date.now = clock
+    }
+    await closeMongo()
 } else if (scenario === 'index-shape') {
     await connect()
     assert.equal(missingIndexes().length, 2, 'the real unique and partial definitions are checked, not names')

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 const probe = fileURLToPath(new URL('./fixtures/mongo-lifecycle-probe.ts', import.meta.url))
 
 describe('MongoDB connection lifecycle over a local driver double', () => {
-    for (const scenario of ['concurrent', 'connect-failure', 'ping-failure', 'close-pending', 'close-ready', 'index-warning', 'index-retry', 'index-shape'] as const) {
+    for (const scenario of ['concurrent', 'connect-failure', 'ping-failure', 'close-pending', 'close-ready', 'index-warning', 'index-retry', 'index-shape', 'index-drift'] as const) {
         const title = scenario === 'index-retry'
             ? 'one missing fence keeps readers up and retries only after a minute'
             : scenario === 'index-shape'

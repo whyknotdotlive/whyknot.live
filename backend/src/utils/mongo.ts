@@ -341,7 +341,15 @@ export async function checkMongoHealth(): Promise<boolean> {
         return false
     }
     const pingHealthy = await pingWithinTimeout(() => db.admin().ping())
-    if (pingHealthy && missingRequired.length > 0 && Date.now() - lastIndexAttempt >= 60_000) {
+    if (pingHealthy && missingRequired.length === 0 && Date.now() - lastIndexAttempt >= 60_000) {
+        // A good start proves nothing about later: a fence dropped by hand, or a restored copy
+        // without it, must be noticed. Once a minute, reading only (M35).
+        lastIndexAttempt = Date.now()
+        indexRetry ??= verifyRequiredIndexes(db).finally(() => {
+            indexRetry = null
+        })
+        await indexRetry
+    } else if (pingHealthy && missingRequired.length > 0 && Date.now() - lastIndexAttempt >= 60_000) {
         if (!indexRetry) {
             const wanted = new Set(missingRequired)
             const retry = INDEX_SPECS.filter((spec) => spec.required && wanted.has(indexId(spec)))
