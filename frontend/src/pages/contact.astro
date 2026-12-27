@@ -19,7 +19,6 @@ const MAILBOXES = [
     <div class="container section left-head">
         <Breadcrumbs trail={[{ label: 'Contact' }]} />
         <SectionHeader
-            eyebrow="Contact"
             title="Write to us"
             description="WhyKnot is run by Resquest by Jay Patel, India."
         />
@@ -38,17 +37,3 @@ const MAILBOXES = [
         </p>
     </div>
 </Layout>
-
-<style>
-    /* layout.css centres every section header inside its own narrow box; here it starts at the left like the cards. */
-    .left-head :global(.section-header),
-    .left-head :global(.section-description) {
-        text-align: left;
-    }
-    /* On a phone the fixed menu bar covers the first line. */
-    @media (max-width: 767px) {
-        .left-head {
-            padding-top: 3.5rem;
-        }
-    }
-</style>
