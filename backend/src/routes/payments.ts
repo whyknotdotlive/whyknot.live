@@ -9,6 +9,7 @@ import { connectMongo, getDb } from '../utils/mongo'
 import { getRazorpay, getSubscriptionPlanId, isPaymentsConfigured, planChargesOurPrice, PLANS } from '../utils/razorpay'
 import { agreedTo } from '../utils/sale-words'
 import { asPurchase, markPaid, saveConsent, type Purchase, type SalesDb, sendOnce } from '../utils/sales'
+import type { OutboxDb } from '../utils/outbox'
 import { paidMail, sendSaleMail } from '../utils/sale-mails'
 
 import {
@@ -386,7 +387,7 @@ export type PaidSale = {
     paymentId: string
     paidAt: Date
     /** Monthly plans: the end of the month this payment bought. */
-    currentEnd?: Date
+    currentEnd?: Date; startedAt?: Date
 }
 
 const fromSeconds = (seconds: number | null | undefined): Date | undefined =>
@@ -700,7 +701,7 @@ type WebhookEventPayload = {
             status?: string
         }
     }
-    subscription?: { entity?: { id?: string; notes?: Record<string, string>; status?: string; current_end?: number | null } }
+    subscription?: { entity?: { id?: string; notes?: Record<string, string>; status?: string; current_end?: number | null; paid_count?: number; start_at?: number | null } }
 }
 type WebhookEvent = { event?: string; payload?: WebhookEventPayload }
 
@@ -1034,6 +1035,8 @@ export async function processWebhook(input: {
                         email: stored.email,
                         tier: stored.plan,
                         reason: 'cancelled',
+                        // Halted can bill again; cancelled, completed and expired never do.
+                        ...(event !== 'subscription.halted' ? { ended: true } : {}),
                         razorpaySubscriptionId: subscription.id
                     })
                 }
@@ -1058,6 +1061,8 @@ export async function processWebhook(input: {
                 paymentId,
                 paidAt,
                 currentEnd: fromSeconds(subscription.current_end),
+                // Past the first charge, the sale began when the subscription did.
+                ...((subscription.paid_count ?? 1) > 1 ? { startedAt: fromSeconds(subscription.start_at) } : {}),
             })
         }
         // Sponsor inventory: the same captured payment flips slot_orders created -> paid
@@ -1140,7 +1145,10 @@ export async function mailPaid(
         const row = await db.collection(store).findOne(id)
         const sale = row && asPurchase(store, row)
         // Taken before it is sent: the payment page, the webhook and the daily run can all arrive.
-        return Boolean(sale) && await sendOnce(db.collection(store), id, 'paidMailAt', at, () => send(paidMail(sale!)))
+        if (!sale || (row as { paidMailAt?: unknown }).paidMailAt) return false
+        const letter = paidMail(sale)
+        return await sendOnce(db.collection(store), id, 'paidMailAt', at, (idempotencyKey) => send(letter, idempotencyKey), undefined,
+            db as unknown as OutboxDb, { key: `paid:${store}:${sale.order}`, letter })
     } catch (err) {
         apiLogger.error('paid mail failed', { error: err instanceof Error ? err.message : 'Unknown' })
         return false

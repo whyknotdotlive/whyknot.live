@@ -19,6 +19,7 @@
  * Injection shape mirrors `jobs/send-newsletter.ts` so tests prove the
  * queue/send logic without a live provider.
  */
+import { deliver, type OutboxDb } from '../utils/outbox'
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { buildWatchAlertHtml, buildWatchAlertText } from '../templates/watch-alert'
 import { getApiBase } from '../utils/env'
@@ -36,6 +37,7 @@ export type WatchAlertSend = (args: {
     html: string
     text: string
     alertKey?: string
+    idempotencyKey?: string
 }) => Promise<{ ok: boolean; reason?: string; error?: string }>
 
 const defaultSend: WatchAlertSend = async (args) => {
@@ -44,6 +46,7 @@ const defaultSend: WatchAlertSend = async (args) => {
         subject: args.subject,
         html: args.html,
         text: args.text,
+        ...(args.idempotencyKey ? { idempotencyKey: args.idempotencyKey } : {}),
         tags: [
             { name: 'category', value: 'watch-alert' },
             { name: 'type', value: args.alertKey ?? 'reviews' },
@@ -193,14 +196,23 @@ async function attemptSend(
                   : undefined
         const unsubscribeKind =
             alertKey === 'score' ? 'score alerts' : alertKey === 'verification' ? 'verification alerts' : 'review alerts'
-        const result = await send({
+        let result = { ok: false } as { ok: boolean; reason?: string; error?: string }
+        const outcome = await deliver(db as unknown as OutboxDb, `watch:${slug}:${alertKey}:${String(row.eventId ?? row._id)}:${email}`, async (idempotencyKey) => {
+            result = await send({
+            idempotencyKey,
             to: email,
             subject,
             html: buildWatchAlertHtml({ siteSlug: slug, siteUrl, unsubscribeUrl, headline, introLine, unsubscribeKind }),
             text: buildWatchAlertText({ siteSlug: slug, siteUrl, unsubscribeUrl, headline, introLine, unsubscribeKind }),
             alertKey,
-        })
-        if (!result.ok) {
+            })
+            return result
+        }, now())
+        if (outcome === 'unsure') {
+            await db.collection(WATCH_ALERT_SENDS_COLLECTION).updateOne(mine, { $set: { status: 'unsure', sentAt: now() } })
+            return false
+        }
+        if (outcome !== 'sent' && outcome !== 'already') {
             logger.warn('watch alert send not delivered; row stays pending', {
                 job: 'send-watch-alerts',
                 slug,
@@ -269,7 +281,7 @@ async function claimWatchAlerts(
                 createdAt: now(),
                 ...(args.detail ?? {}),
             })
-            rows.push({ _id: res.insertedId, slug: args.slug, alertKey: args.alertKey, email, ...(args.detail ?? {}) })
+            rows.push({ _id: res.insertedId, slug: args.slug, alertKey: args.alertKey, eventId: args.eventId, email, ...(args.detail ?? {}) })
         } catch (err) {
             if (isDuplicateKey(err)) {
                 duplicates += 1

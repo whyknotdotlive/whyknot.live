@@ -52,7 +52,8 @@ export function createCatalogRouter(deps: CatalogDeps = {}): Hono {
                 db.collection('submissions').countDocuments(filter),
                 db.collection('submissions')
                     .find(filter)
-                    .sort({ slotDate: -1, createdAt: -1 })
+                    // `_id` breaks ties, so paging neither repeats a row nor skips one.
+                    .sort({ slotDate: -1, createdAt: -1, _id: -1 })
                     .skip(offset)
                     .limit(limit)
                     .toArray(),
@@ -60,7 +61,8 @@ export function createCatalogRouter(deps: CatalogDeps = {}): Hono {
             const launches = sortPublicLaunches(
                 rows.map((row) => toPublicLaunch(row as SubmissionLike)).filter((launch) => launch !== null)
             )
-            return c.json({ launches, total, limit, offset })
+            // `received` counts the rows read, also those too broken to publish: a reader pages by it.
+            return c.json({ launches, received: rows.length, total, limit, offset })
         } catch (err) {
             apiLogger.error('Public launches error', { error: err instanceof Error ? err.message : 'Unknown error' })
             return c.json({ error: 'server_error' }, 500)

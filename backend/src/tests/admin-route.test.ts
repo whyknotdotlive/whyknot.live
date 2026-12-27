@@ -215,9 +215,15 @@ function createFakeDb(options: {
                         return { matchedCount: 0, modifiedCount: 0 }
                     }
                     Object.assign(existing, (update.$set as Row | undefined) ?? {})
+                    for (const key of Object.keys((update.$unset as Row | undefined) ?? {})) delete existing[key]
                     return { matchedCount: 1, modifiedCount: 1 }
                 },
                 createIndex: async () => 'ok',
+                insertOne: async (doc: Row) => {
+                    if (getRows().some((row) => doc._id !== undefined && row._id === doc._id)) throw Object.assign(new Error('E11000'), { code: 11000 })
+                    getRows().push({ ...doc })
+                    return { insertedId: doc._id }
+                },
                 insertMany: async (docs) => {
                     ensureNotFailing()
                     insertedMany.push({ collection: name, docs })

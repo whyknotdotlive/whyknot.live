@@ -6,7 +6,7 @@ import { monthEnd, refundEnds, type Purchase } from './sales'
 import { SELLER, sellerForPrint } from './seller'
 
 export type SaleMail = { to: string; subject: string; lines: string[] }
-export type SendSaleMail = (mail: SaleMail) => Promise<NewsletterEmailResult>
+export type SendSaleMail = (mail: SaleMail, idempotencyKey?: string) => Promise<NewsletterEmailResult>
 
 export const cancelPageUrl = (): string => `${getSiteBase()}/cancel-or-refund/`
 
@@ -18,8 +18,9 @@ export const moment = (at: Date): string =>
 const asHtml = (line: string): string =>
     `<p>${escapeHtml(line).replace(/https:\/\/[^\s<]+/g, (url) => `<a href="${url}">${url}</a>`).replaceAll('\n', '<br>')}</p>`
 
-export const sendSaleMail: SendSaleMail = ({ to, subject, lines }) =>
+export const sendSaleMail: SendSaleMail = ({ to, subject, lines }, idempotencyKey) =>
     sendNewsletterEmail({
+        ...(idempotencyKey ? { idempotencyKey } : {}),
         to,
         subject,
         html: `<html lang="en"><body>${lines.map(asHtml).join('')}</body></html>`,

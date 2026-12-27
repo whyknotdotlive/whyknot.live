@@ -27,6 +27,8 @@ export interface JsonArrayLoadOptions {
     offset?: number
     /** A paged caller shares one signal so its timeout covers the whole read. */
     signal?: AbortSignal
+    /** Sees the whole answer, for counts that travel next to the list. */
+    onBody?: (body: Record<string, unknown>) => void
     /** A paged caller reports truncation once at its page cap instead of on every full page. */
     warnOnFullPage?: boolean
     rejectOkFalse?: boolean
@@ -107,6 +109,7 @@ export async function loadJsonArrayPage(
             log(messages.invalidBody)
             return null
         }
+        options.onBody?.(body as Record<string, unknown>)
         if (warnOnFullPage && rows.length >= pageSize) {
             log(messages.pageFull(pageSize))
         }

@@ -1,3 +1,4 @@
+import { deliver, type OutboxDb } from '../utils/outbox'
 import { Hono, type Context, type Env, type Next } from 'hono'
 import { z } from 'zod'
 import { sign, verify } from 'hono/jwt'
@@ -704,18 +705,20 @@ export function createAdminRouter(deps: AdminDeps = {}): Hono {
         )
       },
       send: async (to, subject, html, text, idempotencyKey) => {
-        const result = await sendNewsletter({
+        // The same outbox and the same key as before: a lost answer is retried under it for a day, and
+        // after that the address is left for a person instead of being mailed again.
+        const outcome = await deliver(db as unknown as OutboxDb, idempotencyKey, (key) => sendNewsletter({
           to,
           subject,
           html,
           text,
-          idempotencyKey,
+          idempotencyKey: key,
           tags: [
             { name: 'category', value: 'newsletter' },
             { name: 'type', value: 'issue' },
           ],
-        })
-        return result.ok
+        }), now())
+        return outcome === 'sent' || outcome === 'already'
       },
       recordAttempt: async (attempt) => {
         await sends.updateOne(

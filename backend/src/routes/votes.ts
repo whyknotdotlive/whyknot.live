@@ -13,7 +13,7 @@ import { connectMongo, getDb } from '../utils/mongo'
 import { apiLogger } from '../utils/logger'
 import { verifyMakerAuthSession } from '../utils/maker-session'
 import { ensureMakerIndexes, isSessionCurrent } from '../utils/maker-handle'
-import { withinDailyCaps } from '../utils/maker-limits'
+import { reservePlace } from '../utils/maker-limits'
 import { VOTES_PER_DAY, voteState } from '../utils/vote-rules'
 import { extractBearerToken, makerSessionSecret } from './submit'
 import {
@@ -135,32 +135,17 @@ export function createVotesRouter(deps: VotesDeps = {}): Hono {
             const held = await already()
             if (held) return held
 
+            // The place first: no row exists until it has one, so nothing can show as counted and
+            // then vanish, and a retry after a crash asks for the same place.
+            if (!(await reservePlace(db, at, `vote:${session.makerId}`, VOTES_PER_DAY, row.slug))) {
+                return c.json({ error: 'daily_limit' }, 429)
+            }
             try {
                 await votes.insertOne({ ...row, makerId: session.makerId, createdAt: at })
             } catch (err) {
                 if (!isDuplicateVoteError(err)) throw err
                 return (await already()) ?? c.json({ ok: true, votes: await votesNow(), created: false })
             }
-            /** A refused vote has no row left behind; every other path reconciles
-             *  the cached number from the rows, including a repeat after a crash. */
-            const drop = async () => {
-                await votes.deleteOne(row)
-            }
-            // The row comes first, so pressing twice at once uses one of the day's votes, not two.
-            let counted = false
-            try {
-                counted = await withinDailyCaps(db, at, [[`vote:${session.makerId}`, VOTES_PER_DAY]])
-            } catch (err) {
-                await drop()
-                throw err
-            }
-            if (!counted) {
-                await drop()
-                await votesNow()
-                return c.json({ error: 'daily_limit' }, 429)
-            }
-            // Once the daily cap accepts the row, it stays the truth even if the
-            // cached count write fails: this voter's repeat will heal and answer.
             return c.json({ ok: true, votes: await votesNow(), created: true })
         } catch (err) {
             return failed(c, err)

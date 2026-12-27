@@ -49,6 +49,7 @@ import {
     type Purchase,
     type SalesDb, sendOnce,
 } from '../utils/sales'
+import { deliver, queueLetter, type OutboxDb } from '../utils/outbox'
 
 import { hashMagicToken } from './maker-auth'
 import { makerSessionSecret } from './submit'
@@ -173,6 +174,8 @@ export type MoneyBack = {
 }
 
 type Claim = {
+    /** When the two sides were told it needs a person. */
+    toldAt?: Date
     _id: string
     want: 'stop' | 'refund'
     reference: string
@@ -273,8 +276,9 @@ async function mailOnce(
     letter: SaleMail,
 ): Promise<void> {
     await sendOnce(effects.db.collection(REFUND_CLAIMS_COLLECTION), { _id: claimId }, mark, effects.now(),
-        () => effects.send(letter),
-        (err) => apiLogger.error('sale mail failed', { subject: letter.subject, error: errorText(err) }))
+        (idempotencyKey) => effects.send(letter, idempotencyKey),
+        (err) => apiLogger.error('sale mail failed', { subject: letter.subject, error: errorText(err) }),
+        effects.db as unknown as OutboxDb, { key: `refund:${claimId}:${mark}`, letter })
 }
 
 /**
@@ -360,29 +364,44 @@ async function failClaim(
     sale: Purchase | null,
     why: string,
     state: 'waiting' | 'person' = 'waiting',
+    /** The attempt this failure belongs to: a newer one has another state, time or refund id. */
+    attempt: Record<string, unknown> = {},
 ): Promise<void> {
     const claims = effects.db.collection(REFUND_CLAIMS_COLLECTION)
     const claim = asClaim(await claims.findOne({ _id: claimId }))
     if (!claim) return
-    // Each write refuses a finished claim itself: the success may land between the read and here.
+    // Each write refuses a finished claim and any other attempt: either may land after the read.
+    const own = { state: { $ne: 'done' }, ...attempt, _id: claimId }
+    // The letters are written down first, so a process that dies after `toldAt` cannot lose them.
+    const tell = sale && claim.askedAt instanceof Date && !claim.toldAt && await claims.findOne(own)
+    const letters: Array<[string, SaleMail]> = tell ? [
+        [`refund:${claimId}:waiting`, waitingMail(sale!, claim.want, claim.reference, claim.askedAt as Date)],
+        [`refund:${claimId}:officer`, officerMail(`${claim.want} ${claim.reference} needs a person`, [
+            `${claim.email} asked at ${(claim.askedAt as Date).toISOString()} for order ${claim.order}.`,
+            `Why it did not finish by itself: ${why}. A refund is due within 7 working days of asking.`,
+        ])],
+    ] : []
+    for (const [key, letter] of letters) await queueLetter(effects.db as unknown as OutboxDb, key, letter, effects.now())
     const first = await claims.updateOne(
-        { _id: claimId, toldAt: { $exists: false }, state: { $ne: 'done' } },
+        { ...own, toldAt: { $exists: false } },
         { $set: { state, why, toldAt: effects.now() } },
     )
     if (first.modifiedCount !== 1) {
-        await claims.updateOne({ _id: claimId, state: { $ne: 'done' } }, { $set: { state, why } })
+        await claims.updateOne(own, { $set: { state, why } })
         return
     }
-    if (!sale || !(claim.askedAt instanceof Date)) return
-    // Failure leaves both the sale and its entitlement alone. Each side is told on this attempt only.
-    try { await effects.send(waitingMail(sale, claim.want, claim.reference, claim.askedAt)) } catch { /* best effort */ }
-    try {
-        await effects.send(officerMail(`${claim.want} ${claim.reference} needs a person`, [
-            `${claim.email} asked at ${claim.askedAt.toISOString()} for order ${claim.order}.`,
-            `Why it did not finish by itself: ${why}. A refund is due within 7 working days of asking.`,
-        ]))
-    } catch { /* best effort */ }
+    // Failure leaves both the sale and its entitlement alone. Each side is told once.
+    for (const [key, letter] of letters) {
+        await deliver(effects.db as unknown as OutboxDb, key, (idempotencyKey) => effects.send(letter, idempotencyKey), effects.now())
+    }
 }
+
+/** What tells one attempt of a claim from the next. */
+const attemptOf = (claim: Claim): Record<string, unknown> => ({
+    state: claim.state,
+    ...(claim.at instanceof Date ? { at: claim.at } : {}),
+    ...(claim.refundId ? { refundId: claim.refundId } : {}),
+})
 
 /** A provider failure, not a timeout, changes a sent claim into the ordinary hand-over state. */
 export async function failRefund(input: {
@@ -399,13 +418,15 @@ export async function failRefund(input: {
     const claim = asClaim(await claims.findOne({ _id: `refund:${input.paymentId}` })) ??
         asClaim(await claims.findOne({ paymentId: input.paymentId }))
     // A late or old message must not undo a refund that arrived, or a newer attempt.
-    if (!claim || claim.state === 'done' || (input.refundId && claim.refundId && input.refundId !== claim.refundId)) return
+    // While a new attempt is being made the claim is 'working' and may still carry the old refund id;
+    // only a recorded attempt can fail. The daily run reads the recorded one again anyway.
+    if (!claim || claim.state !== 'sent' || (input.refundId && claim.refundId && input.refundId !== claim.refundId)) return
     await failClaim({
         db: input.db,
         send: input.send ?? sendSaleMail,
         revoke: input.revoke ?? revokeEntitlement,
         now: input.now ?? (() => new Date()),
-    }, claim._id, input.sale ?? await saleForClaim(input.db, claim), input.why)
+    }, claim._id, input.sale ?? await saleForClaim(input.db, claim), input.why, 'waiting', attemptOf(claim))
 }
 
 /** Goes on with one claim from wherever it stands. Every step may be repeated. */
@@ -431,31 +452,33 @@ async function runClaim(claimId: string, sale: Purchase, effects: RefundEffects 
         return 'done'
     }
     if (!sale.paidAt) {
-        await failClaim(effects, claimId, sale, 'the payment date is not on record', 'person')
+        await failClaim(effects, claimId, sale, 'the payment date is not on record', 'person', attemptOf(claim))
         return 'waiting'
     }
 
     // Sent claims only inspect the attempt already made. They must never create another refund.
     if (claim.state === 'sent' && claim.paymentId) {
         if (!pay) {
-            await failClaim(effects, claimId, sale, 'payments are not set up')
+            await failClaim(effects, claimId, sale, 'payments are not set up', 'waiting', attemptOf(claim))
             return 'waiting'
         }
         const listed = await pay.fetchRefunds(claim.paymentId)
-        const found = listed.find((refund) => claim.refundId && refund.id === claim.refundId) ??
+        // With a recorded id only that refund speaks for this attempt: an earlier failed one of the
+        // same amount must not.
+        const found = claim.refundId ? listed.find((refund) => refund.id === claim.refundId) :
             listed.find((refund) => Number(refund.amount) === claim.amount &&
                 (refund.status === 'processed' || refund.status === 'pending' || refund.status === 'failed'))
         if (!found || Number(found.amount) !== claim.amount) {
-            await failClaim(effects, claimId, sale, 'the full refund is not listed by the payment company')
+            await failClaim(effects, claimId, sale, 'the full refund is not listed by the payment company', 'waiting', attemptOf(claim))
             return 'waiting'
         }
         if (found.status === 'failed') {
-            await failClaim(effects, claimId, sale, `refund ${found.id ?? ''} failed`)
+            await failClaim(effects, claimId, sale, `refund ${found.id ?? ''} failed`, 'waiting', attemptOf(claim))
             return 'waiting'
         }
         if (found.status === 'pending') return 'sent'
         if (found.status !== 'processed') {
-            await failClaim(effects, claimId, sale, `refund is ${found.status ?? 'unknown'}`)
+            await failClaim(effects, claimId, sale, `refund is ${found.status ?? 'unknown'}`, 'waiting', attemptOf(claim))
             return 'waiting'
         }
         await finishRefund({ ...effects, paymentId: claim.paymentId, refundId: found.id ?? claim.refundId, amount: claim.amount, sale })
@@ -487,17 +510,18 @@ async function runClaim(claimId: string, sale: Purchase, effects: RefundEffects 
                 await claims.updateOne({ _id: claimId }, { $set: { subscriptionCancelledAt: effects.now() } })
             }
             if (claim.paymentId !== sale.paymentId) {
-                await claims.updateOne({ _id: claimId }, { $set: { paymentId: sale.paymentId, at: effects.now() } })
+                claim = { ...claim, paymentId: sale.paymentId, at: effects.now() }
+                await claims.updateOne({ _id: claimId }, { $set: { paymentId: claim.paymentId, at: claim.at } })
             }
         }
         back = await moneyBack(pay, claim.want === 'stop' ? claim.paymentId : sale.paymentId)
     } catch (err) {
-        await failClaim(effects, claimId, sale, errorText(err))
+        await failClaim(effects, claimId, sale, errorText(err), 'waiting', attemptOf(claim))
         return 'waiting'
     }
     const paymentId = claim.want === 'stop' ? claim.paymentId : sale.paymentId
     if (!paymentId) {
-        await failClaim(effects, claimId, sale, 'no payment id on record')
+        await failClaim(effects, claimId, sale, 'no payment id on record', 'waiting', attemptOf(claim))
         return 'waiting'
     }
     if (back.state === 'sent') {

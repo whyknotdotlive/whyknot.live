@@ -197,7 +197,9 @@ export function mergeLaunches<T extends LaunchLike>(staticLaunches: T[], rows: u
             votes: replacement.votes,
             comments: replacement.comments,
             submittedAt: replacement.submittedAt,
-            ...(replacement.url ? { url: replacement.url } : {}),
+            url: replacement.url,
+            // The curated profile belongs to the curated link, not to whatever replaced it.
+            ...(replacement.url && entry.url && sameHost(replacement.url, entry.url) ? {} : { siteSlug: undefined }),
             ...(replacement.makerHandle ? { makerHandle: replacement.makerHandle } : {}),
         }
     })
@@ -209,6 +211,14 @@ export function mergeLaunches<T extends LaunchLike>(staticLaunches: T[], rows: u
         nextRank += 1
     }
     return merged
+}
+
+const sameHost = (a: string, b: string) => {
+    try {
+        return new URL(a).host.replace(/^www\./, '') === new URL(b).host.replace(/^www\./, '')
+    } catch {
+        return false
+    }
 }
 
 /** A page size the store accepts. */
@@ -233,7 +243,9 @@ const cachedCatalogLaunches = createCachedBuildFetcher(async (base, fetchImpl, l
             invalidBody: `catalog page ${page + 1} read did not answer a launch list; a half list is not published`,
             requestFailed: (reason: string) => `catalog page ${page + 1} read failed (${reason}); a half list is not published`,
         }
+        let received: number | undefined
         const loaded = await loadJsonArrayPage(base, fetchImpl, log, {
+            onBody: (body) => { if (typeof body.received === 'number') received = body.received },
             path: '/api/launches',
             field: 'launches',
             pageSize: CATALOG_PAGE_SIZE,
@@ -245,7 +257,8 @@ const cachedCatalogLaunches = createCachedBuildFetcher(async (base, fetchImpl, l
         // Any failed page means the list is not whole: publishing it would drop public pages (M35).
         if (loaded === null) return null
         launches.push(...loaded)
-        if (loaded.length < CATALOG_PAGE_SIZE) return launches
+        // Rows read, not rows published: one broken row must not look like the end of the list.
+        if ((received ?? loaded.length) < CATALOG_PAGE_SIZE) return launches
     }
     log(catalogMessages.pageFull(CATALOG_PAGE_SIZE))
     return null

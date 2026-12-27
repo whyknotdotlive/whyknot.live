@@ -1,4 +1,6 @@
 // oxlint-disable-next-line import/no-unassigned-import
+import { reconcileOldPayments } from './jobs/reconcile-old-payments'
+import type { SalesDb } from './utils/sales'
 import 'dotenv/config'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
@@ -33,7 +35,7 @@ import makerAuthRouter from './routes/maker-auth'
 import { mailRouter, internalMailRouter } from './routes/mail'
 import { validateEnv } from './utils/env'
 import { allowedOrigins } from './utils/origins'
-import { connectMongo, closeMongo, checkMongoHealth, missingIndexes } from './utils/mongo'
+import { connectMongo, closeMongo, checkMongoHealth, missingIndexes, getDb } from './utils/mongo'
 import { startRedis, disconnectRedis, checkRedisHealth, redisStatus } from './utils/redis'
 import { logger, apiLogger, createRequestTimer } from './utils/logger'
 
@@ -194,6 +196,8 @@ async function startup() {
             // Connect to MongoDB
             logger.info(`Attempting MongoDB connection`, { attempt: retries + 1, maxRetries })
             await connectMongo(env.MONGODB_URI, env.MONGODB_DB)
+            // What the version before acknowledged without granting (jobs/reconcile-old-payments.ts).
+            void reconcileOldPayments(getDb() as unknown as SalesDb).catch((error) => apiLogger.error('old payments not settled', { error: error instanceof Error ? error.message : 'Unknown' }))
             logger.info('MongoDB connected successfully')
 
             return // Success

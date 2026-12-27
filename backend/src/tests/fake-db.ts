@@ -6,11 +6,13 @@ const time = (value: unknown) => (value instanceof Date ? value.getTime() : valu
 function matches(row: Row, filter: Row): boolean {
     return Object.entries(filter).every(([key, want]) => {
         if (key === '$or') return (want as Row[]).some((branch) => matches(row, branch))
-        const have = time(row[key]) as number
+        const held = key.split('.').reduce<unknown>((value, part) => (value as Row | undefined)?.[part], row)
+        if (Array.isArray(held) && typeof want === 'string') return held.includes(want)
+        const have = time(held) as number
         if (want === null || typeof want !== 'object' || want instanceof Date) return have === time(want) || (want === null && have === undefined)
         return Object.entries(want).every(([op, raw]) => {
             const value = time(raw) as number
-            if (op === '$exists') return (row[key] !== undefined) === raw
+            if (op === '$exists') return (held !== undefined) === raw
             if (op === '$in') return (raw as unknown[]).includes(row[key])
             if (op === '$ne') return have !== value
             if (have === undefined) return false
@@ -42,6 +44,10 @@ export function fakeDb(stores: Record<string, Row[]> = {}) {
         }
         const change = (row: Row, update: Row) => {
             Object.assign(row, update.$set)
+            for (const [k, value] of Object.entries((update.$addToSet ?? {}) as Row)) {
+                const list = (row[k] ??= []) as unknown[]
+                if (!list.includes(value)) list.push(value)
+            }
             for (const [k, by] of Object.entries((update.$inc ?? {}) as Record<string, number>)) row[k] = Number(row[k] ?? 0) + by
             for (const k of Object.keys((update.$unset ?? {}) as Row)) delete row[k]
         }

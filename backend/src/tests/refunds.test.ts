@@ -486,6 +486,8 @@ describe('money truths added after the outside review', () => {
         await s.post('confirm', { token, order: 'order_1' })
         const claim = s.db.stores.refund_claims[0]
         Object.assign(claim, { state: 'working', receiptAt: undefined }); delete claim.receiptAt
+        // The process died before the letter left: neither the claim nor the outbox says it went.
+        s.db.stores.mail_outbox.splice(0)
         const letters = () => s.mails.filter((mail) => mail.subject.includes('refund is on its way')).length
         const before = letters()
         for (let i = 0; i < 2; i += 1) assert.equal((await s.post('confirm', { token, order: 'order_1' })).body.state, 'done')

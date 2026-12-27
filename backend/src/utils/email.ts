@@ -99,7 +99,7 @@ export const NEWSLETTER_SEND_TIMEOUT_MS = 8_000
 
 interface EmailSendResult {
     data?: { id?: string } | null
-    error?: { message: string } | null
+    error?: { message: string; name?: string } | null
 }
 
 type EmailSend = (payload: {
@@ -181,7 +181,9 @@ export async function sendNewsletterEmail(
         const { data, error } = result
         if (error) {
             emailLogger.error('Newsletter email rejected by Resend', { to: args.to, error: error.message })
-            return { ok: false, reason: 'rejected', error: error.message }
+            // A dropped connection or a provider fault says nothing about whether the letter was taken.
+            const lost = ['application_error', 'internal_server_error', 'concurrent_idempotent_requests', 'invalid_idempotent_request'].includes(error.name ?? '')
+            return { ok: false, reason: lost ? 'error' : 'rejected', error: error.message }
         }
         emailLogger.info('Newsletter email sent', { to: args.to, emailId: data?.id })
         return { ok: true }

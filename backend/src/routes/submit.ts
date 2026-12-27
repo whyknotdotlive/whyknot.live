@@ -271,6 +271,8 @@ async function repairAddress(
             continue
         }
         if (!current || !released || current.slug === released.slug) break
+        // Two approved rows is damage for a person, never something a later visitor settles.
+        if (released.status === 'approved' && current.status === 'approved') break
         if (released.status === 'approved') {
             // Approval wins even if it landed after the old address was moved. The newer
             // pitch is kept as a rejected row, so neither maker's text is deleted.

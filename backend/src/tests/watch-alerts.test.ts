@@ -77,7 +77,9 @@ interface FakeState {
 function fakeDb(state: FakeState): WatchAlertsDb {
     let seq = 0
     const siteScans = state.siteScans ?? [{ host: 'acme.test' }, { host: 'other.test' }]
+    const outbox: Row[] = []
     const rowsOf = (name: string): Row[] => {
+        if (name === 'mail_outbox') return outbox
         if (name === 'watches') return state.watches
         if (name === 'reviews') return state.reviews
         if (name === 'watch_alert_sends') return state.sends
@@ -87,7 +89,7 @@ function fakeDb(state: FakeState): WatchAlertsDb {
     return {
         collection: (name: string) => {
             // The daily mail count has its own tests; here every address is under its limit.
-            if (!['watches', 'reviews', 'watch_alert_sends', 'site_scans'].includes(name)) return { updateOne: async () => ({ matchedCount: 1, modifiedCount: 1 }), createIndex: async () => 'ok' } as never
+            if (!['watches', 'reviews', 'watch_alert_sends', 'site_scans', 'mail_outbox'].includes(name)) return { updateOne: async () => ({ matchedCount: 1, modifiedCount: 1 }), createIndex: async () => 'ok' } as never
             const rows = rowsOf(name)
             return {
                 find: (filter: Row) => ({
@@ -101,6 +103,7 @@ function fakeDb(state: FakeState): WatchAlertsDb {
                 findOne: async (filter: Row) => rows.find((r) => matches(r, filter)) ?? null,
                 countDocuments: async (filter: Row) => rows.filter((r) => matches(r, filter)).length,
                 insertOne: async (doc: Row) => {
+                    if (name === 'mail_outbox' && rows.some((r) => r._id === doc._id)) throw Object.assign(new Error('E11000'), { code: 11000 })
                     if (name === 'watch_alert_sends') {
                         const dup = rows.some(
                             (r) => r.slug === doc.slug && r.alertKey === doc.alertKey && r.eventId === doc.eventId && r.email === doc.email,

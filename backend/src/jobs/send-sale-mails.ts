@@ -9,6 +9,8 @@
 import { validateEnv } from '../utils/env'
 import { closeMongo, connectMongo, getDb } from '../utils/mongo'
 import { mailPaid } from '../routes/payments'
+import { reconcileOldPayments } from './reconcile-old-payments'
+import { drainOutbox, type OutboxDb } from '../utils/outbox'
 import { REFUND_REQUESTS_COLLECTION, razorpayBack, resumeDueRefunds } from '../routes/refunds'
 import { moment, officerMail, reminderMail, sendSaleMail, type SaleMail, type SendSaleMail } from '../utils/sale-mails'
 import { asPurchase, isRunning, orderKey, sendOnce, type Purchase, type SalesDb } from '../utils/sales'
@@ -26,10 +28,12 @@ const WARNINGS = [
 export async function sendDueSaleMails(db: SalesDb, now: Date, send: SendSaleMail = sendSaleMail): Promise<number> {
     let sent = 0
     const once = async (store: string, key: Record<string, unknown>, mark: string, letter: SaleMail) => {
-        if (await sendOnce(db.collection(store), key, mark, now, () => send(letter))) sent += 1
+        const letterKey = `${mark}:${store}:${Object.values(key).join(':')}`
+        if (await sendOnce(db.collection(store), key, mark, now, (idempotencyKey) => send(letter, idempotencyKey), undefined,
+            db as unknown as OutboxDb, { key: letterKey, letter })) sent += 1
     }
 
-    const missed = { paidAt: { $gte: new Date(now.getTime() - 60 * DAY_MS) }, paidMailAt: { $exists: false } }
+    const missed = { paidAt: { $gte: new Date(now.getTime() - 60 * DAY_MS) }, paidMailAt: { $exists: false }, paidMailAtUnsure: { $exists: false } }
     const receipts: Array<{ store: Purchase['store']; sale: Purchase; paidAt: Date }> = []
     for (const store of ['payment_orders', 'subscriptions', 'slot_orders'] as const) {
         for (const row of await db.collection(store).find(missed).toArray()) {
@@ -67,7 +71,10 @@ export async function sendDueSaleMails(db: SalesDb, now: Date, send: SendSaleMai
 if (import.meta.main) {
     const env = validateEnv()
     await connectMongo(env.MONGODB_URI, env.MONGODB_DB)
+    await reconcileOldPayments(getDb() as unknown as SalesDb)
     await resumeDueRefunds(getDb() as unknown as SalesDb, razorpayBack())
+    const outbox = await drainOutbox(getDb() as unknown as OutboxDb, sendSaleMail, new Date())
+    if (outbox.unsure) console.warn(`letters a person has to look at (mail_outbox, state unsure): ${outbox.unsure}`)
     console.info(`sale emails sent: ${await sendDueSaleMails(getDb() as unknown as SalesDb, new Date())}`)
     await closeMongo()
 }

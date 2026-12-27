@@ -27,6 +27,8 @@ export type EntitlementTierState = {
 }
 
 export type EntitlementDoc = {
+    /** Subscriptions that are over for good: no late charge of theirs grants anything. */
+    endedSubscriptions?: string[]
     email?: string
     /** The legacy flat tier. A newer document may also carry one state per `tiers.<tier>`. */
     tier?: Tier
@@ -50,6 +52,8 @@ export type EntitlementWrite = {
 
 /** A refund or a cancelled subscription taking back the tier that payment bought. */
 export type EntitlementRevokeInput = {
+    /** The subscription is over for good (cancelled, completed or expired). */
+    ended?: boolean
     email: string
     tier: Tier
     reason: 'refunded' | 'cancelled'
@@ -181,16 +185,18 @@ function flatSets(doc: EntitlementDoc, now: Date): Record<string, unknown> {
 }
 
 /**
- * A charge of the same subscription that is older than the one on record, or carries no date while
- * the record has one, must not replace it: renewals are delivered late and out of order (M35).
+ * Whether this charge must leave the tier as it is: its subscription has ended, or it is another
+ * charge of the subscription on record that is not provably newer. Renewals are delivered late,
+ * out of order and sometimes undated.
  */
-function olderChargeOfSameSubscription(doc: EntitlementDoc | null, input: EntitlementGrantInput): boolean {
+function staleCharge(doc: EntitlementDoc | null, input: EntitlementGrantInput): boolean {
     if (!doc || !input.razorpaySubscriptionId) return false
+    if (doc.endedSubscriptions?.includes(input.razorpaySubscriptionId)) return true
     const current = effectiveStates(doc)[input.tier]
-    // Also when it was refunded or cancelled since: an older charge must not switch the tier on again.
     if (!current || current.razorpaySubscriptionId !== input.razorpaySubscriptionId) return false
-    if (!current.razorpayChargedAt || current.razorpayPaymentId === input.razorpayPaymentId) return false
-    return !input.razorpayChargedAt || input.razorpayChargedAt < current.razorpayChargedAt
+    if (!current.razorpayPaymentId || current.razorpayPaymentId === input.razorpayPaymentId) return false
+    // Undated against anything, or not later than the dated one on record: the record stands.
+    return !input.razorpayChargedAt || Boolean(current.razorpayChargedAt && input.razorpayChargedAt <= current.razorpayChargedAt)
 }
 
 function lateOldCharge(doc: EntitlementDoc | null, input: EntitlementGrantInput): boolean {
@@ -217,7 +223,7 @@ export function buildEntitlementGrant(input: EntitlementGrantInput, now = new Da
         ...(input.razorpayChargedAt ? { razorpayChargedAt: input.razorpayChargedAt } : {}),
     }
     const next: EntitlementDoc = { ...doc, email, tiers }
-    if (lateOldCharge(doc, input) || olderChargeOfSameSubscription(doc, input)) {
+    if (lateOldCharge(doc, input) || staleCharge(doc, input)) {
         // The newer active subscription stays as it is; the old charge only shows in payment_events.
         next.tiers = effectiveStates(doc!)
     }
@@ -245,6 +251,7 @@ function snapshot(doc: EntitlementDoc | null): Record<string, unknown> {
         razorpayOrderId: doc.razorpayOrderId ?? null,
         razorpaySubscriptionId: doc.razorpaySubscriptionId ?? null,
         tiers: doc.tiers ?? null,
+        endedSubscriptions: doc.endedSubscriptions ?? null,
     }
 }
 
@@ -347,6 +354,15 @@ export async function applyEntitlementRevoke(
     input: EntitlementRevokeInput,
     now = new Date(),
 ): Promise<EntitlementWrite> {
+    // Written first and on its own: it holds also when another subscription has the tier now, or
+    // when no charge has been granted yet.
+    if (input.ended && input.razorpaySubscriptionId) {
+        await collection.updateOne(
+            { email: input.email.toLowerCase() },
+            { $addToSet: { endedSubscriptions: input.razorpaySubscriptionId }, $setOnInsert: { createdAt: now } } as never,
+            { upsert: true },
+        )
+    }
     for (let attempt = 0; attempt < 5; attempt += 1) {
         const doc = await collection.findOne({ email: input.email.toLowerCase() })
         const write = buildEntitlementRevoke(input, now, doc)

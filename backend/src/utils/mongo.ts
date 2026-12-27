@@ -189,6 +189,8 @@ function indexId(spec: IndexSpec): string {
 }
 
 let missingRequired: string[] = []
+/** A check of the rules is overdue and has not answered. */
+let indexesUnknown = false
 let lastIndexAttempt = 0
 let indexRetry: Promise<void> | null = null
 
@@ -244,6 +246,7 @@ async function verifyRequiredIndexes(db: Db): Promise<void> {
             })
         }
     }))
+    indexesUnknown = false
     missingRequired = required.filter((spec) => {
         const actual = found.get(spec.collection)
         if (!actual) return true
@@ -253,6 +256,19 @@ async function verifyRequiredIndexes(db: Db): Promise<void> {
             isDeepStrictEqual(index.partialFilterExpression ?? null, spec.options.partialFilterExpression ?? null)
         )
     }).map(indexId)
+}
+
+/**
+ * A rule the database keeps, so it also binds the version before this one if we go back to it: a
+ * pitch that gave its address up cannot be approved without taking the address back.
+ */
+export async function guardSubmissions(db: Db): Promise<void> {
+    await db.command({
+        collMod: 'submissions',
+        validator: { $nor: [{ status: 'approved', releasedUrl: { $exists: true } }] },
+        // Rows that are already wrong stay editable, so a person can put them right.
+        validationLevel: 'moderate',
+    })
 }
 
 async function ensureIndexes(db: Db, only: IndexSpec[] = INDEX_SPECS): Promise<void> {
@@ -273,6 +289,13 @@ async function ensureIndexes(db: Db, only: IndexSpec[] = INDEX_SPECS): Promise<v
     }
     // Creation and verification are both nonfatal: reads stay available and /health reports the gap.
     await Promise.all(work)
+    if (only === INDEX_SPECS) {
+        try {
+            await guardSubmissions(db)
+        } catch (error) {
+            dbLogger.warn('submissions rule not set (needs collMod)', { error: error instanceof Error ? error.message : 'Unknown error' })
+        }
+    }
     await verifyRequiredIndexes(db)
     if (missingRequired.length === 0) dbLogger.info('MongoDB indexes created successfully')
 }
@@ -348,7 +371,8 @@ export async function checkMongoHealth(): Promise<boolean> {
         indexRetry ??= verifyRequiredIndexes(db).finally(() => {
             indexRetry = null
         })
-        await pingWithinTimeout(() => indexRetry!)
+        // A read that does not come back leaves readiness unknown, and unknown is not healthy.
+        if (!(await pingWithinTimeout(() => indexRetry!))) indexesUnknown = true
     } else if (pingHealthy && missingRequired.length > 0 && Date.now() - lastIndexAttempt >= 60_000) {
         if (!indexRetry) {
             const wanted = new Set(missingRequired)
@@ -365,7 +389,7 @@ export async function checkMongoHealth(): Promise<boolean> {
         }
         await indexRetry
     }
-    const healthy = pingHealthy && Boolean(client && readyDb) && missingRequired.length === 0
+    const healthy = pingHealthy && Boolean(client && readyDb) && missingRequired.length === 0 && !indexesUnknown
     if (healthy) {
         dbLogger.debug('MongoDB health check: healthy')
     } else if (!pingHealthy) {

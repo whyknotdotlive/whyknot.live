@@ -2,6 +2,8 @@
  * What was sold, to whom, and what may still be done with it: the buyer's recorded yes, the first
  * payment of each sale, and the two rules (14 days, stop any time) that read them.
  */
+import { deliver, queueLetter, type Attempt, type OutboxDb } from './outbox'
+import type { SaleMail } from './sale-mails'
 import { randomBytes } from 'node:crypto'
 import { REFUND_DAYS, isMonthly, saleWords, type Product } from './sale-words'
 
@@ -39,60 +41,60 @@ export function newReference(): string {
 
 /**
  * Writes the first payment on our copy of an order or subscription. Says true once per sale, so
- * the "you paid" email goes out once, however often the payment company repeats itself.
+ * the "you paid" email goes out once, however often the payment company repeats itself. The first
+ * payment is the earliest one, whatever order they arrive in; a renewal seen first is dated from
+ * the start of the subscription, so it never reopens the fourteen days.
  */
 export async function markPaid(
     rows: Pick<SalesCollection, 'updateOne'>,
     id: { orderId: string } | { subscriptionId: string },
-    payment: { paymentId: string; paidAt: Date; currentEnd?: Date },
+    payment: { paymentId: string; paidAt: Date; currentEnd?: Date; startedAt?: Date },
 ): Promise<boolean> {
-    const { paymentId, paidAt, currentEnd } = payment
+    const { paymentId, paidAt, currentEnd, startedAt } = payment
     if (currentEnd) {
         // Only forwards: a renewal delivered late must not move the latest charge or the end date back.
         await rows.updateOne({ ...id, $or: [{ lastPaidAt: { $exists: false } }, { lastPaidAt: { $lt: paidAt } }] },
             { $set: { currentEnd, lastPaymentId: paymentId, lastPaidAt: paidAt } })
     }
-    const first = await rows.updateOne({ ...id, paidAt: { $exists: false } }, { $set: { paymentId, paidAt } })
-    return first.modifiedCount === 1
+    const renewalSeenFirst = Boolean(startedAt && startedAt < paidAt)
+    const first = await rows.updateOne({ ...id, paidAt: { $exists: false } },
+        { $set: { paymentId, paidAt: renewalSeenFirst ? startedAt : paidAt, ...(renewalSeenFirst ? { firstChargeUnseen: true } : {}) } })
+    if (first.modifiedCount === 1) return true
+    // An earlier charge, or the real first one of a sale dated from its start, takes its place.
+    await rows.updateOne({ ...id, $or: [{ paidAt: { $gt: paidAt } }, ...(renewalSeenFirst ? [] : [{ firstChargeUnseen: true }])] },
+        { $set: { paymentId, paidAt }, $unset: { firstChargeUnseen: '' } })
+    return false
 }
 
-/** How long one sender holds a letter before another may take it: a sender that died holds nothing. */
-export const MAIL_LEASE_MS = 10 * 60 * 1000
-
 /**
- * Sends one letter once. The sender takes the row first (`<mark>Sending`), and the letter counts as
- * sent (`<mark>`) only after it left. A sender that dies half way is replaced after the lease, so a
- * letter may at worst arrive twice; it is never silently lost. Says whether it left now.
+ * Sends one letter once, through the outbox (utils/outbox.ts). `<mark>` on the row says it left;
+ * `<mark>Unsure` that an answer was lost and a person has to look. Says whether it left now.
  */
 export async function sendOnce(
     rows: Pick<SalesCollection, 'updateOne'>,
     key: Record<string, unknown>,
     mark: string,
     at: Date,
-    send: () => Promise<{ ok: boolean }>,
+    send: Attempt,
     onError: (error: unknown) => void = () => {},
+    db?: OutboxDb,
+    stored?: { key: string; letter: SaleMail },
 ): Promise<boolean> {
-    const sending = `${mark}Sending`
-    const took = await rows.updateOne(
-        {
-            ...key,
-            [mark]: { $exists: false },
-            $or: [{ [sending]: { $exists: false } }, { [sending]: { $lte: new Date(at.getTime() - MAIL_LEASE_MS) } }],
-        },
-        { $set: { [sending]: at } },
-    )
-    if (took.modifiedCount !== 1) return false
-    let ok = false
-    try {
-        ok = (await send()).ok
-    } catch (error) {
-        onError(error)
-    }
-    await rows.updateOne(
-        { ...key, [sending]: at },
-        ok ? { $set: { [mark]: at }, $unset: { [sending]: '' } } : { $unset: { [sending]: '' } },
-    )
-    return ok
+    if (!db) throw new Error('sendOnce needs the outbox database')
+    const letterKey = stored?.key ?? `${mark}:${Object.values(key).join(':')}`
+    // Sent before, or given up as unsure: the mark on the row is enough.
+    if (stored) await queueLetter(db, letterKey, stored.letter, at)
+    const outcome = await deliver(db, letterKey, async (idempotencyKey) => {
+        try {
+            return await send(idempotencyKey)
+        } catch (error) {
+            onError(error)
+            throw error
+        }
+    }, at)
+    if (outcome === 'sent' || outcome === 'already') await rows.updateOne({ ...key, [mark]: { $exists: false } }, { $set: { [mark]: at } })
+    if (outcome === 'unsure') await rows.updateOne({ ...key, [`${mark}Unsure`]: { $exists: false } }, { $set: { [`${mark}Unsure`]: at } })
+    return outcome === 'sent'
 }
 
 export type Purchase = {
