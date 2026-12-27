@@ -40,6 +40,8 @@ const STATIC_PAGES: SitemapEntry[] = [
     { url: '/legal/methodology/', changefreq: 'monthly', priority: '0.6' },
     { url: '/privacy-policy/', changefreq: 'yearly', priority: '0.3' },
     { url: '/terms-of-service/', changefreq: 'yearly', priority: '0.3' },
+    { url: '/refunds/', changefreq: 'yearly', priority: '0.3' },
+    { url: '/contact/', changefreq: 'yearly', priority: '0.4' },
 ];
 
 export async function GET({ site }: { site?: URL }) {
