@@ -112,7 +112,7 @@ export function launchSchemaGraph<T>(
     const application: Record<string, unknown> = {
         '@type': 'WebApplication',
         name,
-        url: publicHttpUrl(launch.url) ?? pageUrl,
+        url: publicHttpUrl(launch.url) ? String(launch.url) : pageUrl,
         mainEntityOfPage: pageUrl,
     };
     const description = text(launch.tagline);
