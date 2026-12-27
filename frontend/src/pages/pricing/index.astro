@@ -25,7 +25,7 @@ const FREE = ['Browse and search the library', 'Submit a site or launch', 'Claim
 
 const CLOSED_FAQS = [
     ['Can I pay for anything today?', 'No. No plan or sponsored slot is on sale, and this site takes no new payments.'],
-    ['I paid earlier. What now?', 'Write to hello@whyknot.live with your payment ID.'],
+    ['I paid earlier. What now?', 'Write to support@whyknot.live with your payment ID.'],
     ['Will paying ever improve a score?', 'No. Money buys no score, rank or badge.'],
 ];
 const TIERS = [
@@ -72,7 +72,7 @@ const FAQS = [
 
 <Layout title={title} description={checkoutOpen ? description : 'WhyKnot is free to use. No paid plans are on sale.'} constrainContent>
     {!checkoutOpen ? (
-    <div class="container section">
+    <div class="container section left-head">
         <Breadcrumbs trail={[{ label: 'Pricing' }]} />
         <SectionHeader
             eyebrow="Pricing"

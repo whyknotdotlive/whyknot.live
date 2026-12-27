@@ -1,5 +1,4 @@
 ---
-import { policyUpdatedLabel } from '../lib/policy-date';
 import Layout from '../layouts/Layout.astro';
 import { SELLER, isSellerComplete } from '../lib/seller';
 import { PLAN_MONTHS, SELLER_NAME } from '../lib/sale-words';
@@ -34,7 +33,7 @@ const SECTIONS = [
 ];
 const number = (id: string) => SECTIONS.findIndex(([section]) => section === id) + 1;
 
-const lastUpdated = policyUpdatedLabel;
+const lastUpdated = "December 28, 2026";
 const schema = {
  "@context": "https://schema.org",
  "@type": "WebPage",
@@ -528,15 +527,10 @@ const schema = {
 
  <h3>Dispute Resolution</h3>
  <p>
- Any disputes arising from or relating to these Terms or your use of our services 
- will be resolved through binding arbitration rather than in court, except that 
- you may assert claims in small claims court if your claims qualify.
- </p>
-
- <h3>Class Action Waiver</h3>
- <p>
- You agree that any arbitration or proceeding will be conducted on an individual 
- basis and not as part of a class, representative, or collective action.
+ If we cannot settle a dispute about these Terms or our services with you directly,
+ the courts of Gujarat, India, decide it. This takes away no right that consumer law
+ gives you. If you used WhyKnot before this change, this rule applies to you from
+            27 January 2027.
  </p>
 
  <h3>Exceptions</h3>
@@ -569,8 +563,10 @@ const schema = {
 
  <h3>Material Changes</h3>
  <p>
- For material changes that significantly affect your rights or obligations, 
- we will provide at least 30 days' notice before the changes take effect.
+ We tell registered users by email at least 30 days before a change that affects their
+ rights. The change of 27 December 2026 corrected the law that applies and who
+            runs WhyKnot. The change of 28 December 2026 replaces arbitration and the class action
+            waiver with the courts of Gujarat, India.
  </p>
  </section>
 
@@ -588,11 +584,15 @@ const schema = {
  <div class="contact-method">
  <strong>General Contact:</strong> hello@whyknot.live
  </div>
- {selling && (
  <div class="contact-method">
- <strong>Address:</strong> {SELLER_NAME}, {SELLER.address}
- </div>
+ {selling ? (
+ <><strong>Address:</strong> {SELLER_NAME}, {SELLER.address}</>
+ ) : (
+ <><strong>Address:</strong><br>
+ Resquest by Jay Patel<br>
+ India</>
  )}
+ </div>
  </div>
 
  <p>

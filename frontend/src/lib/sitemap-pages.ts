@@ -83,6 +83,7 @@ export const STATIC_PAGES: ReadonlyArray<Omit<SitemapEntry, 'lastmod'>> = [
     { url: '/legal/methodology/', changefreq: 'monthly', priority: '0.6' },
     { url: '/privacy-policy/', changefreq: 'yearly', priority: '0.3' },
     { url: '/terms-of-service/', changefreq: 'yearly', priority: '0.3' },
+    { url: '/refunds/', changefreq: 'yearly', priority: '0.3' },
     // Built only once the seller's details are filled in (pages/[selling].astro).
     ...(isSellerComplete()
         ? [

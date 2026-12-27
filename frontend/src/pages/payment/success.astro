@@ -14,7 +14,7 @@ import { isSellerComplete } from '../../lib/seller';
         <SectionHeader level={1}
             eyebrow={checkoutOpen ? "Payment successful" : "Payment help"}
             title={checkoutOpen ? "You're in." : "Checkout is closed."}
-            description="Thank you. For a receipt or anything about this payment, write to hello@whyknot.live with your payment ID."
+            description="Thank you. For a receipt or anything about this payment, write to support@whyknot.live with your payment ID."
         />
         <div class="card-grid" data-cols="2">
             <a class="card spot-card" href="/submit/">
@@ -39,6 +39,6 @@ import { isSellerComplete } from '../../lib/seller';
     const successPlan = isCheckoutOpen(import.meta.env) ? new URLSearchParams(window.location.search).get('plan') : null;
     if (successPlan === 'sponsor') {
         const copy = document.querySelector('.section-description');
-        if (copy) copy.textContent = 'Sponsored slot booked. For a receipt or anything about this payment, write to hello@whyknot.live with your payment ID.';
+        if (copy) copy.textContent = 'Sponsored slot booked. For a receipt or anything about this payment, write to support@whyknot.live with your payment ID.';
     }
 </script>
