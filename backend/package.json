@@ -2,6 +2,7 @@
   "name": "whyknot-backend",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "main": "dist/index.js",
   "scripts": {
     "dev": "bun --watch src/index.ts",
