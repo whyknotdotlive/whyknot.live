@@ -72,6 +72,18 @@ describe('weeklyWinners', () => {
         assert.strictEqual(winners.get('2021-W01')?.slug, 'beta');
         assert.strictEqual(winners.get('2021-W02')?.slug, 'gamma');
     });
+
+    // M35: the week board passed its week key ("2021-W03") as the clock, which reads as no date,
+    // so the still-open week was crowned "Last week" with one vote.
+    it('refuses a clock that is not a moment, instead of crowning an open week', () => {
+        assert.throws(() => weeklyWinners([a, b, c], '2021-W03'), /not a moment/);
+        assert.throws(() => weeklyWinners([a, b, c], Number.NaN), /not a moment/);
+    });
+
+    it('never crowns the week that is still open', () => {
+        const winners = weeklyWinners([a, b, c], '2021-01-12T00:00:00Z');
+        assert.deepStrictEqual([...winners.keys()], ['2021-W01']);
+    });
 });
 
 describe('rankedRecent', () => {

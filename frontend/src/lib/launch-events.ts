@@ -152,6 +152,8 @@ export function weekKey(date: DateLike): string {
 /** The winner of each finished ISO week: most votes, then the launch submitted first. A week that
  *  is still open has no winner, and neither has a week nobody voted in. */
 export function weeklyWinners<T extends ScoredLaunchInput>(launches: T[], now: DateLike = new Date()): Map<string, T> {
+    // A clock that reads as no date would make every week look finished, the open one too (M35).
+    if (Number.isNaN(toTime(now))) throw new Error(`weeklyWinners: the clock ${String(now)} is not a moment`);
     const currentWeek = weekKey(now);
     const winners = new Map<string, T>();
     for (const launch of liveOnly(launches).filter((entry) => entry.votes > 0).sort(byVotes)) {

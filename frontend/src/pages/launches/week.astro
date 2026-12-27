@@ -47,7 +47,7 @@ const eyebrow =
 const latestArchivedWeek = launchedWeeks(launches).filter((w) => w !== week).at(-1);
 // Right rail (decider #10 option B): last COMPLETED week's winner + runners-up,
 // derived in launch-boards like every other board filter.
-const rail = railWinner(launches, week);
+const rail = railWinner(launches);
 const railWinnerLaunch = rail?.winner;
 const railWeek = rail?.week ?? '';
 const railPlaces = rail?.places ?? [];

@@ -756,3 +756,13 @@ describe('the Today page ranks the very rows the count is taken on', () => {
         }
     })
 })
+
+// M35: the week page must hand the rail a clock, never its week key.
+import { readFileSync as readPageSource } from 'node:fs'
+describe('the week page rail', () => {
+    it('asks for last week by the clock, not by a week key', () => {
+        const page = readPageSource(new URL('../pages/launches/week.astro', import.meta.url), 'utf8')
+        assert.doesNotMatch(page, /railWinner\(launches,\s*week\)/)
+        assert.match(page, /railWinner\(launches\)/)
+    })
+})
