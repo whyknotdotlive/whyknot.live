@@ -434,3 +434,16 @@
   font-size: var(--text-lg);
   color: var(--color-on-surface);
 }
+
+/* The claim form's messages stand in the page, under the card, so that nothing covers them. */
+.claim-form > .form-success,
+.claim-form > .form-error {
+  position: static;
+  display: none;
+  margin-top: var(--space-4);
+}
+
+.claim-form > .form-success.show,
+.claim-form > .form-error.show {
+  display: block;
+}

@@ -285,6 +285,11 @@ import SlotPicker from './SlotPicker.astro';
 
     form?.addEventListener('submit', async (e) => {
         e.preventDefault();
+        // Enter in an earlier step means Continue, never an empty launch.
+        if (currentStep < 3) {
+            document.querySelector<HTMLButtonElement>(`[data-step-panel="${currentStep}"] [data-next-step]`)?.click();
+            return;
+        }
         clearStepError(3);
         if (!apiBaseUrl) {
             showStepError(3, 'Submissions are temporarily unavailable. Please try again later.');
