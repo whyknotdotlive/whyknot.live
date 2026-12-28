@@ -13,7 +13,7 @@ const handle = Astro.url.searchParams.get('handle') ?? '';
 ---
 
 <Layout title={title} description={description} constrainContent>
-    <div class="container section">
+    <div class="container section left-head">
         <Breadcrumbs trail={[{ label: 'Makers' }, { label: 'Claim a profile' }]} />
         <SectionHeader
             eyebrow="Ownership"

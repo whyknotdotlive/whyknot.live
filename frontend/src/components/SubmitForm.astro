@@ -10,14 +10,14 @@
 import SlotPicker from './SlotPicker.astro';
 ---
 <form class="submit-form" id="submit-form" novalidate>
-    <ol class="submit-steps">
-        <li data-step-dot="1">Link</li>
-        <li data-step-dot="2">Details</li>
-        <li data-step-dot="3">Slot</li>
+    <ol class="submit-steps form-steps">
+        <li data-step-dot="1">1 · Link</li>
+        <li data-step-dot="2">2 · Details</li>
+        <li data-step-dot="3">3 · Slot</li>
     </ol>
 
     <!-- Step 1: paste URL -->
-    <fieldset data-step-panel="1">
+    <fieldset class="form-step" data-step-panel="1">
         <legend>Paste your URL</legend>
         <div class="form-group">
             <label for="submit-url">Live product URL</label>
@@ -46,7 +46,7 @@ import SlotPicker from './SlotPicker.astro';
     </fieldset>
 
     <!-- Step 2: details -->
-    <fieldset data-step-panel="2" hidden>
+    <fieldset class="form-step" data-step-panel="2" hidden>
         <legend>Launch details</legend>
         <div class="form-group">
             <label for="submit-name">Product name</label>
@@ -107,7 +107,7 @@ import SlotPicker from './SlotPicker.astro';
     </fieldset>
 
     <!-- Step 3: slot -->
-    <fieldset data-step-panel="3" hidden>
+    <fieldset class="form-step" data-step-panel="3" hidden>
         <legend>Pick your launch day</legend>
         <SlotPicker days={14} />
         <p class="form-note" data-form-error hidden></p>
