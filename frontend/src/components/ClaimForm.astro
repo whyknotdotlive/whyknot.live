@@ -211,12 +211,14 @@ const { initialHandle = '' } = Astro.props;
         hideMessages();
         if (successText) successText.textContent = message;
         successBox?.classList.add('show');
+        successBox?.scrollIntoView({ block: 'center' });
     }
 
     function showError(message: string) {
         hideMessages();
         if (errorText) errorText.textContent = message;
         errorBox?.classList.add('show');
+        errorBox?.scrollIntoView({ block: 'center' });
     }
 
     function hideMessages() {
@@ -363,6 +365,7 @@ const { initialHandle = '' } = Astro.props;
                 if (status === 'approved') successText.textContent = 'Claim approved. This profile is now maker-owned.';
                 else if (status === 'rejected' && errorText) {
                     errorBox?.classList.add('show');
+        errorBox?.scrollIntoView({ block: 'center' });
                     errorText.textContent = 'This claim was not approved. Contact us if you think that is a mistake.';
                 }
             }
