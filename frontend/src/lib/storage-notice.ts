@@ -2,10 +2,9 @@
  * The storage notice (the "A quieter connection" bar) is shown once.
  *
  * Jay's pick, 5 Dec 2026: dismiss the storage banner by default so a board opens
- * on its headline. There is no tracking to consent to here - the only stored
- * values are the theme and this notice's own flag - so the honest reading of
- * "show once" is: visible on the first visit, then never again, without needing
- * a click. The Storage settings dialog can still bring it back.
+ * on its headline. The notice is visible on the first visit, then stays quiet without
+ * a click. Dismissing it is not permission to count visits. The settings dialog
+ * remains available at any time.
  *
  * Kept as a function rather than inline in the component so the once-only rule is
  * testable: the failure it prevents is a bar that reappears on every board.

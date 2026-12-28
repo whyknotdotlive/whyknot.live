@@ -198,8 +198,8 @@ export function initCheckoutButtons(options: CheckoutInitOptions = {}): void {
                                     razorpay_signature: resp.razorpay_signature,
                                 }),
                             });
-                            if (v.ok) navigate('/payment/success?plan=verified');
-                            else navigate('/payment/failure?reason=verify');
+                            if (v.ok) navigate('/payment/success/?plan=verified');
+                            else navigate('/payment/failure/?reason=verify');
                         },
                         modal: {
                             ondismiss: () => {
@@ -233,7 +233,7 @@ export function initCheckoutButtons(options: CheckoutInitOptions = {}): void {
                         prefill: { email: targetEmail },
                         theme: { color: '#20c5b5' },
                         handler: () => {
-                            navigate(`/payment/success?plan=${plan}`);
+                            navigate(`/payment/success/?plan=${plan}`);
                         },
                         modal: {
                             ondismiss: () => {

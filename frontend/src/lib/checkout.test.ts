@@ -42,7 +42,8 @@ describe('isCheckoutOpen', () => {
 
     it('opens on an explicit true, whatever the case or padding', () => {
         for (const value of ['true', 'TRUE', ' true ', 'True']) {
-            assert.strictEqual(isCheckoutOpen({ [CHECKOUT_OPEN_ENV]: value }), true)
+            assert.strictEqual(isCheckoutOpen({ [CHECKOUT_OPEN_ENV]: value }), false, 'an obsolete flag cannot publish an offer')
+            assert.strictEqual(isCheckoutOpen({ [CHECKOUT_OPEN_ENV]: value }, true), true)
         }
     })
 
@@ -85,8 +86,8 @@ describe('checkoutNote', () => {
     it('tells the truth while checkout is closed', () => {
         const note = checkoutNote(false)
         assert.ok(note)
-        assert.match(note as string, /Checkout opens at launch/)
-        assert.match(note as string, /not available to purchase yet/)
+        assert.match(note as string, /No plan or sponsored slot is on sale/)
+        assert.match(note as string, /takes no new payments/)
     })
 
     it('says nothing at all once checkout is open', () => {

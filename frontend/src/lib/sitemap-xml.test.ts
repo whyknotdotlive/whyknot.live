@@ -9,7 +9,7 @@ describe('buildSitemapXml', () => {
             'https://www.whyknot.live',
         );
         assert.ok(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>'));
-        assert.ok(xml.includes('<loc>https://www.whyknot.live/sites/linear</loc>'));
+        assert.ok(xml.includes('<loc>https://www.whyknot.live/sites/linear/</loc>'));
         assert.ok(xml.includes('<lastmod>2026-12-15</lastmod>'));
         assert.ok(xml.includes('<changefreq>weekly</changefreq>'));
         assert.ok(xml.includes('<priority>0.9</priority>'));
@@ -29,7 +29,7 @@ describe('buildSitemapXml', () => {
         );
         assert.ok(
             xml.includes(
-                '<loc>https://www.whyknot.live?a=1&amp;b=2/sites/a&amp;b&lt;&quot;c&quot;&gt;&apos;d&apos;</loc>',
+                '<loc>https://www.whyknot.live?a=1&amp;b=2/sites/a&amp;b&lt;&quot;c&quot;&gt;&apos;d&apos;/</loc>',
             ),
         );
         assert.ok(xml.includes('<lastmod>2026-12-15&amp;&lt;&quot;&apos;&gt;</lastmod>'));

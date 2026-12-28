@@ -3,6 +3,7 @@
    Razorpay-first, INR-only (C1). Eligibility: listed + screened only.
    Booking posts to /api/sponsor/order (backend creates the Razorpay order),
    then opens Razorpay checkout (the CheckoutButton pattern, inline). */
+import EmptyState from '../../components/EmptyState.astro';
 import Layout from '../../layouts/Layout.astro';
 import AccordionItem from '../../components/AccordionItem.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
@@ -16,8 +17,8 @@ import { sponsorSlotAvailabilityLabel } from '../../lib/sponsor-availability';
    Closed, the form is a disabled preview that says so; open, it books. */
 const checkoutOpen = isCheckoutOpen(import.meta.env);
 
-const title = 'Sponsor: Buy attention, never rank | WhyKnot';
-const description =
+const title = !checkoutOpen ? 'Sponsor: not open yet | WhyKnot' : 'Sponsor: Buy attention, never rank | WhyKnot';
+const description = !checkoutOpen ? 'Sponsored slots on WhyKnot are not on sale yet.' :
     'Sponsored slots on WhyKnot: launch boost, newsletter, pinned week. Labeled Sponsored. Paid placement above the board, never ranked: it cannot change scores, ranks or badges. For listed + screened launches only.';
 
 const TIERS = [
@@ -58,9 +59,10 @@ const TIERS = [
         <SectionHeader level={1}
             eyebrow="Sponsored slots"
             title="Buy attention. Never rank."
-            description="Paid placement. Above the board, never ranked: it cannot change scores, ranks or badges. Always labeled, and only for listed + screened launches. Scores, ranks, and badges have no sponsored field."
+            description={checkoutOpen ? "Paid placement. Above the board, never ranked: it cannot change scores, ranks or badges. Always labeled, and only for listed + screened launches. Scores, ranks, and badges have no sponsored field." : "Sponsored slots are not on sale yet. When they are, every paid slot will be labeled and will change no score, rank or badge."}
         />
 
+        {!checkoutOpen ? <EmptyState title="Bookings are not open" body="There is nothing to book or pay for today." actionHref="/#waitlist" actionLabel="Join the loop" punSeed="sponsor-closed" /> : <>
         <div class="cluster" style="margin-bottom: var(--space-5)">
             <SponsoredTag showWhy />
             <span class="card-tagline">This is what every paid slot wears. Nothing more, nothing less.</span>
@@ -167,6 +169,7 @@ const TIERS = [
             Paid placement is labeled <SponsoredTag /> in a neutral style, visually separate from editorial picks.
             <a href="/legal/methodology#sponsored-metrics">The money rules + live metrics</a>
         </p>
+        </>}
     </div>
 </Layout>
 
@@ -339,7 +342,7 @@ const TIERS = [
     // session to own the sponsored launch before any order is created.
     const spotParam = new URLSearchParams(window.location.search).get('spot');
     let preselectedSpot = null;
-    if ((spotParam === 'launch-boost' || spotParam === 'newsletter') && readAnyMakerSession()) {
+    if (slotSel && (spotParam === 'launch-boost' || spotParam === 'newsletter') && readAnyMakerSession()) {
         preselectedSpot = spotParam;
         chooseDateOption(slotSel, spotParam, spotParam === 'newsletter' ? (checkoutAvailable ? 'Newsletter (₹15,000/issue)' : 'Newsletter') : (checkoutAvailable ? 'Boost (₹2,500/day)' : 'Boost'));
     }
@@ -403,7 +406,7 @@ const TIERS = [
                 prefill: { email },
                 theme: { color: '#1a1a1a' },
                 handler: () => {
-                    window.location.href = '/payment/success?plan=sponsor';
+                    window.location.href = '/payment/success/?plan=sponsor';
                 },
                 modal: { ondismiss: () => { if (btn) { syncSubmitDisabled(); btn.textContent = orig; } } }
             });

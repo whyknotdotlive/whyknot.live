@@ -1,13 +1,15 @@
 ---
 import Layout from '../layouts/Layout.astro';
 
-const lastUpdated = "December 5, 2026";
+import { optionalAnalyticsId } from '../lib/optional-analytics';
+const analyticsEnabled = Boolean(optionalAnalyticsId(import.meta.env.PROD, import.meta.env.PUBLIC_ANALYTICS_ENABLED, import.meta.env.PUBLIC_GOOGLE_ANALYTICS_ID));
+const lastUpdated = "December 28, 2026";
 const schema = {
   "@context": "https://schema.org",
   "@type": "PrivacyPolicy",
   "name": "Privacy Policy - WhyKnot",
   "description": "WhyKnot's Privacy Policy: what we collect, what we count, who else sees it, and how to change or remove it.",
-  "url": "https://www.whyknot.live/privacy-policy"
+  "url": "https://www.whyknot.live/privacy-policy/"
 };
 ---
 
@@ -24,9 +26,7 @@ const schema = {
           <h1 class="page-title">Privacy Policy</h1>
           <p class="last-updated">Last updated: {lastUpdated}</p>
           <p class="intro-text">
-            Five things are worth knowing. What you give us, what we count, who else sees it,
-            how long we keep it, and how to have it changed or removed. The rest of this page
-            is those five, in that order.
+            What you give us, what we count, who else sees it, and how to have it changed or removed.
           </p>
         </div>
       </div>
@@ -48,96 +48,107 @@ const schema = {
 
           <div class="policy-content">
             <section id="information-we-collect" class="policy-section">
-              <h2>What we collect</h2>
-
-              <h3>What you give us</h3>
-              <p>
-                Your email address when you join the loop or write to us, and the text of anything
-                you send: a message, a site you submit, a correction. Nothing else is asked for,
-                and there is no account to create.
-              </p>
-
-              <h3 id="cookies">What we count ourselves</h3>
-              <p>
-                When a page is opened, our own server adds one to that page's daily total. It is a
-                property of the page, not of you: no IP address, no browser or device detail, no
-                cookie and no identifier, so two people reading the same page on the same day are
-                one number in it. There is no analytics script on this site, no advertising pixel
-                and no consent banner, because there is nothing optional to accept.
-              </p>
-              <p>
-                Two preferences stay in this browser's local storage and are never sent: the light
-                or dark you picked, and the fact that you dismissed the storage notice. Opening a
-                site profile mints one random device key so a watch can be counted and the alert
-                choices saved with it; the key itself holds no name or address, and clearing this
-                site's data removes it. If you add an email address for watch alerts, it is stored
-                on our server with that watch, emailed a confirmation link first, and used only to
-                send the alerts you chose; review alerts carry a one-click unsubscribe, and turning
-                a watch off deletes the row. The
-                <a href="/cookie-policy">cookie policy</a> is the same facts in a table.
-              </p>
+            <h2>What we collect</h2>
+            <h3>What you give us</h3>
+            <ul>
+              <li>Your email address when you join the loop or the newsletter, with any interests you pick</li>
+              <li>What you enter when you submit a site: its address, name, tagline, topics, your handle and your story</li>
+              <li>What you enter when you claim a site: your handle, the domain and your email address</li>
+              <li>The address of a page you ask us to screen</li>
+              <li>Your email address and payment references if you paid us earlier. Card details go to Razorpay, not to us</li>
+              <li>Whatever you write to us by email</li>
+            </ul>
+            <h3>What is collected automatically</h3>
+            <p>
+              Our servers see your IP address when your browser calls them. We use it to limit abuse, and we keep it with a newsletter sign-up as a record of consent. Server logs record requests and errors, and can include an email address you entered.
+            </p>
+            <p>
+              {analyticsEnabled ? 'Google Analytics loads only if you allow analytics.' : 'Google Analytics is not enabled on this build.'} Our own optional page-view counter records a daily total on our own server, with no identifier and only if you allow it. When Google Analytics is available, it receives nothing before you choose or after you say no. Search results are not sent to it; page addresses and referrers exclude query strings and private screener report codes.
+            </p>
+<h3 id="cookies">Cookies and browser storage</h3>
+            <p>
+              Your browser uses local storage for your theme, your cookie choice and, if you submit or watch something, a note of that. Maker sign-in and listing edit tokens stay in this browser and are sent to our API when needed to manage your account or listing. A random device key links a site watch to your alert choices; adding an email for alerts requires confirmation. {analyticsEnabled ? 'Google Analytics loads and sets cookies only if you allow analytics; turning it off removes those cookies.' : 'Google Analytics is off on this build.'} We use no advertising trackers. The <a href="/cookie-policy/">Cookie Policy</a> has the details.
+            </p>
             </section>
 
             <section id="how-we-use-information" class="policy-section">
-              <h2>How we use it</h2>
-              <p>
-                Your email is used to send the loop you asked for and to answer what you wrote.
-                A submission is read to decide whether it belongs on the site. Page-view counts are
-                read to see which pages are worth keeping, in totals that identify nobody.
-              </p>
-              <p>
-                We do not profile you, we do not build an advertising audience, and we do not use
-                your address for anything you did not ask for. Every loop email has an unsubscribe
-                link that works in one click.
-              </p>
+            <h2>How we use it</h2>
+            <ul>
+              <li>To send what you asked for and to answer you</li>
+              <li>To review sites you submit and claims you make</li>
+              <li>To keep records of payments made earlier</li>
+              <li>To see which pages are used, and to stop abuse</li>
+              <li>To meet legal duties</li>
+            </ul>
+
             </section>
 
             <section id="information-sharing" class="policy-section">
-              <h2>Who else sees it</h2>
-              <p>
-                Two services, both doing a job you can see:
-              </p>
-              <ul>
-                <li><strong>Our web host</strong> serves these pages and keeps its own request logs under its own policy.</li>
-                <li><strong>Our email provider</strong> delivers the loop and the replies to what you send us.</li>
-              </ul>
-              <p>
-                Beyond those two, nobody. We do not sell, rent or trade your information, we run no
-                third-party analytics and no advertising network, and we hand nothing over unless a
-                lawful request names it specifically.
-              </p>
+            <h2>Who else sees it</h2>
+            <p>
+              We do not sell or rent your information. These companies handle some of it to run the site:
+            </p>
+            <ul>
+              <li>Render hosts the site and the server</li>
+              <li>MongoDB stores our database</li>
+              <li>Resend delivers our email</li>
+              <li>Google provides the fonts these pages load.{analyticsEnabled ? ' It provides Google Analytics only if you allow it.' : ''}</li>
+              <li>Razorpay handled payments</li>
+            </ul>
+            <p>
+              We may also disclose information when the law requires it.
+            </p>
+<h3 id="international-transfers">Where data goes</h3>
+            <p>
+              The companies above may process your information outside your country, including in the United States.
+            </p>
             </section>
 
             <section id="data-retention" class="policy-section">
-              <h2>How long we keep it</h2>
-              <ul>
-                <li><strong>Loop address:</strong> until you unsubscribe, then removed.</li>
-                <li><strong>Messages and submissions:</strong> up to three years, so a correction or a repeat request still has its history.</li>
-                <li><strong>Page-view counts:</strong> numbers with nothing personal in them, kept as long as the page exists.</li>
-              </ul>
-              <p>
-                When any of it is no longer needed, it is deleted rather than archived.
-              </p>
+            <h2>How long we keep it</h2>
+            <p>
+              We have no automatic deletion schedule for what you send us. It stays until you ask us to delete it, unless the law requires us to keep it. Unsubscribing stops the newsletter; ask us if you also want the address deleted.
+            </p>
+            <p>
+              If Google Analytics is enabled and you opt in, event data is kept for the period set in Google Analytics, at most 14 months. Our own page counts are totals by page and day, not a visitor history.
+            </p>
+
             </section>
 
             <section id="your-rights" class="policy-section">
-              <h2>Your rights</h2>
-              <p>
-                You can ask what we hold about you, have a mistake corrected, have it deleted, take
-                a copy with you, object to a use, or ask us to pause one. Write to
-                <a href="mailto:privacy@whyknot.live">privacy@whyknot.live</a> and we answer within
-                30 days; there is no form and no fee.
-              </p>
-              <p>
-                If you are in the EU or UK you may also complain to your local data protection
-                authority. If you are in California you may ask what we hold and ask us to delete it,
-                and we will not treat you differently for asking. This site is not directed at
-                children under 13, and if we learn we hold a child's details we delete them.
-              </p>
-              <p>
-                When this policy changes, the date at the top changes with it, and a change that
-                affects what we hold is emailed to the loop before it takes effect.
-              </p>
+            <h2>Your rights</h2>
+            <p>
+              You can ask what we hold about you, ask us to correct or delete it, ask for a copy, or object to a use. Write to <a href="mailto:privacy@whyknot.live">privacy@whyknot.live</a> and we will respond within 30 days.
+            </p>
+            <p>
+              If you are in the EU or UK you can also complain to your data protection authority. California residents have similar rights under the CCPA.
+            </p>
+<h3 id="children-privacy">Children’s privacy</h3>
+            <p>
+              This site is not meant for children under 13 (16 in the EU). If we learn that we hold a child's information, we delete it.
+            </p>
+<h3 id="changes">Changes to this policy</h3>
+            <p>
+              When this policy changes, the date at the top changes with it.
+            </p>
+<h3 id="contact-us">Contact us</h3>
+ <p>
+ If you have any questions, concerns, or requests regarding this privacy policy or our
+ data practices, please contact us:
+ </p>
+
+ <div class="contact-info">
+ <div class="contact-method">
+ <strong>Email:</strong> privacy@whyknot.live
+ </div>
+ <div class="contact-method">
+ <strong>General Contact:</strong> hello@whyknot.live
+ </div>
+ </div>
+
+ <p>
+ We are committed to resolving any privacy-related concerns promptly and transparently.
+ </p>
             </section>
           </div>
         </div>

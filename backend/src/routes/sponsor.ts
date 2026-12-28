@@ -1,3 +1,4 @@
+import { isCheckoutOpen } from '../utils/checkout'
 import { randomUUID } from 'node:crypto'
 import { Hono, type Context } from 'hono'
 import { z } from 'zod'
@@ -161,6 +162,7 @@ export interface SponsorDeps {
     db?: () => Promise<SponsorDb>
     /** The maker-session key; a test signs its own tokens with a fixed secret. */
     secret?: () => string
+    checkoutOpen?: () => boolean
     paymentsConfigured?: () => boolean
     createRazorpayOrder?: (input: RazorpayOrderInput) => Promise<{ id: string; amount: number; currency: string }>
     keyId?: () => string | undefined
@@ -514,7 +516,12 @@ export function createSponsorRouter(deps: SponsorDeps = {}): Hono {
         keyPrefix: deps.rateLimitKeyPrefix ?? 'sponsor-order'
     })
 
-    router.post('/sponsor/order', orderRateLimit, async (c) => {
+    router.post('/sponsor/order', async (c, next) => {
+        if (!(deps.checkoutOpen ?? isCheckoutOpen)()) {
+            return c.json({ error: 'checkout_closed' }, 503)
+        }
+        return next()
+    }, orderRateLimit, async (c) => {
         // Auth-first (ruling #9): a maker session, checked before any database
         // work — the same gate as comments/submit. Anonymous attribution never
         // creates an order; the owner match below binds the claim to this session.

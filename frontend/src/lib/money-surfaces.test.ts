@@ -394,13 +394,13 @@ describe('payment success copy derives from purchase kind (J-19)', () => {
     it('slot purchases get slot copy with no Claim-plan or entitlement claim', () => {
         const copy = slotCopy(successPage)
         assert.ok(copy, 'a sponsor branch sets the success description client-side')
-        assert.match(copy, /Sponsored slot booked/)
+        assert.match(copy, /question about a sponsored slot/)
         assert.doesNotMatch(copy, /Entitlement is active|Claim your site/, 'slot copy must not claim a Claim plan/entitlement (J-19)')
     })
 
-    it('plan success copy is unchanged: server default still names the Claim plan + entitlement', () => {
-        assert.match(successPage, /const plan = Astro\.url\.searchParams\.get\('plan'\) \?\? 'Claim your site'/)
-        assert.match(successPage, /Entitlement is active/)
+    it('a query string alone never certifies a receipt, booking or entitlement', () => {
+        assert.match(successPage, /support@whyknot.live with your payment ID/)
+        assert.doesNotMatch(successPage, /Entitlement is active|Receipt sent by email|Sponsored slot booked/)
     })
 
     it('negative control: the pre-fix success page (no sponsor branch) fails the same check', () => {

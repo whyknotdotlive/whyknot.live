@@ -138,7 +138,7 @@ export async function hydrateSlotPicker(root: Element): Promise<void> {
         if (status) {
             status.textContent = checkedFirst
                 ? 'Available launch dates: pick your deployment day.'
-                : 'Current queue is at capacity. Select skip-the-queue below.';
+                : 'The current queue is full. Check back for another launch date.';
         }
     } catch (error) {
         console.error('Slot picker error:', error);

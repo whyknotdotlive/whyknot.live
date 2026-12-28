@@ -105,8 +105,8 @@ const revealsEditRecoveryActions = (src: string): boolean => {
     const clean = stripAstroComments(src)
     return (
         /data-edit-actions/.test(clean) &&
-        /href="\/contact">Contact us</.test(clean) &&
-        /href="\/submit">Submit a launch</.test(clean) &&
+        /href="\/contact\/?">Contact us</.test(clean) &&
+        /href="\/submit\/?">Submit a launch</.test(clean) &&
         /editActions\)\.hidden = false|editActions\.hidden = false/.test(clean)
     )
 }

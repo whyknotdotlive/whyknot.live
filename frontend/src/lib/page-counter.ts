@@ -6,9 +6,7 @@
  * no user agent, no screen size. The server stores `{ path, day, count }` and cannot tell two
  * visitors apart, which is why the cookie notice's promise stays true.
  *
- * Nothing here is third-party, so nothing here waits for a consent banner: there is no browser
- * storage to consent to. The only gate is visibility - a page that was never shown (a background
- * tab, a prerender) is not a view.
+ * Optional counts require affirmative consent. A page in a background tab is not a view.
  */
 import { getApiBaseUrl } from './api-base';
 
@@ -26,6 +24,12 @@ type FetchLike = (input: string, init: RequestInit) => Promise<unknown>;
 export function createPageCounter(fetchImpl?: FetchLike) {
     let lastPath: string | null = null;
 
+    let listening = false;
+    const consentKey = 'whyknot_cookie_consent';
+    function hasConsent(): boolean {
+        try { return JSON.parse(window.localStorage.getItem(consentKey) ?? 'null')?.analytics === true; } catch { return false; }
+    }
+
     function send(path: string) {
         const fetchFn = fetchImpl ?? ((input: string, init: RequestInit) => fetch(input, init));
         try {
@@ -36,6 +40,7 @@ export function createPageCounter(fetchImpl?: FetchLike) {
                 // No cookie is sent, even when the API shares this origin: the count is about the
                 // page, not the person, and the request must be able to say so.
                 credentials: 'omit',
+                referrerPolicy: 'no-referrer',
                 keepalive: true,
             }).catch(() => undefined);
         } catch {
@@ -45,7 +50,8 @@ export function createPageCounter(fetchImpl?: FetchLike) {
 
     function recordNow(): boolean {
         if (typeof window === 'undefined' || typeof document === 'undefined') return false;
-        const path = window.location.pathname;
+        if (!hasConsent()) return false;
+        const path = window.location.pathname.replace(/^\/screener\/report\/[^/]+(?:\/.*)?$/i, '/screener/report/');
         if (!path || path === lastPath) return false;
         // A page that is not visible is not a view.
         if (document.visibilityState !== 'visible') return false;
@@ -58,6 +64,11 @@ export function createPageCounter(fetchImpl?: FetchLike) {
         /** Count this page now if it is visible; otherwise as soon as it becomes visible. */
         init(): void {
             if (typeof window === 'undefined' || typeof document === 'undefined') return;
+            if (!listening) {
+                listening = true;
+                window.addEventListener('cookie-consent-update', recordNow);
+                window.addEventListener('storage', (event) => { if (event.key === null || event.key === consentKey) recordNow(); });
+            }
             if (recordNow()) return;
             if (document.visibilityState !== 'visible') {
                 document.addEventListener(

@@ -49,7 +49,7 @@ const hasFiveHonestPrivacySections = (source: string): boolean => {
     const tocs = tocIds(clean)
     if (JSON.stringify(ids) !== JSON.stringify(EXPECTED_SECTIONS)) return false
     if (JSON.stringify(tocs) !== JSON.stringify(ids)) return false
-    if (RETIRED_SECTIONS.some((gone) => clean.includes(`id="${gone}"`))) return false
+    if (RETIRED_SECTIONS.some((gone) => ids.includes(gone))) return false
     if (RETIRED_CLAIMS.some((line) => clean.includes(line))) return false
     const rightsHeadings = clean.match(/<h2[^>]*>[^<]*Rights[^<]*<\/h2>/gi) ?? []
     return (
@@ -72,7 +72,7 @@ const hasThreeRowCookieTable = (source: string): boolean => {
         clean.includes('class="cookie-table"') &&
         JSON.stringify(names) === JSON.stringify(['Essential', 'Analytics', 'Preference storage']) &&
         !clean.includes('cookie-type') &&
-        clean.includes('href="/privacy-policy#cookies"') &&
+        clean.includes('href="/privacy-policy/#cookies"') &&
         !/manage your cookie preferences/i.test(clean)
     )
 }
@@ -100,7 +100,7 @@ describe('privacy policy: five true facts, not twelve promises', () => {
 })
 
 describe('cookie policy: three rows in a table, not four cards', () => {
-    it('is a 3-row table with no boxed cards, links to /privacy-policy#cookies, and offers no fake consent banner', () => {
+    it('is a 3-row table with no boxed cards, links to /privacy-policy#cookies, and links to the working settings dialog', () => {
         assert.strictEqual(hasThreeRowCookieTable(cookies), true)
     })
 

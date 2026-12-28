@@ -890,6 +890,7 @@ describe('POST /api/sponsor/order throttling and atomic holds', () => {
                     return db
                 },
                 secret: () => TEST_SECRET,
+                checkoutOpen: () => true,
                 paymentsConfigured: () => true,
                 createRazorpayOrder: async (payload) => {
                     rzpCalls += 1
@@ -1334,6 +1335,7 @@ describe('POST /sponsor/order requires the launch owner maker session', () => {
         const router = createSponsorRouter({
             db: async () => fake.db,
             secret: () => SECRET,
+            checkoutOpen: () => true,
             paymentsConfigured: () => true,
             createRazorpayOrder: async () => ({ id: 'order_test_1', amount: 250000, currency: 'INR' }),
             keyId: () => 'rzp_test_key',
@@ -1518,6 +1520,7 @@ describe('POST /sponsor/order enforces listed+screened eligibility', () => {
         const router = createSponsorRouter({
             db: async () => db,
             secret: () => SECRET,
+            checkoutOpen: () => true,
             paymentsConfigured: () => paymentsConfigured,
             createRazorpayOrder: async () => {
                 created += 1

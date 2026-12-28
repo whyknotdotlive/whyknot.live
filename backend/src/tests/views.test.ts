@@ -270,7 +270,8 @@ describe('the beacon in the frontend is first-party and gated on visibility', ()
         return (
             /visibilityState/.test(clean) &&
             /\/api\/views/.test(clean) &&
-            !/document\.cookie|localStorage|sessionStorage|navigator\.userAgent/.test(clean)
+            clean.includes("const consentKey = 'whyknot_cookie_consent'") && clean.includes('if (!hasConsent()) return false') &&
+            !/document\.cookie|localStorage|sessionStorage|navigator\.userAgent/.test(clean.replace('window.localStorage.getItem(consentKey)', ''))
         )
     }
 

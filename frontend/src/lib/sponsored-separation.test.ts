@@ -595,7 +595,14 @@ describe('C3: there is no third-party display-ad slot to separate', () => {
         // ad unit, so its pattern list is not a placement and is named out of the scan.
         const offenders = files
             .filter((file) => !file.pathname.endsWith('/backend/src/utils/screener.ts'))
-            .filter((file) => AD_UNIT.test(withoutComments(readFileSync(file, 'utf8'))))
+            .filter((file) => {
+                let code = withoutComments(readFileSync(file, 'utf8'));
+                if (file.pathname.endsWith('/components/Head.astro')) {
+                    // Exempt the exact GA4 measurement URL, not ad scripts or the whole head.
+                    code = code.replace('https://www.googletagmanager.com/gtag/js?id=', '');
+                }
+                return AD_UNIT.test(code);
+            })
         assert.deepStrictEqual(offenders.map((file) => file.pathname), [])
     })
 

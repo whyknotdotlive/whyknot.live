@@ -1,29 +1,31 @@
 ---
 import Layout from '../layouts/Layout.astro';
 
-const lastUpdated = "December 5, 2026";
+import { optionalAnalyticsId } from '../lib/optional-analytics';
+const analyticsEnabled = Boolean(optionalAnalyticsId(import.meta.env.PROD, import.meta.env.PUBLIC_ANALYTICS_ENABLED, import.meta.env.PUBLIC_GOOGLE_ANALYTICS_ID));
+const lastUpdated = "December 28, 2026";
 const schema = {
   "@context": "https://schema.org",
   "@type": "WebPage",
   "name": "Cookie Policy - WhyKnot",
-  "description": "WhyKnot sets no tracking cookies. The three things this site can keep in your browser, in one table.",
-  "url": "https://www.whyknot.live/cookie-policy"
+  "description": "What stays in your browser, when optional analytics run, and how to change your choice.",
+  "url": "https://www.whyknot.live/cookie-policy/"
 };
 
 const rows = [
   {
     name: "Essential",
-    what: "Sign-in, basket, security and load-balancing cookies",
-    status: "Not used. There is no account to sign in to and nothing to put in a basket.",
+    what: "Maker sign-in and listing edit access",
+    status: "A token stays in this browser and is sent to our API when you use the account or manage a listing. There is no shopping basket.",
   },
   {
     name: "Analytics",
-    what: "Third-party measurement of who visits and what they read",
-    status: "Not used. A page's views are added up on our own server as one number, with no cookie, no visitor key and nothing sent to anyone else.",
+    what: "Optional measurement of visits",
+    status: analyticsEnabled ? "Only with your permission. Our own daily page count then runs and Google Analytics may set _ga and _ga_* cookies. We remove those cookies when you turn analytics off. Searches and private report codes are not sent." : "Our own page count runs only after you allow analytics. It records a page and a day, not a visitor. Google Analytics is disabled on this build.",
   },
   {
     name: "Preference storage",
-    what: "Your light or dark choice, the dismissed notice, and one random device key for a profile you watch",
+    what: "Your theme, analytics choice, dismissed notice and a random device key for a site watch",
     status: "Local storage, never sent — except that device key, which this browser sends so a watch is counted and its alert choices are remembered. It holds no name or address, and clearing this site's data removes it.",
   },
 ];
@@ -31,7 +33,7 @@ const rows = [
 
 <Layout
   title="Cookie Policy - WhyKnot"
-  description="WhyKnot sets no tracking cookies. The three things this site can keep in your browser, in one table."
+  description="What stays in your browser, when optional analytics run, and how to change your choice."
   keywords="cookie policy, local storage, tracking, privacy, WhyKnot"
   schema={schema}
 >
@@ -42,8 +44,7 @@ const rows = [
           <h1 class="page-title">Cookie Policy</h1>
           <p class="last-updated">Last updated: {lastUpdated}</p>
           <p class="intro-text">
-            This site sets no tracking cookies. There are three things a browser can hold for
-            WhyKnot, and they are all in the table below.
+            Here is what this site can keep in your browser and how to change it.
           </p>
         </div>
       </div>
@@ -69,7 +70,7 @@ const rows = [
                   <thead>
                     <tr>
                       <th scope="col">Category</th>
-                      <th scope="col">What it would be for</th>
+                      <th scope="col">What it is for</th>
                       <th scope="col">On this site</th>
                     </tr>
                   </thead>
@@ -85,16 +86,16 @@ const rows = [
                 </table>
               </div>
               <p>
-                No cookie on this site identifies a person. There is nothing to opt in to or out of,
-                which is why no banner asks.
+                Choosing a theme or dismissing the notice does not give permission for analytics.
               </p>
             </section>
 
             <section id="removing-it" class="policy-section">
               <h2>Removing it</h2>
+              <button type="button" class="btn btn-outline" data-modal-open="cookie-settings">Change cookie settings</button>
               <p>
                 Clearing this site's data in your browser removes the light or dark choice, the
-                dismissed notice and the device key in one step. Nothing on our side needs telling;
+                dismissed notice, edit and sign-in tokens and the device key. Turning analytics off in Cookie settings takes effect immediately;
                 a page's view total is a number with no one attached to it, so there is nothing to
                 undo there.
               </p>
@@ -104,7 +105,7 @@ const rows = [
               <h2>The full policy</h2>
               <p>
                 What we collect, how long we keep it and how to have it removed is in the
-                <a href="/privacy-policy#cookies">privacy policy</a>, in one section, rather than
+                <a href="/privacy-policy/#cookies">privacy policy</a>, in one section, rather than
                 written twice.
               </p>
             </section>

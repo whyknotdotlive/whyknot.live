@@ -21,11 +21,11 @@ interface Props {
 
 const { title, href, blurb, disabled = false } = Astro.props;
 const hasHeader = Boolean(title ?? href ?? blurb);
-const heading = hasHeader ? title : 'Sponsor this board';
+const heading = hasHeader ? title : 'Sponsored placement';
 const body = hasHeader
     ? blurb
-    : 'The boost slot above the board: one paid placement a day, labeled Sponsored, never ranked.';
-const linkHref = disabled ? null : hasHeader ? href ?? null : '/sponsor';
+    : 'No new sponsorships are on sale. Sponsored placements stay separate from the rankings.';
+const linkHref = disabled ? null : hasHeader ? href ?? null : '/sponsor/';
 const showHeader = Boolean(heading ?? body);
 ---
 <aside class="card launch-card spot-card boost-slot" data-ad-slot="launch-boost" data-boost-render={hasHeader ? 'props' : 'open'} aria-label="Sponsored placement (does not affect rank)">

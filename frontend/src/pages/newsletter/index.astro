@@ -11,25 +11,25 @@ import NewsletterSubscribe from '../../components/NewsletterSubscribe.astro';
 import { getNewsletterIssues } from '../../lib/content';
 
 const issues = await getNewsletterIssues();
-const title = 'Newsletter 5-3-1: Sunday Roundup Archive | WhyKnot';
-const description = 'Every Sunday: 5 fastest-rising, 3 editor deals, 1 underdog. Browse the archive and get the next issue.';
+const title = 'Newsletter: Roundup Archive | WhyKnot';
+const description = 'Browse published issues and sign up to hear when the next one is ready.';
 const canonical = 'https://www.whyknot.live/newsletter';
 ---
 
-<Layout title={title} description={description} canonical={canonical} constrainContent>
+<Layout title={title} description={description} canonical={canonical} noindex={issues.length === 0} constrainContent>
     <div class="container section">
         <Breadcrumbs trail={[{ label: 'Newsletter' }]} />
         <SectionHeader level={1}
             eyebrow="Newsletter · 5-3-1"
-            title="The Sunday roundup"
-            description="Written from our data, every Sunday."
+            title="The roundup"
+            description="Read published issues or sign up for the next one."
         />
 
         {issues.length === 0 ? (
             <>
                 <EmptyState
                     title="No issues yet"
-                    body="The first Sunday roundup is still being assembled. Get it the moment it ships."
+                    body="No issue has been published. Leave your email to receive the first one."
                     note="Initial dispatch initiates the archive."
                     punSeed="newsletter-empty"
                 />
@@ -72,7 +72,7 @@ const canonical = 'https://www.whyknot.live/newsletter';
                 >
                     <NewsletterSubscribe
                         variant="footer"
-                        description="One email a week. Unsubscribe in one click, no login."
+                        description="Get new issues by email. Unsubscribe using the link in the message."
                     />
                 </div>
             </>

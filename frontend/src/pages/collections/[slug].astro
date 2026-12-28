@@ -20,7 +20,7 @@ const items = collection.siteSlugs.map((slug) => bySlug.get(slug)).filter((site)
 const title = `${collection.name} | WhyKnot Collection`;
 ---
 
-<Layout title={title} description={collection.description} constrainContent>
+<Layout title={title} description={collection.description} noindex={items.length === 0} constrainContent>
     <div class="container section">
         <Breadcrumbs trail={[{ label: 'Collections', href: '/collections' }, { label: collection.name }]} />
         <SectionHeader level={1} eyebrow="Collection" title={collection.name} description={collection.description} />

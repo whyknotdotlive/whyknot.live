@@ -110,7 +110,7 @@ const { initialHandle = '' } = Astro.props;
             <div class="form-group">
                 <label class="form-label" for="claim-email">Owner email</label>
                 <input class="form-input" id="claim-email" name="ownerEmail" type="email" required autocomplete="email" placeholder="you@yourdomain.com" />
-                <p class="method-note">We send the token and review updates here. Reviews are manual (expect a reply within 48 hours).</p>
+                <p class="method-note">We send the token and review updates here. A person reviews each claim.</p>
             </div>
             <div class="cluster">
                 <button type="button" class="btn btn-ghost" data-prev="2">Back</button>
@@ -296,6 +296,12 @@ const { initialHandle = '' } = Astro.props;
 
     form?.addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (currentStep < 3) {
+            const panel = document.querySelector('[data-step="' + currentStep + '"]');
+            panel?.querySelector<HTMLButtonElement>('[data-next]')?.click();
+            return;
+        }
+        if (currentStep !== 3 || startBtn?.disabled) return;
         if (!apiBaseUrl) { showError('Claiming is temporarily unavailable.'); return; }
         const makerHandle = handleInput?.value.trim() ?? '';
         const domain = domainInput?.value.trim() ?? '';
@@ -359,7 +365,7 @@ const { initialHandle = '' } = Astro.props;
                 return;
             }
             if (data.verified) {
-                showSuccess('Token verified. Your claim is now in the manual review queue (within 48 hours).');
+                showSuccess('Token verified. Your claim is now in the manual review queue.');
                 void pollStatus();
             } else {
                 showError(`Token not found yet (${data.detail ?? 'no match'}). DNS can take a while. Keep the token in place and re-check.`);

@@ -103,7 +103,7 @@ describe('SlotPicker controller', () => {
 
         await initSlotPickers();
         const status = document.querySelector('[data-slot-status]') as HTMLElement;
-        assert.strictEqual(status.textContent, 'Current queue is at capacity. Select skip-the-queue below.');
+        assert.strictEqual(status.textContent, 'The current queue is full. Check back for another launch date.');
 
         // New picker on offline API
         const origErr = console.error;

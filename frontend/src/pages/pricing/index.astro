@@ -2,6 +2,7 @@
 /* /pricing — plans and the money rules. Razorpay-first, INR-only at launch (C1).
    Paid tiers checkout via backend-created orders; frontend never sees secrets.
    The trust rule is stated twice because it matters twice. */
+import EmptyState from '../../components/EmptyState.astro';
 import Layout from '../../layouts/Layout.astro';
 import AccordionItem from '../../components/AccordionItem.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
@@ -16,7 +17,7 @@ const checkoutOpen = isCheckoutOpen(import.meta.env);
 const availability = checkoutNote(checkoutOpen);
 
 const title = 'Pricing | WhyKnot';
-const description = 'Free discovery forever. Paid tiers for makers who want verification, analytics, distribution, and API access.';
+const description = !checkoutOpen ? 'WhyKnot is free to use. No paid plans are on sale.' : 'Free discovery forever. Paid tiers for makers who want verification, analytics, distribution, and API access.';
 
 const TIERS = [
     {
@@ -24,9 +25,9 @@ const TIERS = [
         price: 'Free',
         period: 'forever',
         blurb: 'The full library, the full evidence.',
-        features: ['Unlimited discovery & search', 'Full site profiles & reports', 'Curated collections & topics'],
+        features: ['Browse and search the library', 'Submit a site or launch', 'Claim your site with a domain check'],
         cta: 'Start discovering',
-        href: '/discover',
+        href: '/discover/',
         featured: false,
     },
     {
@@ -76,6 +77,11 @@ const ENTITLEMENTS = [
     ['Seats', '1', '1', '1', '5'],
 ];
 
+const CLOSED_FAQS = [
+    ['Can I pay for anything today?', 'No. No plan or sponsored slot is on sale, and this site takes no new payments.'],
+    ['I paid earlier. What now?', 'Write to support@whyknot.live with your payment ID.'],
+    ['Will paying ever improve a score?', 'No. Money buys no score, rank or badge.'],
+];
 const FAQS = [
     ['Does paying improve my score?', 'No. Scores come from independent editorial curation. Paid placement is labeled Sponsored and cannot touch scores, ranks, or badges. The ranking inputs have no field for it.'],
     ['What does Verified actually prove?', 'Domain ownership at a point in time, rechecked continuously. Not revenue, not quality, not endorsement.'],
@@ -91,11 +97,11 @@ const FAQS = [
         <SectionHeader level={1}
             eyebrow="Pricing"
             title="Free to explore. Fair to build on."
-            aside="Free discovery forever. Paid tiers for makers."
+            aside={checkoutOpen ? "Free discovery forever. Paid tiers for makers." : "Nothing is on sale today."}
         />
         {availability && <p class="method-note" id="checkout-availability">{availability}</p>}
         <div class="card-grid" data-cols="2">
-            {CARDS.map((tier) => (
+            {CARDS.filter((tier) => checkoutOpen || !tier.paid).map((tier) => (
                 <article class="card spot-card" data-tone={tier.featured ? 'accent' : undefined}>
                     <div class="card-meta-row">
                         <h3 style="margin: 0">{tier.name}</h3>
@@ -120,8 +126,10 @@ const FAQS = [
                     </div>
                 </article>
             ))}
+            {!checkoutOpen && <EmptyState title="No paid plans yet" body="Paid plans are not open. There is nothing to buy and nothing to cancel." actionHref="/#waitlist" actionLabel="Join the loop" punSeed="pricing-closed" />}
         </div>
 
+        {checkoutOpen && <>
         <p class="method-note">
             {checkoutOpen ? (
                 <>Buying a launch slot rather than a plan? <a href={SPONSOR_LINK.href}>{SPONSOR_LINK.label}</a>.</>
@@ -151,8 +159,9 @@ const FAQS = [
         </div>
         <p class="card-tagline">* Unlimited within fair-use screening quotas. API metering is per-call with monthly statements.</p>
 
+        </>}
         <h2 style="margin-top: var(--space-8)">Questions</h2>
-        {FAQS.map((faq, index) => (
+        {(checkoutOpen ? FAQS : CLOSED_FAQS).map((faq, index) => (
             <AccordionItem title={faq[0]} id={`pricing-faq-${index + 1}`}>
                 <p>{faq[1]}</p>
             </AccordionItem>
@@ -160,7 +169,7 @@ const FAQS = [
 
         <p class="method-note" style="margin-top: var(--space-8)">
             Money never buys a score, a rank, or a badge. Paid placement is always labeled Sponsored.
-            <a href="/legal/methodology">The money rules</a>
+            <a href="/legal/methodology/">The money rules</a>
         </p>
     </div>
 </Layout>

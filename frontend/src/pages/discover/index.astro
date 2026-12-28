@@ -30,7 +30,7 @@ const cappedAt = sites.length >= DISCOVER_CARD_LIMIT ? DISCOVER_CARD_LIMIT : nul
 const categories = [...new Set(sites.map((site) => site.category))].sort((a, b) => a.localeCompare(b));
 ---
 
-<Layout title={title} description={description} schema={schema} constrainContent>
+<Layout title={title} description={description} schema={schema} noindex={sites.length === 0} constrainContent>
     <div class="container section">
         <Breadcrumbs trail={[{ label: 'Discover' }]} />
         <SectionHeader level={1}
@@ -83,7 +83,7 @@ const categories = [...new Set(sites.map((site) => site.category))].sort((a, b) 
             <EmptyState
                 title={sites.length === 0 ? 'Nothing listed yet' : 'No sites in this category yet'}
                 body={sites.length === 0
-                    ? 'The first curated sites are in review. Every entry is audited before it appears.'
+                    ? 'There are no listings yet. You can submit a site for review.'
                     : 'Curation is ongoing. Try another category or check back soon.'}
                 actionHref={sites.length === 0 ? '/submit' : '/collections'}
                 actionLabel={sites.length === 0 ? 'Submit a site' : 'Browse collections'}

@@ -161,7 +161,7 @@ describe('CheckoutButton controller', () => {
         });
         assert.strictEqual(fetchCalls.length, 2);
         assert.ok(fetchCalls[1].url.endsWith('/api/payments/verify'));
-        assert.deepStrictEqual(navigated, ['/payment/success?plan=verified']);
+        assert.deepStrictEqual(navigated, ['/payment/success/?plan=verified']);
     });
 
     it('handles subscription checkout errors with toast and button restoration', async () => {

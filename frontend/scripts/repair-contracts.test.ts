@@ -27,8 +27,12 @@ const isRealNonRedirectPage = (source: string): boolean => {
     return clean.includes('<Layout') && !clean.includes('Astro.redirect');
 };
 
-const hasNoActiveAnalyticsLoader = (source: string): boolean =>
-    !/googletagmanager|google-analytics|gtag\(/.test(stripAstroComments(source));
+const hasNoUngatedAnalyticsLoader = (source: string): boolean => {
+    const clean = stripAstroComments(source);
+    const block = /\{gaId && \(\s*<>[\s\S]*?<\/script>\s*<\/>\s*\)\}/;
+    return !/googletagmanager|google-analytics|gtag\(/.test(clean.replace(block, ''))
+        && (!block.test(clean) || clean.includes('const gaId = optionalAnalyticsId(import.meta.env.PROD, import.meta.env.PUBLIC_ANALYTICS_ENABLED, import.meta.env.PUBLIC_GOOGLE_ANALYTICS_ID)'));
+};
 
 const hasSafeCookieConsent = (consent: string, css: string, layout: string): boolean => {
     const cleanConsent = stripAstroComments(consent);
@@ -104,13 +108,13 @@ describe('public repair contracts', () => {
         assert.strictEqual(existsSync(new URL('../src/pages/rss.xml.ts', import.meta.url)), true);
     });
 
-    it('production head contains no active analytics loader', () => {
-        assert.strictEqual(hasNoActiveAnalyticsLoader(read('src/components/Head.astro')), true);
+    it('production head contains no ungated analytics loader', () => {
+        assert.strictEqual(hasNoUngatedAnalyticsLoader(read('src/components/Head.astro')), true);
     });
 
     it('negative control: an active gtag or googletagmanager script fails the head guard', () => {
-        assert.strictEqual(hasNoActiveAnalyticsLoader('<script>gtag("config", "G-123")</script>'), false);
-        assert.strictEqual(hasNoActiveAnalyticsLoader('<!-- googletagmanager removed --><head></head>'), true);
+        assert.strictEqual(hasNoUngatedAnalyticsLoader('<script>gtag("config", "G-123")</script>'), false);
+        assert.strictEqual(hasNoUngatedAnalyticsLoader('<!-- googletagmanager removed --><head></head>'), true);
     });
 
     it('cookie settings reuse the accessible modal without inactive tracking switches', () => {

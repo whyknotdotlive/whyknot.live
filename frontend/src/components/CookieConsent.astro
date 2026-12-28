@@ -1,5 +1,7 @@
 ---
 import Modal from './Modal.astro';
+import { optionalAnalyticsId } from '../lib/optional-analytics';
+const analyticsEnabled = Boolean(optionalAnalyticsId(import.meta.env.PROD, import.meta.env.PUBLIC_ANALYTICS_ENABLED, import.meta.env.PUBLIC_GOOGLE_ANALYTICS_ID));
 interface Props { part?: 'notice' | 'settings'; }
 const { part = 'settings' } = Astro.props;
 ---
@@ -8,7 +10,7 @@ const { part = 'settings' } = Astro.props;
         <div class="cookie-consent-container">
             <div>
                 <h2 id="cookie-notice-title" class="cookie-consent-title">A quieter connection.</h2>
-                <p>No analytics or advertising tracking is enabled. Theme and notice choices stay in this browser.</p>
+                <p>{analyticsEnabled ? 'We count visits only if you allow analytics in settings. That choice includes Google Analytics.' : 'Our optional page counter stays off until you allow it in settings. We do not use advertising trackers.'}</p>
             </div>
             <div class="cluster">
                 <button type="button" class="btn btn-ghost btn-sm" data-modal-open="cookie-settings">Storage settings</button>
@@ -18,14 +20,18 @@ const { part = 'settings' } = Astro.props;
     </section>
 ) : (
     <Modal id="cookie-settings" title="Cookie and storage settings">
-        <p>No analytics or advertising tracking is enabled. There are no optional tracking categories to accept.</p>
+        <p>Allow us to count page visits? {analyticsEnabled ? 'This includes Google Analytics.' : 'Counts stay on our server; Google Analytics is off.'} No optional count is sent before you say yes. You can turn it off here at any time.</p>
+        <div class="cluster" role="group" aria-label="Optional analytics">
+            <button type="button" class="btn btn-outline" data-measure-choice="allow">Allow analytics</button>
+            <button type="button" class="btn btn-outline" data-measure-choice="deny">Do not allow</button>
+        </div>
         <p>The theme choice and this notice's dismissal are saved locally in this browser. Resetting them returns the theme to the system preference and shows the notice again.</p>
         <div class="cluster">
             <button type="button" class="btn btn-outline" data-cookie-reset>Reset local choices</button>
             <button type="button" class="btn btn-outline" data-modal-close>Close settings</button>
         </div>
         <p id="cookie-settings-status" role="status"></p>
-        <p><a href="/cookie-policy">Cookie policy</a> · <a href="/privacy-policy">Privacy policy</a></p>
+        <p><a href="/cookie-policy/">Cookie policy</a> · <a href="/privacy-policy/">Privacy policy</a></p>
     </Modal>
 )}
 <script>
@@ -34,6 +40,29 @@ const { part = 'settings' } = Astro.props;
     const notice = document.getElementById('cookie-consent-banner');
     const status = document.getElementById('cookie-settings-status');
     const noticeKey = NOTICE_KEY;
+    const choiceKey = 'whyknot_cookie_consent';
+    const choices = document.querySelectorAll<HTMLButtonElement>('[data-measure-choice]');
+    function reflect(allowed: boolean) {
+        for (const button of choices) button.setAttribute('aria-pressed', String((button.dataset.measureChoice === 'allow') === allowed));
+    }
+    function publish(allowed: boolean) {
+        reflect(allowed);
+        window.dispatchEvent(new CustomEvent('cookie-consent-update', { detail: { analytics: allowed } }));
+    }
+    function savedChoice() {
+        try { return JSON.parse(localStorage.getItem(choiceKey) || '{}')?.analytics === true; } catch { return false; }
+    }
+    reflect(savedChoice());
+    window.addEventListener('storage', (event) => {
+        if (event.key === choiceKey || event.key === null) reflect(savedChoice());
+    });
+    for (const button of choices) button.addEventListener('click', () => {
+        const allowed = button.dataset.measureChoice === 'allow';
+        let saved = false;
+        try { localStorage.setItem(choiceKey, JSON.stringify({ analytics: allowed })); saved = true; } catch { /* page-only */ }
+        publish(allowed);
+        if (status) status.textContent = (allowed ? 'Analytics allowed.' : 'Analytics off.') + (saved ? '' : ' This choice applies to this page only.');
+    });
     // Jay's pick, 5 Dec 2026: shown once, so a board opens on its headline.
     // The first visit records itself; every visit after is quiet without a click.
     let storage: Storage | null = null;
@@ -48,6 +77,7 @@ const { part = 'settings' } = Astro.props;
         }
     });
     document.querySelector('[data-cookie-reset]')?.addEventListener('click', () => {
+        publish(false);
         try {
             localStorage.removeItem(noticeKey);
             localStorage.removeItem('theme');

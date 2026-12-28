@@ -1055,6 +1055,7 @@ describe('one payment grants once across the confirm path and the webhook', () =
 function withPaymentsEnv<T>(overrides: Record<string, string | undefined>, run: () => Promise<T>): Promise<T> {
     const saved = { ...process.env }
     Object.assign(process.env, {
+        CHECKOUT_OPEN: 'true',
         MONGODB_URI: 'mongodb://localhost:27017',
         MONGODB_DB: 'whyknot_test',
         ADMIN_PASSWORD_HASH: '$2b$12$' + 'a'.repeat(53),

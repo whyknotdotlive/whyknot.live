@@ -37,7 +37,10 @@ export type PlanCta =
  * True only on an explicit `true`. Anything else — unset, empty, `false`, `0`, `yes` — is closed,
  * so a typo in a deploy variable can never open checkout by accident.
  */
-export function isCheckoutOpen(env: Record<string, unknown> | undefined): boolean {
+export const PAID_OFFERS_PUBLISHED = false
+
+export function isCheckoutOpen(env: Record<string, unknown> | undefined, published = PAID_OFFERS_PUBLISHED): boolean {
+    if (!published) return false
     const raw = env?.[CHECKOUT_OPEN_ENV]
     return String(raw ?? '').trim().toLowerCase() === 'true'
 }
@@ -54,5 +57,5 @@ export function planCta(plan: PaidPlan, open: boolean): PlanCta {
  */
 export function checkoutNote(open: boolean): string | null {
     if (open) return null
-    return 'Checkout opens at launch. Plans below describe the intended offering. Paid features are not available to purchase yet.'
+    return 'No plan or sponsored slot is on sale, and this site takes no new payments.'
 }

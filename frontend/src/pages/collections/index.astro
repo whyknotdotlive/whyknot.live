@@ -12,7 +12,7 @@ const description = 'Hand-built collections of exceptional websites, grouped aro
 const collections = await getFlatCollections();
 ---
 
-<Layout title={title} description={description} constrainContent>
+<Layout title={title} description={description} noindex={collections.length === 0} constrainContent>
     <div class="container section">
         <Breadcrumbs trail={[{ label: 'Collections' }]} />
         <SectionHeader level={1} eyebrow="Curated" title="Collections" description={description} />

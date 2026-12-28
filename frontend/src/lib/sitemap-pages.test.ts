@@ -67,14 +67,19 @@ describe('buildSitemapPages', () => {
         assert.ok(urls(curated).includes('/sites/curated.example'))
     })
 
-    it('keeps every static page, each with today as its lastmod', () => {
+    it('keeps every static page, without publishing a false modification date', () => {
         const pages = buildSitemapPages(input())
         assert.strictEqual(pages.length, STATIC_PAGES.length)
         for (const page of pages) {
-            assert.strictEqual(page.lastmod, today)
+            assert.strictEqual(page.lastmod, undefined)
             assert.ok(page.changefreq.length > 0)
             assert.ok(page.priority.length > 0)
         }
+    })
+
+    it('uses an actual publication date and omits invalid dates', () => {
+        const pages = buildSitemapPages(input({ sites:[{slug:'good',publishedAt:'2024-03-17'},{slug:'bad',publishedAt:'invalid'}], issues: [{slug:'issue',date:'2025-07-29'}] }));
+        assert.equal(pages.find(x=>x.url==='/sites/good')?.lastmod,'2024-03-17'); assert.equal(pages.find(x=>x.url==='/sites/bad')?.lastmod,undefined); assert.equal(pages.find(x=>x.url==='/newsletter/issue')?.lastmod,'2025-07-29');
     })
 
     it('forbids a page without a sitemap line for the launch, maker and issue lists it is given', () => {

@@ -177,13 +177,10 @@ describe('SCR-41 newsletter archive: single-issue state fills its frame honestly
         assert.match(newsletterIndex, /data-cols=\{[^}]*issues\.length/, 'multi-issue columns still follow the count')
     })
 
-    it('states the 5-3-1 counts fact once on the card screen', () => {
+    it('names the format once without promising a publication schedule', () => {
         assert.ok(!newsletterIndex.includes('rising.length} rising'), 'card counts line (the restatement) is gone')
-        assert.ok(
-            /description="Written from our data, every Sunday\."/.test(newsletterIndex) ||
-                newsletterIndex.includes('5 fastest-rising · 3 editor deals · 1 underdog. Written from our data'),
-            'header keeps its format line once',
-        )
+        assert.match(newsletterIndex, /eyebrow="Newsletter · 5-3-1"/)
+        assert.doesNotMatch(newsletterIndex, /every Sunday/i)
         assert.match(newsletterIndex, /issue\.intro/, 'the issue intro (its own content) still renders')
     })
 

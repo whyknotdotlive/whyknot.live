@@ -47,7 +47,7 @@ const checkoutOpen = isCheckoutOpen(import.meta.env);
         <p class="eyebrow">Sponsor slots</p>
         <p class="board-rail-chip" data-slot-chip="launch-boost">Launch boost: {sponsorSlotAvailabilityLabel({ checkoutOpen, summary: null })}</p>
         <p class="board-rail-chip" data-slot-chip="newsletter">Newsletter: {sponsorSlotAvailabilityLabel({ checkoutOpen, summary: null })}</p>
-        <p class="method-note">Sponsored — labelled, never affects ranking. <a href="/sponsor">Book a slot</a></p>
+        <p class="method-note">Sponsored — labelled, never affects ranking. <a href="/sponsor/">{checkoutOpen ? 'Book a slot' : 'Sponsorship status'}</a></p>
     </section>
 </aside>
 
@@ -68,7 +68,7 @@ const checkoutOpen = isCheckoutOpen(import.meta.env);
 
     async function loadSlotChips(): Promise<void> {
         const chips = [...document.querySelectorAll<HTMLElement>('[data-slot-chip]')];
-        if (chips.length === 0) return;
+        if (!checkoutOpen || chips.length === 0) return;
         const paint = (summaryFor: (slot: SponsorSlotId) => ReturnType<typeof summariseSponsorAvailability>) => {
             for (const chip of chips) {
                 const slot = chip.dataset.slotChip as SponsorSlotId;

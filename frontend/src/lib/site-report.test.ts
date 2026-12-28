@@ -59,7 +59,7 @@ describe('buildSiteReportMarkdown', () => {
         assert.ok(md.includes('- **Business model:** SaaS'));
         assert.ok(md.includes('- **Technology (detected, heuristic):** React, TypeScript'));
         assert.ok(md.includes('- **Added:** 2026-11-10'));
-        assert.ok(md.includes('- **Profile:** https://www.whyknot.live/sites/linear'));
+        assert.ok(md.includes('- **Profile:** https://www.whyknot.live/sites/linear/'));
     });
 
     it('reports lapsed verifyState in rendered markdown instead of verified (domain ownership)', () => {

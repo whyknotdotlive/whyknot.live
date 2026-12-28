@@ -149,6 +149,7 @@ function world(seed: Record<string, Row[]> = {}, options: { brokenIndexes?: bool
     const sponsor = createSponsorRouter({
         db: async () => db,
         secret: () => SECRET,
+        checkoutOpen: () => true,
         paymentsConfigured: () => true,
         createRazorpayOrder: async () => ({ id: 'order_1', amount: 1, currency: 'INR' }),
         now: () => clock,

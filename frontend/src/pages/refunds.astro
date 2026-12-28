@@ -1,0 +1,29 @@
+---
+/* /refunds: the promise in Jay's words (14 days, everyone, full money back).
+   Nothing is on sale yet; checkout must link here before it opens. */
+import Layout from '../layouts/Layout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import SectionHeader from '../components/SectionHeader.astro';
+
+const title = 'Refunds | WhyKnot';
+const description = 'Ask within 14 days of paying and you get all your money back, without giving a reason.';
+---
+
+<Layout title={title} description={description} constrainContent>
+    <div class="container section left-head">
+        <Breadcrumbs trail={[{ label: 'Refunds' }]} />
+        <SectionHeader level={1} title="14 days to change your mind" description="Nothing is on sale today." />
+        <article class="card" style="max-width: 44rem">
+            <p style="margin: 0">
+                When it is: ask within 14 days of paying and you get all your money back, whoever you are and without
+                giving a reason.
+            </p>
+            <p style="margin: var(--space-4) 0 0; overflow-wrap: anywhere">
+                Write to <a href="mailto:support@whyknot.live?subject=Refund">support@whyknot.live</a> with your payment ID.
+            </p>
+        </article>
+        <p class="method-note" style="margin-top: var(--space-8)">
+            Anything else? <a href="/contact/">Contact</a>
+        </p>
+    </div>
+</Layout>
