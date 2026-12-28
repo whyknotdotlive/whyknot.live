@@ -416,7 +416,7 @@
 .form-steps li[aria-current="step"] {
   border-color: var(--color-accent-400);
   background: var(--color-accent-400);
-  color: var(--color-on-accent);
+  color: var(--color-accent-900);
   font-weight: 600;
 }
 
