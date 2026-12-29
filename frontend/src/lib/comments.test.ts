@@ -256,3 +256,5 @@ describe('reportComment', () => {
         assert.deepStrictEqual(await attempt(500), { kind: 'failed', status: 500 })
     })
 })
+
+import "./comment-thread-static.suite.ts";

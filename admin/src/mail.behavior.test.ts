@@ -241,3 +241,7 @@ describe('mail.astro behavioral tests', () => {
     await env.cleanup();
   });
 });
+
+import "./fix-f2f3-mail.suite.ts";
+
+import "./newsletter-send-ui.suite.ts";

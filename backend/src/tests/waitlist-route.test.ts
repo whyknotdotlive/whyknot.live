@@ -254,3 +254,5 @@ describe('POST /waitlist', () => {
         })
     })
 })
+
+import "./waitlist-welcome.suite.ts";
