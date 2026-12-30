@@ -1,58 +1,32 @@
 # WhyKnot.live
 
-Product discovery platform for browsing, searching, and reviewing web tools and launches.
+WhyKnot is a directory for finding web products through curated collections, categories and search.
 
-Live site: [whyknot.live](https://www.whyknot.live)
+<img src="frontend/public/images/logo-192.png" width="110" height="110" alt="WhyKnot's green interlocking knot">
 
-## What is in this repo
+[Browse WhyKnot](https://www.whyknot.live) · [Discovery pages](frontend/src/pages/discover) · [Collections](frontend/src/pages/collections)
 
-- `frontend/`: public Astro 7 + React 19 site with static search (`astro-pagefind`), discovery pages, categories, collections, alternatives, editors' picks, badges, blog, and account views.
-- `backend/`: Hono 4 API backed by MongoDB, Redis, Razorpay, and Resend.
-- `admin/`: administration frontend.
-- `mail-worker/`: email worker service.
-- `scripts/` and `docs/`: repository tooling and documentation.
+## Run the public site
 
-## Run locally
+Use Bun 1.4.4 and Node 26 on a development machine. Run each block from the repository root. Parentheses keep the working directory unchanged afterwards.
 
-Requires [Bun](https://bun.sh) 1.4.4+ and [Node](https://nodejs.org) 26.
-
-```bash
-# Frontend
-cd frontend && bun install --frozen-lockfile && bun run dev
-
-# Backend (configure env vars first)
-cd backend && bun install --frozen-lockfile && bun run dev
+```sh
+(cd frontend && bun install --frozen-lockfile && bun run dev)
 ```
 
-## Checks
+The [frontend](frontend/README.md) contains the Astro pages and static discovery content. Account and submission flows that call the API need a separately configured [backend](backend/README.md). Starting the frontend alone does not enable mail delivery, charges or refunds.
 
-```bash
-# Frontend
-cd frontend && bun run typecheck && bun run lint && bun run build
-
-# Backend
-cd backend && bun run typecheck && bun run lint && bun run test
+```sh
+(cd backend && bun install --frozen-lockfile && bun run dev)
 ```
 
-Both packages use `oxlint` for linting and `bun test` for tests.
+[Admin](admin/README.md) is a separate interface; [mail-worker](mail-worker) handles email work. Use test integrations and synthetic records for development.
 
-## Contributing & security
+## Check a change
 
-- Contributions: see [CONTRIBUTING.md](CONTRIBUTING.md).
-- Security reports: see [SECURITY.md](SECURITY.md) (report privately via GitHub Security Advisories).
-- Code of conduct: see [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
-- Changelog: see [CHANGELOG.md](CHANGELOG.md).
-
-## License
-
-This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details.
-
+```sh
+(cd frontend && bun run typecheck && bun run lint && bun run build)
+(cd backend && bun run typecheck && bun run lint && bun run test)
 ```
-MIT License
 
-Copyright (c) 2025 Jay Patel
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction...
-```
+[Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md) · [MIT License](LICENSE)

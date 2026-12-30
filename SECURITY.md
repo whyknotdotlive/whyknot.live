@@ -15,7 +15,7 @@ If a security vulnerability is discovered, please follow these steps:
 Send a detailed report to our security team via:
 
 - **Email**: Use our [contact form](https://whyknot.live/contact) with "SECURITY" in the subject line
-- **GitHub Security Advisory**: [Create a private security advisory](https://github.com/jayptl-me/whyknot.live/security/advisories/new)
+- **GitHub Security Advisory**: [Create a private security advisory](https://github.com/whyknotdotlive/whyknot.live/security/advisories/new)
 
 ### 2. **Include These Details**
 
@@ -209,14 +209,14 @@ Security updates are released as soon as possible:
 - **Medium**: Next scheduled release
 - **Low**: Future release
 
-Subscribe to our [GitHub releases](https://github.com/jayptl-me/whyknot.live/releases) to stay informed.
+Subscribe to our [GitHub releases](https://github.com/whyknotdotlive/whyknot.live/releases) to stay informed.
 
 ## Contact
 
 For security-related questions:
 
 - **Security Reports**: Use GitHub Security Advisory or our contact form
-- **General Questions**: Open a [discussion](https://github.com/jayptl-me/whyknot.live/discussions)
+- **General Questions**: Open a [discussion](https://github.com/whyknotdotlive/whyknot.live/discussions)
 - **Other Inquiries**: [Contact us](https://whyknot.live/contact)
 
 ## Version Support
