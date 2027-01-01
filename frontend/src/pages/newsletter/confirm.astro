@@ -4,7 +4,7 @@
    shows what the API answered, so it can never say "subscribed" on its own word. */
 import Layout from '../../layouts/Layout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
-import SectionHeader from '../../components/SectionHeader.astro';
+import NameTag from '../../components/NameTag.astro';
 
 const title = 'Confirm your subscription | WhyKnot';
 const description = 'Confirm your WhyKnot newsletter subscription.';
@@ -13,25 +13,24 @@ const canonical = 'https://www.whyknot.live/newsletter/confirm/';
 
 <Layout title={title} description={description} canonical={canonical} constrainContent>
     <div class="container section stage-center">
-        <Breadcrumbs trail={[{ label: 'Newsletter', href: '/newsletter/' }, { label: 'Confirm' }]} />
-        <SectionHeader level={1}
-            eyebrow="Newsletter · 5-3-1"
-            title="Confirm your subscription"
-            description="One click, then the Sunday roundup arrives by email."
-        />
-
-        <div class="confirm-panel" data-confirm data-state="confirming" role="status" aria-live="polite">
-            <h2 class="confirm-title" data-confirm-title>Confirming your subscription</h2>
-            <p class="confirm-body" data-confirm-body>Checking this link with the newsletter service.</p>
+      <div class="sign-stage">
+        <div class="sign-words">
+        <Breadcrumbs trail={[{ label: 'Letter', href: '/newsletter/' }, { label: 'Confirm' }]} />
+        <div data-confirm data-state="confirming">
+            <h1>One moment</h1>
+            <p class="sr-only" role="status" data-confirm-title></p>
+            <p class="sign-lede" data-confirm-body>We look at your link.</p>
             <a class="btn" data-confirm-action href="/newsletter/" hidden>Read the archive</a>
         </div>
 
         <noscript>
             <p class="confirm-note">
-                This page needs JavaScript to finish the confirmation. Open the link again with it enabled,
-                or subscribe from the newsletter page.
+                This needs JavaScript. Switch it on and open the link from your mail again.
             </p>
         </noscript>
+        </div>
+        <NameTag name="The letter" note="Waiting for your yes" step={1} />
+      </div>
     </div>
 </Layout>
 
@@ -55,6 +54,12 @@ async function run() {
     // visit never sits under "Confirm your subscription".
     if (headingEl) headingEl.textContent = outcome.copy.title;
     bodyEl.textContent = outcome.copy.body;
+    const tag = document.querySelector<HTMLElement>('[data-name-tag]');
+    if (tag) {
+        const good = outcome.state === 'confirmed' || outcome.state === 'already';
+        tag.dataset.step = good ? '3' : '0';
+        tag.querySelector('[data-tag-note]')!.textContent = good ? 'Yours' : 'Not tied yet';
+    }
     if (outcome.copy.actionHref) {
         actionEl.href = outcome.copy.actionHref;
         actionEl.textContent = outcome.copy.actionLabel;

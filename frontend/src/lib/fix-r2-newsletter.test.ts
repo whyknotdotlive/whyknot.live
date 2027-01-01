@@ -82,12 +82,11 @@ describe('SCR-37 search: honest count and showing line', () => {
         assert.match(search, /meta\.textContent = item\.url/, 'meta line paints item.url')
     })
 
-    it('does not leave the Query label at the pale muted role', () => {
-        assert.match(
-            search,
-            /\.filter-bar \.filter-label\s*\{[^}]*color:\s*var\(--color-text\)/,
-            'Query label strengthened to the text role on this page',
-        )
+    // The field's label is the page's own question now, in display letters, so it cannot be pale.
+    it('asks its question as the label of the field, and keeps the newest answer only', () => {
+        assert.match(search, /<label for="site-search">What are you in the mood for\?<\/label>/)
+        assert.match(search, /if \(turn !== asked\) return;/, 'a slow older answer must not paint over a newer one')
+        assert.match(search, /catch \{/, 'a failed index is said, not swallowed')
     })
 })
 
@@ -175,28 +174,28 @@ describe('SCR-40 screener report: breadcrumb clearance and unbroken domain', () 
     })
 })
 
-describe('SCR-41/42 newsletter: one alignment system, columns follow count', () => {
-    it('archive grid columns follow the issue count', () => {
-        assert.match(newsletterIndex, /data-cols=\{[^}]*issues\.length/, 'grid cols derive from the issue count')
+// The letter is a sheet now: the newest stands open, older ones are a list, and there is no card grid
+// that could leave a void. What was guarded before (readable day, one signup) still is.
+describe('SCR-41/42 the letter: one open sheet, a list of older ones', () => {
+    const sheet = read('components/LetterSheet.astro')
+    it('opens the newest and lists the rest', () => {
+        assert.match(newsletterIndex, /const \[newest, \.\.\.older\] = issues;/)
+        assert.match(newsletterIndex, /<LetterSheet issue=\{newest\}/)
+        assert.match(newsletterSlug, /<LetterSheet issue=\{issue\}/)
     })
-
-    it('archive cards humanize their date instead of printing raw ISO', () => {
-        assert.match(newsletterIndex, /import TimeStamp/, 'archive reuses the shared TimeStamp')
-        assert.ok(!newsletterIndex.includes('>{issue.date}<'), 'raw ISO date text must not paint on the card')
+    it('writes the day for people instead of printing raw ISO', () => {
+        for (const source of [newsletterIndex, sheet]) {
+            assert.match(source, /<TimeStamp date=/)
+            assert.ok(!source.includes('>{issue.date}<'), 'raw ISO date text must not paint')
+        }
     })
-
-    it('archive subscribe block shares the left edge within a capped wrapper', () => {
-        assert.match(newsletterIndex, /max-width:\s*440px/, 'subscribe wrapper caps at the form width')
+    it('shows a sponsor only when the place was paid for, and always labelled', () => {
+        assert.match(sheet, /\{issue\.sponsor\?\.sponsored && \(/)
+        assert.match(sheet, /<span class="sponsored-tag">Sponsored<\/span>/)
+        assert.doesNotMatch(newsletterSlug, /Your product in front of makers/, 'an unsold place is not an advert for itself')
     })
-
-    it('issue subscribe block shares the left edge within a capped wrapper', () => {
-        assert.match(newsletterSlug, /max-width:\s*440px/, 'issue subscribe wrapper caps at the form width')
-    })
-
-    it('deal cards size to content instead of stretching equal-height', () => {
-        const dealsAt = newsletterSlug.indexOf('id="issue-deals"')
-        const region = newsletterSlug.slice(dealsAt, newsletterSlug.indexOf('id="issue-underdog"'))
-        assert.match(region, /align-items:\s*start/, 'deals grid must not stretch cards to one height')
+    it('offers the signup once on each page', () => {
+        for (const source of [newsletterIndex, newsletterSlug]) assert.equal(source.match(/<NewsletterSubscribe/g)?.length, 1)
     })
 })
 

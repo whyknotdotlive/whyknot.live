@@ -144,7 +144,8 @@ describe('search page wiring pins (AUDIT-1213 B1)', () => {
             /\.search-result-excerpt\s*\{[^}]*font-size:\s*var\(--text-base\)[^}]*-webkit-line-clamp:\s*2/,
             'excerpt at --text-base, clamped to two lines (SCR-37 R4 deliberate update: one line truncated the deciding text on every row)',
         )
-        assert.match(source, /\.search-result-meta\s*\{[^}]*font-family:\s*var\(--font-mono\)/, 'meta line in mono')
+        // The look has no mono type any more; the address is a quiet line that may wrap anywhere.
+        assert.match(source, /\.search-result-meta\s*\{[^}]*overflow-wrap:\s*anywhere/, 'a long address wraps')
     })
 
     it('styles the kept highlight from existing tokens, so both themes carry it', () => {

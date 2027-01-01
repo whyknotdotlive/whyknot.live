@@ -448,7 +448,7 @@ describe('C3: the label renders everywhere a sponsored entry can appear', () => 
         ['../components/LaunchCard.astro', 'a board card', /shownBadge === 'Sponsored' \? \(\s*<SponsoredTag \/>/],
         ['../components/LaunchRow.astro', 'a ranked row', /shownBadge === 'Sponsored' \? \(\s*<SponsoredTag \/>/],
         ['../pages/launches/[slug].astro', 'a launch detail page', /\{launch\.sponsored && <SponsoredTag showWhy \/>\}/],
-        ['../pages/newsletter/[slug].astro', 'a newsletter deal', /\{entry\.sponsored && <span class="sponsored-tag">Sponsored<\/span>\}/],
+        ['../components/LetterSheet.astro', 'a newsletter deal', /\{entry\.sponsored && <span class="sponsored-tag">Sponsored<\/span>\}/],
         ['../components/BoostSlot.astro', 'a paid boost slot', /<SponsoredTag showWhy \/>/],
     ]
 

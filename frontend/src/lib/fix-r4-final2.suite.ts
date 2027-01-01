@@ -164,36 +164,12 @@ describe('SCR-37 search: two-line excerpts, root-path meta label', () => {
     })
 })
 
-describe('SCR-41 newsletter archive: single issue is a full-width feature, one edge', () => {
-    it('drops the centred 36rem column and the centred subscribe block at count=1', () => {
-        assert.doesNotMatch(newsletterIndex, /max-width:\s*36rem/, 'the capped centred column (the designed void) is gone')
-        assert.doesNotMatch(newsletterIndex, /margin-inline:\s*auto/, 'nothing centres inside the container, so heading, card and subscribe share the container edge')
-    })
-
-    it('renders the one issue as a full-width feature card laid out across', () => {
-        assert.match(newsletterIndex, /issues\.length === 1/, 'single-issue branch stays explicit')
-        assert.match(newsletterIndex, /newsletter-feature-card/, 'the single card carries the feature treatment')
-        assert.match(
-            newsletterIndex,
-            /\.newsletter-feature-card\s*\{[^}]*flex-direction:\s*row/,
-            'feature card lays meta/intro across against the Read issue link (existing fields only)',
-        )
-    })
-
-    it('keeps the multi-issue grid and subscribe branch unchanged', () => {
-        assert.match(newsletterIndex, /data-cols=\{issues\.length === 1 \? '1' : '2'\}/, 'multi-issue columns still follow the count')
-        assert.match(newsletterIndex, /style="margin-top: var\(--space-8\); max-width: 440px"/, 'subscribe block keeps its measure on the shared container edge (multi-issue unchanged)')
-        assert.match(newsletterIndex, /issue\.intro/, 'the issue intro (its own content) still renders')
-    })
-
-    it('keeps heading, card and subscribe on one alignment edge at count=1', () => {
-        const headingAt = newsletterIndex.indexOf('<SectionHeader')
-        const seamAt = newsletterIndex.indexOf('issues.length === 1')
-        assert.ok(headingAt >= 0 && seamAt > headingAt, 'heading block sits at the container edge before the archive seam')
-        const subscribeAt = newsletterIndex.indexOf('id="subscribe"')
-        const subscribeStyle = newsletterIndex.slice(Math.max(0, subscribeAt - 200), subscribeAt)
-        assert.match(subscribeStyle, /style="margin-top: var\(--space-8\); max-width: 440px"/, 'subscribe keeps its top gap at count=1')
-        assert.ok(!subscribeStyle.includes('margin-inline'), 'single-issue subscribe is not centred off the shared edge')
+// One letter used to leave an empty column beside it. It now stands open as a sheet on the cord.
+describe('SCR-41 the letter: one letter fills the page', () => {
+    it('opens the newest as a sheet whatever the count, and lists others only when there are any', () => {
+        assert.match(newsletterIndex, /<LetterSheet issue=\{newest\} heading="h2" \/>/)
+        assert.match(newsletterIndex, /\{older\.length > 0 && \(/)
+        assert.doesNotMatch(newsletterIndex, /card-grid/, 'no grid that a single letter could leave half empty')
     })
 })
 
@@ -236,16 +212,9 @@ describe('SCR-41 newsletter archive: Read issue link contrast, computed from tok
         assert.ok(old < 4.5, `negative control: accent-600 on the dark surface is ${old.toFixed(2)}:1 (the R3 defect)`)
     })
 
-    it('wires the dark twin on the link itself, not a token fork', () => {
-        assert.match(
-            newsletterIndex,
-            /\[data-theme="dark"\][^{]*\.card-read-link\s*\{[^}]*color:\s*var\(--color-accent-400\)/,
-            'dark theme lifts the Read issue link to the accent-400 twin',
-        )
-        assert.match(
-            newsletterIndex,
-            /\.card-read-link\s*\{[^}]*color:\s*var\(--color-accent-600/,
-            'light link colour is unchanged',
-        )
+    it('letter links take the colour of the words around them, so no theme can fade them', () => {
+        const css = read('styles/components/tied-pages.css')
+        assert.match(css, /\.letter-older a \{[^}]*color: inherit/)
+        assert.match(css, /\.letter-sheet :is\(\.letter-rising, \.letter-deals\) a \{[^}]*color: inherit/)
     })
 })

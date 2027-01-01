@@ -1,0 +1,52 @@
+---
+/* One letter, open. The same sheet on /newsletter/ (the newest) and on a letter's own page. */
+import TimeStamp from './TimeStamp.astro';
+import type { ArchiveIssue } from '../lib/newsletter-archive';
+
+interface Props { issue: ArchiveIssue; heading?: 'h1' | 'h2' }
+const { issue, heading: Heading = 'h1' } = Astro.props;
+---
+<article class="letter-sheet" aria-labelledby={`letter-${issue.slug}`}>
+    <span class="hole" aria-hidden="true"></span>
+    <p class="letter-when">Letter {issue.number}, <TimeStamp date={new Date(issue.date)} /></p>
+    <Heading id={`letter-${issue.slug}`}>{issue.subject}</Heading>
+    {issue.intro && <p class="letter-intro">{issue.intro}</p>}
+
+    <section aria-labelledby={`issue-rising-${issue.slug}`}>
+        <h3 id={`issue-rising-${issue.slug}`}>Five that rise</h3>
+        <ol class="letter-rising" role="list">
+            {issue.rising.map((entry) => (
+                <li><a href={entry.url}>{entry.name}</a><p>{entry.tagline}</p>{entry.blurb && <p class="letter-why">{entry.blurb}</p>}</li>
+            ))}
+        </ol>
+    </section>
+
+    {/* Only a place somebody paid for. An unsold one is not shown, and never filled with our own advert. */}
+    {issue.sponsor?.sponsored && (
+        <aside class="letter-sponsor" aria-label="Sponsored">
+            <span class="sponsored-tag">Sponsored</span>
+            <p><a href={issue.sponsor.url} rel="sponsored noopener">{issue.sponsor.name}</a> {issue.sponsor.tagline}</p>
+        </aside>
+    )}
+
+    <section aria-labelledby={`issue-deals-${issue.slug}`}>
+        <h3 id={`issue-deals-${issue.slug}`}>Three good offers</h3>
+        <ul class="letter-deals" role="list">
+            {issue.deals.map((entry) => (
+                <li>
+                    {entry.sponsored && <span class="sponsored-tag">Sponsored</span>}
+                    <a href={entry.url}>{entry.name}</a>
+                    <p>{entry.tagline}</p>
+                    {entry.blurb && <p class="letter-why">{entry.blurb}</p>}
+                </li>
+            ))}
+        </ul>
+    </section>
+
+    <section class="letter-last" aria-labelledby={`issue-underdog-${issue.slug}`}>
+        <h3 id={`issue-underdog-${issue.slug}`}>One that hardly anybody saw</h3>
+        <p class="letter-one"><a href={issue.underdog.url}>{issue.underdog.name}</a></p>
+        <p>{issue.underdog.tagline}</p>
+        {issue.underdog.blurb && <p class="letter-why">{issue.underdog.blurb}</p>}
+    </section>
+</article>

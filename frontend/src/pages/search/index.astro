@@ -1,59 +1,58 @@
 ---
-/* /search — full-text search over the built site (Pagefind, post-build index).
-   Noindex: search-result pages never enter the index. gracefully degrades in
-   dev where the index does not exist yet. */
+/* /search: say what you are in the mood for. Sites and launches come back as their real pictures on the
+   cord, every other page as a line of words. The index is Pagefind's, made from the built pages; it is
+   fetched with the first letter and not before. Result pages stay out of search engines. */
 import Layout from '../../layouts/Layout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
-import SectionHeader from '../../components/SectionHeader.astro';
-import HeroKnot from '../../components/HeroKnot.astro';
-import NewsletterSubscribe from '../../components/NewsletterSubscribe.astro';
+import Cord from '../../components/Cord.astro';
+import { getFlatSites } from '../../lib/content';
+import { inLibrary } from '../../lib/hang';
+import { slugify } from '../../lib/slug';
 
-const title = 'Search | WhyKnot';
-const description = 'Search the WhyKnot library of exceptional websites, collections, and topics.';
+const sites = (await getFlatSites()).filter(inLibrary);
+const kinds = [...sites.reduce((found, site) => found.set(site.category, (found.get(site.category) ?? 0) + 1), new Map<string, number>())]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 8);
 ---
 
-<Layout title={title} description={description} noindex constrainContent>
-    <div class="container section">
-        <Breadcrumbs trail={[{ label: 'Search' }]} />
-        <SectionHeader level={1} eyebrow="Search" title="Search the library" description={description} />
-        <form class="filter-bar" role="search" data-search-form>
-            <label class="filter-label" for="site-search">Query</label>
-            <input
-                type="search"
-                id="site-search"
-                name="q"
-                placeholder="Try “portfolio”, “AI”, “Astro”…"
-                autocomplete="off"
-                data-search-input
-            />
-            <button type="submit" class="btn">Search</button>
-        </form>
-        <p class="card-tagline" aria-live="polite" data-search-status>Type to search across every page.</p>
-        <div data-search-empty hidden>
-            <HeroKnot size="sm" static tone="ghost" caption={null} punSeed="search-empty" />
-            <div style="margin-top: var(--space-5)">
-                <NewsletterSubscribe variant="search-zero" />
-            </div>
+<Layout title="Search | WhyKnot" description="Search real websites, launches and makers on WhyKnot." noindex constrainContent>
+    <div class="section finder">
+        <div class="container">
+            <Breadcrumbs trail={[{ label: 'Search' }]} />
+            <h1 class="sr-only">Search</h1>
+            <form class="finder-form" action="/search/" method="get" role="search" data-search-form>
+                <label for="site-search">What are you in the mood for?</label>
+                <input type="search" id="site-search" name="q" placeholder="radio, tiny games, type" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="120" data-search-input />
+                <button type="submit" class="btn btn-lg">Search</button>
+            </form>
         </div>
-        <div class="leaderboard" data-search-results></div>
-        <div data-search-fallback hidden>
-            <p class="method-note">
-                The search index is generated when the site builds. If you are browsing a development preview,
-                use <a href="/discover/">Discover</a> instead.
-            </p>
+
+        {kinds.length > 0 && (
+            <nav class="container rule-tags" aria-label="Kinds of sites" data-search-kinds>
+                <Cord d="M0 20 C200 60 420 0 640 26 S1080 50 1280 14" h={64} size={11} />
+                <ul role="list">{kinds.map(([kind, count]) => <li><a class="swing-tag" href={`/categories/${slugify(kind)}/`}>{kind} <span class="tab-count">{count}</span></a></li>)}</ul>
+            </nav>
+        )}
+
+        <div class="container">
+            <p class="finder-status" aria-live="polite" data-search-status></p>
+            <ul class="library-grid finder-sites" role="list" data-search-sites></ul>
+            <ul class="finder-pages" role="list" data-search-pages></ul>
+            <div class="finder-none" data-search-empty hidden>
+                <p>Try one word instead of two, or look through the whole library.</p>
+                <div class="cluster"><a class="btn" href="/discover/">Open the library</a><a class="btn btn-ghost" href="/submit/">Send us a site we miss</a></div>
+            </div>
+            <noscript><p>Search needs JavaScript. <a href="/discover/">The library</a> works without it.</p></noscript>
         </div>
     </div>
 </Layout>
 
 <style is:global>
-    /* is:global: result rows are built at runtime, so Astro's scoped cid
-       attribute never matches them (measured: excerpt stayed at the
-       primitives.css --text-sm / clamp-2 rule under a scoped style). */
+    /* Rows are made in the browser, so these rules cannot be scoped. */
     .search-result-title {
         font-size: var(--text-lg);
         line-height: var(--leading-tight);
     }
-    .leaderboard-main .search-result-excerpt {
+    .search-result-excerpt {
         font-size: var(--text-base);
         line-height: var(--leading-base);
         display: -webkit-box;
@@ -61,31 +60,16 @@ const description = 'Search the WhyKnot library of exceptional websites, collect
         -webkit-box-orient: vertical;
         overflow: hidden;
     }
-    .leaderboard-main .search-result-meta {
-        font-family: var(--font-mono);
+    .search-result-meta {
+        color: var(--color-text-muted);
         font-size: var(--text-sm);
-        white-space: nowrap;
+        overflow-wrap: anywhere;
     }
     .search-mark {
         background: color-mix(in srgb, var(--color-accent-400) 38%, transparent);
         color: inherit;
         border-radius: var(--radius-sm);
         padding: 0 0.12em;
-    }
-    /* The shared filter-label role measured pale at this size (SCR-37 minor);
-       the query label carries the field, so it takes the text role here. */
-    .filter-bar .filter-label {
-        color: var(--color-text);
-        font-size: var(--text-sm);
-    }
-    /* Input and button both default to --input-height, but the capture
-       measured them misaligned (SCR-37 R3): pin both controls on this
-       page to the same token so the row cannot drift apart. */
-    .filter-bar input[type="search"] {
-        height: var(--input-height);
-    }
-    .filter-bar .btn {
-        height: var(--input-height);
     }
 </style>
 
@@ -262,117 +246,113 @@ const description = 'Search the WhyKnot library of exceptional websites, collect
     }
     /* excerptSegments:end */
 
-    async function initSearch() {
+    function initSearch() {
         const form = document.querySelector('[data-search-form]');
         const input = document.querySelector('[data-search-input]');
-        const results = document.querySelector('[data-search-results]');
+        const sites = document.querySelector('[data-search-sites]');
+        const pages = document.querySelector('[data-search-pages]');
         const status = document.querySelector('[data-search-status]');
         const empty = document.querySelector('[data-search-empty]');
-        const fallback = document.querySelector('[data-search-fallback]');
-        if (!(form instanceof HTMLFormElement) || !(input instanceof HTMLInputElement) || !(results instanceof HTMLElement)) return;
+        const kinds = document.querySelector('[data-search-kinds]');
+        if (!(form instanceof HTMLFormElement) || !(input instanceof HTMLInputElement) || !sites || !pages || !status || !empty) return;
+        if (form.hasAttribute('data-wired')) return;
+        form.setAttribute('data-wired', '');
 
-        const setEmpty = (visible) => {
-            if (empty instanceof HTMLElement) empty.hidden = !visible;
-        };
+        // Made when the site is built, so Vite must not look for it (variable and @vite-ignore).
+        const indexUrl = '/pagefind/pagefind.js';
+        let index = null;
+        const load = () => (index ??= import(/* @vite-ignore */ indexUrl).catch((error) => { index = null; throw error; }));
 
-        let pagefind = null;
-        try {
-            // Index is generated into dist/ after Astro builds; Vite must not
-            // resolve this at build time (hence the variable + @vite-ignore).
-            const pagefindUrl = '/pagefind/pagefind.js';
-            pagefind = await import(/* @vite-ignore */ pagefindUrl);
-        } catch {
-            if (fallback instanceof HTMLElement) fallback.hidden = false;
-            if (status) status.textContent = 'Search is unavailable in this preview.';
-            return;
+        const clear = () => { sites.replaceChildren(); pages.replaceChildren(); empty.hidden = true; };
+        const titleOf = (entry) => entry.meta?.title ?? entry.url;
+
+        function row(item) {
+            // A site or a launch stands as its picture, anything else as words.
+            const isSite = /^\/(sites|launches)\/[^/]+\/?$/.test(item.url) && !/^\/launches\/(week|month|rising|upcoming|winners|years)\/?$/.test(item.url);
+            const line = document.createElement('li');
+            line.className = isSite ? 'finder-site' : 'finder-page';
+            if (isSite) {
+                const shot = document.createElement('span');
+                shot.className = 'hanging-shot';
+                shot.setAttribute('aria-hidden', 'true');
+                const baseName = document.createElement('span');
+                baseName.className = 'shot-name';
+                baseName.textContent = titleOf(item).split(/[:|]/)[0].trim();
+                shot.append(baseName);
+                const source = item.meta?.image;
+                if (typeof source === 'string' && /^(\/|https:)/.test(source) && !source.includes('/knot/')) {
+                    const picture = new Image(960, 600);
+                    picture.alt = '';
+                    picture.loading = 'lazy';
+                    picture.addEventListener('error', () => picture.replaceWith(baseName));
+                    picture.src = source;
+                    shot.replaceChildren(picture);
+                }
+                line.append(shot);
+            }
+            const name = document.createElement('a');
+            name.className = 'search-result-title';
+            name.href = item.url;
+            const baseTitle = titleOf(item);
+            name.textContent = baseTitle;
+            const excerpt = document.createElement('p');
+            excerpt.className = 'search-result-excerpt';
+            for (const seg of excerptSegments(item.excerpt ?? '')) {
+                if (seg.mark) {
+                    const mark = document.createElement('mark');
+                    mark.className = 'search-mark';
+                    mark.textContent = seg.text;
+                    excerpt.appendChild(mark);
+                } else {
+                    excerpt.appendChild(document.createTextNode(seg.text));
+                }
+            }
+            const meta = document.createElement('span');
+            meta.className = 'search-result-meta';
+            // Two pages can share a title; the address tells them apart. A bare "/" says nothing.
+            meta.textContent = item.url === '/' ? 'Home · /' : item.url;
+            line.append(name, excerpt, meta);
+            (isSite ? sites : pages).append(line);
         }
 
-        const params = new URLSearchParams(window.location.search);
-        const preset = params.get('q') ?? '';
-        if (preset) input.value = preset;
-
-        let timer = 0;
-        const run = async () => {
+        // Only the newest question may paint; a slow older answer is dropped.
+        let asked = 0;
+        async function run() {
+            const turn = ++asked;
             const query = input.value.trim();
-            if (!query) {
-                results.innerHTML = '';
-                setEmpty(false);
-                if (status) status.textContent = 'Type to search across every page.';
-                return;
-            }
-            const answer = await pagefind.search(query);
-            const items = await Promise.all(answer.results.slice(0, 12).map((item) => item.data()));
-            results.innerHTML = '';
-            setEmpty(items.length === 0);
-            // Honest count (SCR-37): the full Pagefind total is named beside
-            // the 12-row cap so the line never promises rows that are not
-            // painted. When everything fits, the plain total reads as before.
-            const total = answer.results.length;
-            const shown = items.length;
-            if (status) {
-                status.textContent =
-                    total > shown
+            const url = new URL(location.href);
+            if (query) url.searchParams.set('q', query); else url.searchParams.delete('q');
+            history.replaceState(null, '', url);
+            if (kinds instanceof HTMLElement) kinds.hidden = query.length > 0;
+            if (!query) { clear(); status.textContent = ''; return; }
+            try {
+                const answer = await (await load()).search(query);
+                const items = await Promise.all(answer.results.slice(0, 12).map((item) => item.data()));
+                if (turn !== asked) return;
+                clear();
+                for (const item of items) row(item);
+                const total = answer.results.length;
+                const shown = items.length;
+                empty.hidden = shown > 0;
+                status.textContent = shown === 0
+                    ? `Nothing for “${query}”.`
+                    : total > shown
                         ? `Showing ${shown} of ${total} results for “${query}”.`
                         : `${total} result${total === 1 ? '' : 's'} for “${query}”.`;
+            } catch {
+                if (turn !== asked) return;
+                clear();
+                status.textContent = navigator.onLine === false ? 'You are offline. Your words are still here.' : 'Search does not answer right now. Press Search to try again.';
             }
-            // Pagefind meta carries only {title, image, image_alt} (verified in
-            // the built index), so three different pages can share one title.
-            // The disambiguator is the result's own URL, printed once: in
-            // the mono meta line under every row (SCR-37 R3 — R2 also
-            // suffixed it into the title, printing the URL twice).
-            const titleOf = (entry) => entry.meta?.title ?? entry.url;
-            for (const item of items) {
-                const row = document.createElement('a');
-                row.className = 'leaderboard-row';
-                row.href = item.url;
-                const main = document.createElement('span');
-                main.className = 'leaderboard-main';
-                const name = document.createElement('strong');
-                name.className = 'search-result-title';
-                const baseTitle = titleOf(item);
-                name.textContent = baseTitle;
-                const excerpt = document.createElement('span');
-                excerpt.className = 'search-result-excerpt';
-                for (const seg of excerptSegments(item.excerpt ?? '')) {
-                    if (seg.mark) {
-                        const mark = document.createElement('mark');
-                        mark.className = 'search-mark';
-                        mark.textContent = seg.text;
-                        excerpt.appendChild(mark);
-                    } else {
-                        excerpt.appendChild(document.createTextNode(seg.text));
-                    }
-                }
-                const meta = document.createElement('span');
-                meta.className = 'search-result-meta';
-                // Root path (SCR-37 R4): a bare "/" says nothing. The label is
-                // derived from the path itself — the site's home path — never
-                // an invented page title; every other row keeps its URL.
-                meta.textContent = item.url === '/' ? 'Home · /' : item.url;
-                main.appendChild(name);
-                main.appendChild(excerpt);
-                main.appendChild(meta);
-                row.appendChild(main);
-                results.appendChild(row);
-            }
-            if (items.length === 0 && status) status.textContent = `No matches for “${query}”. Try fewer words or browse Discover.`;
-        };
+        }
 
-        form.addEventListener('submit', (event) => {
-            event.preventDefault();
-            void run();
-        });
-        input.addEventListener('input', () => {
-            window.clearTimeout(timer);
-            timer = window.setTimeout(() => void run(), 220);
-        });
-        if (preset) void run();
+        let timer = 0;
+        form.addEventListener('submit', (event) => { event.preventDefault(); clearTimeout(timer); void run(); });
+        input.addEventListener('input', () => { clearTimeout(timer); timer = window.setTimeout(() => void run(), 220); });
+        input.value = new URLSearchParams(location.search).get('q')?.slice(0, 120) ?? '';
+        if (input.value) void run(); else if (matchMedia('(pointer: fine)').matches) input.focus();
     }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', () => void initSearch());
-    } else {
-        void initSearch();
-    }
-    document.addEventListener('astro:page-load', () => void initSearch());
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initSearch);
+    else initSearch();
 </script>

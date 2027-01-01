@@ -431,3 +431,60 @@
 :root .wrap-facts > a { color: var(--on-ink); }
 .maker-tags .maker-card { overflow: visible; }
 .maker-tags { padding-top: var(--space-10); }
+
+:root:root :is(.strip h2, .wall-poster h2) a { color: inherit; }
+/* ---------- search ---------- */
+.finder-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-3) var(--space-4); margin: 0 0 var(--space-8); }
+.finder-form label { grid-column: 1 / -1; font-family: var(--font-display); font-size: clamp(2rem, 5.6vw, 4.4rem); font-weight: 800; letter-spacing: -0.06em; line-height: 1.02; text-wrap: balance; }
+.finder-form input { height: clamp(4rem, 8vw, 5.75rem); padding: 0 var(--space-6); border-radius: var(--radius-lg); font-family: var(--font-display); font-size: clamp(1.25rem, 3.4vw, 2.4rem); font-weight: 600; letter-spacing: -0.045em; box-shadow: var(--shadow-md); }
+.finder-form .btn { height: clamp(4rem, 8vw, 5.75rem); border-radius: var(--radius-lg); }
+.finder .rule-tags { margin-bottom: var(--space-8); }
+.finder-status { min-height: 1.6em; margin: 0 0 var(--space-5); font-size: var(--text-title-sm); font-weight: 600; }
+.finder-sites, .finder-pages { margin: 0; padding: 0; list-style: none; }
+.finder-site, .finder-page { position: relative; display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.finder-site .hanging-shot { flex: 1; aspect-ratio: auto; min-height: 11rem; border-radius: var(--radius-lg); box-shadow: var(--shadow-md); }
+.search-result-title { color: inherit; font-weight: 700; text-decoration: none; }
+.finder-site .search-result-title { margin-top: var(--space-2); font-family: var(--font-display); letter-spacing: -0.03em; }
+.search-result-title::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-row); }
+.search-result-excerpt { margin: 0; color: var(--color-text-muted); }
+.finder-pages { display: grid; gap: var(--space-3); margin-top: var(--space-8); }
+.finder-page { padding: var(--space-5) var(--space-6); border-radius: var(--radius-row); background: var(--color-surface); box-shadow: var(--shadow-sm); }
+.finder-none p { font-size: var(--text-title-sm); }
+.finder-none .cluster { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+
+/* ---------- the letter ---------- */
+.letter-head { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: end; gap: var(--space-6) var(--space-12); }
+.letter-head :is(h1, h2) { margin: 0; }
+.letter-head h1 { font-size: clamp(2.4rem, 6vw, 4.8rem); }
+.letter-line { position: relative; margin-top: var(--space-10); padding: 4.5rem var(--space-4) 0; }
+.letter-line > .cord { position: absolute; top: 0; left: calc((100vw - 100%) / -2); width: 100vw; height: 6.25rem; }
+.letter-sheet { position: relative; width: min(100%, 50rem); margin: 0 auto; padding: clamp(3.5rem, 7vw, 5.5rem) clamp(1.25rem, 6vw, 5rem) clamp(2rem, 5vw, 4rem); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-lg); }
+.letter-sheet .hole::before { content: ""; position: absolute; left: 50%; bottom: 45%; width: 9px; height: 3.5rem; margin-left: -4.5px; border-radius: var(--radius-full); background: repeating-linear-gradient(160deg, var(--cord-shade) 0 1.5px, transparent 1.5px 8px), var(--cord-side); }
+.letter-when { margin: 0 0 var(--space-3); color: var(--color-text-muted); font-weight: 600; }
+.letter-sheet > :is(h1, h2) { margin: 0; font-size: clamp(1.9rem, 4.6vw, 3.4rem); }
+.letter-intro { margin: var(--space-5) 0 0; font-size: var(--text-title-sm); line-height: 1.5; }
+.letter-sheet section { margin-top: var(--space-12); }
+.letter-sheet h3 { margin: 0 0 var(--space-5); font-size: var(--text-title); font-weight: 700; }
+.letter-rising { display: grid; gap: var(--space-5); margin: 0; padding: 0; list-style: none; counter-reset: rise; }
+.letter-rising li { position: relative; padding-left: 4rem; counter-increment: rise; }
+.letter-rising li::before { content: counter(rise); position: absolute; left: 0; top: -0.08em; font-family: var(--font-display); font-size: 2.6rem; font-weight: 800; letter-spacing: -0.06em; line-height: 1; color: var(--color-link); }
+.letter-sheet :is(.letter-rising, .letter-deals) a { display: inline-flex; align-items: center; min-height: 2.75rem; margin-block: -0.5rem; color: inherit; font-size: var(--text-title-sm); font-weight: 700; }
+.letter-sheet li p { margin: var(--space-1) 0 0; }
+.letter-why { color: var(--color-text-muted); }
+.letter-sponsor { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin-top: var(--space-12); padding: var(--space-5); border-radius: var(--radius-md); background: var(--quiet); }
+.letter-sponsor p { margin: 0; }
+.letter-deals { display: grid; gap: var(--space-5); margin: 0; padding: 0; list-style: none; }
+.letter-last { padding: var(--space-6); border-radius: var(--radius-lg); background: var(--cord-fill); color: var(--on-cord); }
+:root:root .letter-last :is(h3, a, .letter-why) { color: inherit; }
+.letter-last p { margin: var(--space-2) 0 0; }
+.letter-one { font-family: var(--font-display); font-size: var(--text-section); font-weight: 800; letter-spacing: -0.05em; line-height: 1.1; }
+.letter-next { margin-block: var(--space-10); }
+.letter-older { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.letter-older li { position: relative; display: grid; grid-template-columns: 14rem minmax(0, 1fr); align-items: baseline; gap: var(--space-1) var(--space-6); padding: var(--space-4) var(--space-6); border-radius: var(--radius-row); background: var(--color-surface); box-shadow: var(--shadow-sm); }
+.letter-older span { color: var(--color-text-muted); }
+.letter-older a { color: inherit; font-family: var(--font-display); font-size: var(--text-title-sm); font-weight: 600; letter-spacing: -0.03em; text-decoration: none; }
+.letter-older a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+@media (max-width: 768px) {
+  .finder-form, .letter-head, .letter-older li { grid-template-columns: minmax(0, 1fr); }
+  .letter-rising li { padding-left: 3rem; }
+}
