@@ -1,15 +1,9 @@
 ---
-/* /discover — the discovery library front door. SSG grid over the curated
-   collection with client-side category filter + sort. Filter/sort state is
-   ephemeral (shareable taxonomy URLs land with /categories/[slug]). */
+/* /discover/: the library. See LibraryBody, which is also the template the server fills. */
 import Layout from '../../layouts/Layout.astro';
-import Breadcrumbs from '../../components/Breadcrumbs.astro';
-import SiteCard from '../../components/SiteCard.astro';
-import Select from '../../components/Select.astro';
-import EmptyState from '../../components/EmptyState.astro';
-import { loadDiscoverBoard, DISCOVER_CARD_LIMIT } from '../../lib/discover';
+import LibraryBody from '../../components/LibraryBody.astro';
 import { getFlatSites } from '../../lib/content';
-import { isLapsedVerification } from '../../lib/claim-merge';
+import { inLibrary } from '../../lib/hang';
 
 const title = 'The library: real websites worth a click | WhyKnot';
 const description =
@@ -21,152 +15,9 @@ const schema = {
     description,
     url: 'https://www.whyknot.live/discover/',
 };
-
-// The merged library, not the checked-in collection: a scanned site lives in the store and
-// must reach the board, the same way it reaches its profile page.
-const sites = [...(await loadDiscoverBoard(getFlatSites))].sort(
-    (a, b) => b.publishedAt.valueOf() - a.publishedAt.valueOf() || a.name.localeCompare(b.name),
-);
-const cappedAt = sites.length >= DISCOVER_CARD_LIMIT ? DISCOVER_CARD_LIMIT : null;
-const categories = [...new Set(sites.map((site) => site.category))].sort((a, b) => a.localeCompare(b));
+const empty = !(await getFlatSites()).some(inLibrary);
 ---
 
-<Layout title={title} description={description} schema={schema} noindex={sites.length === 0} constrainContent>
-    <div class="container section">
-        <Breadcrumbs trail={[{ label: 'Library' }]} />
-        <header class="library-head">
-            <h1>The library</h1>
-            <form class="scan-bar" action="/search/" method="get" role="search">
-                <label class="sr-only" for="library-search">Search the library</label>
-                <input id="library-search" type="search" name="q" placeholder="What are you in the mood for?" autocomplete="off" required />
-                <button type="submit" class="btn">Search</button>
-            </form>
-        </header>
-        <div class="filter-bar" role="group" aria-label="Filter and sort sites">
-            <span class="filter-label" id="filter-cat-label">Category</span>
-            <div class="cluster" role="group" aria-labelledby="filter-cat-label" data-category-group>
-                <button type="button" class="chip" data-category="all" data-selected="true" aria-pressed="true">All</button>
-                {categories.map((category) => (
-                    <button type="button" class="chip" data-category={category} data-selected="false" aria-pressed="false">
-                        {category}
-                    </button>
-                ))}
-            </div>
-            {/* One unit: the word may not end a line that its menu does not share. */}
-            <div class="filter-sort">
-            <label class="filter-label" for="discover-sort-btn">Sort</label>
-            <Select
-                id="discover-sort"
-                name="sort"
-                label="Sort discoveries"
-                value="newest"
-                data-sort
-                options={[
-                    { value: 'newest', label: 'Newest' },
-                    { value: 'name', label: 'Name' },
-                ]}
-            />
-            <span class="filter-label" aria-live="polite" data-result-count>{sites.length} sites</span>
-            </div>
-        </div>
-        <div class="library-grid" data-site-grid>
-            {sites.map((site) => (
-                <div
-                    data-site-card
-                    data-category={site.category}
-                    data-name={site.name}
-                    data-lapsed={isLapsedVerification(site) ? '1' : '0'}
-                    data-published={site.publishedAt instanceof Date ? site.publishedAt.toISOString() : String(site.publishedAt)}
-                >
-                    <SiteCard site={site} />
-                </div>
-            ))}
-        </div>
-        <div data-empty hidden={sites.length > 0}>
-            <EmptyState
-                title={sites.length === 0 ? 'Nothing listed yet' : 'No sites in this category yet'}
-                body={sites.length === 0
-                    ? 'No sites are listed so far. A person reads every entry before it appears.'
-                    : 'Curation is ongoing. Try another category or check back soon.'}
-                actionHref={sites.length === 0 ? '/submit/' : '/collections/'}
-                actionLabel={sites.length === 0 ? 'Submit a site' : 'Browse collections'}
-                note="Try another category or check back as reviews publish."
-                punSeed="discover-empty"
-            />
-        </div>
-        <p class="method-note" style="margin-top: var(--space-8)">
-            A person reads every entry. Library entries carry no score; a site whose owner check has lapsed comes after the others. <a href="/legal/methodology/">How ranking works</a>
-        </p>
-        {cappedAt !== null && (
-            <p class="method-note">
-                Showing {cappedAt} sites. <a href="/sites/">See every site in the library</a>.
-            </p>
-        )}
-    </div>
+<Layout title={title} description={description} schema={schema} noindex={empty} constrainContent>
+    <LibraryBody />
 </Layout>
-
-<script>
-    function initDiscover() {
-        const grid = document.querySelector('[data-site-grid]');
-        const group = document.querySelector('[data-category-group]');
-        const sort = document.querySelector('[data-sort]');
-        const empty = document.querySelector('[data-empty]');
-        const count = document.querySelector('[data-result-count]');
-        if (!(grid instanceof HTMLElement) || !(group instanceof HTMLElement)) return;
-
-        const cards = [...grid.querySelectorAll('[data-site-card]')];
-        let active = 'all';
-
-        const apply = (sortOverride) => {
-            const sortKey =
-                typeof sortOverride === 'string' && sortOverride
-                    ? sortOverride
-                    : sort instanceof HTMLElement
-                      ? (sort.dataset.value ?? 'newest')
-                      : 'newest';
-            const visible = cards.filter((card) => {
-                const show = active === 'all' || card.getAttribute('data-category') === active;
-                card.hidden = !show;
-                return show;
-            });
-            visible.sort((a, b) => {
-                // Lapsed verification (expired/stale/failed badge) stays behind
-                // current rows in every sort, matching the server-rendered order.
-                const lapsed = Number(a.getAttribute('data-lapsed') === '1') - Number(b.getAttribute('data-lapsed') === '1');
-                if (lapsed !== 0) return lapsed;
-                const byName = (a.getAttribute('data-name') ?? '').localeCompare(b.getAttribute('data-name') ?? '');
-                if (sortKey === 'name') return byName;
-                return new Date(b.getAttribute('data-published') ?? '').valueOf() - new Date(a.getAttribute('data-published') ?? '').valueOf() || byName;
-            });
-            visible.forEach((card) => grid.appendChild(card));
-            if (empty instanceof HTMLElement) empty.hidden = visible.length > 0;
-            if (count) count.textContent = `${visible.length} site${visible.length === 1 ? '' : 's'}`;
-        };
-
-        group.querySelectorAll('[data-category]').forEach((chip) => {
-            chip.addEventListener('click', () => {
-                active = chip.getAttribute('data-category') ?? 'all';
-                group.querySelectorAll('[data-category]').forEach((other) => {
-                    const selected = other === chip;
-                    other.setAttribute('data-selected', String(selected));
-                    other.setAttribute('aria-pressed', String(selected));
-                });
-                apply();
-            });
-        });
-        if (sort instanceof HTMLElement)
-            sort.addEventListener('wk-select-change', (event) => {
-                const detail = event instanceof CustomEvent ? event.detail : null;
-                const next = detail && typeof detail.value === 'string' ? detail.value : undefined;
-                apply(next);
-            });
-        apply();
-    }
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initDiscover);
-    } else {
-        initDiscover();
-    }
-    document.addEventListener('astro:page-load', initDiscover);
-</script>

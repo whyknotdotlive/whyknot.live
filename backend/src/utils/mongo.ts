@@ -175,6 +175,7 @@ const INDEX_SPECS: IndexSpec[] = [
     { collection: 'mail_messages', keys: { messageKey: 1 }, options: unique, required: true },
     { collection: 'mail_messages', keys: { receivedAt: -1 }, options: { background: true }, required: false },
     { collection: 'site_scans', keys: { host: 1 }, options: unique, required: true },
+    { collection: 'site_texts', keys: { key: 1 }, options: unique, required: true },
     { collection: 'site_scans', keys: { scannedAt: -1 }, options: { background: true }, required: false },
     { collection: 'screener_reports', keys: { scanId: 1 }, options: unique, required: false },
     { collection: 'watches', keys: { slug: 1, deviceKey: 1 }, options: unique, required: true },

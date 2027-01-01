@@ -317,6 +317,8 @@ export interface StoredSiteScan {
     pictureTakenAt?: unknown
     addedAt?: unknown
     removed?: unknown
+    /** Out of the library for now; the editor can put it back. */
+    hidden?: unknown
 }
 
 export interface PublicSite {
@@ -368,7 +370,7 @@ function publicDate(value: unknown): string | null {
  * future version stores - stays inside the server.
  */
 export function toPublicSite(doc: StoredSiteScan | null | undefined): PublicSite | null {
-    if (!doc || typeof doc !== 'object' || doc.removed === true) return null
+    if (!doc || typeof doc !== 'object' || doc.removed === true || doc.hidden === true) return null
     const slug = publicText(doc.slug)
     const name = publicText(doc.name)
     const url = publicText(doc.url)

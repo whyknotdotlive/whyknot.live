@@ -15,6 +15,7 @@ import { validateEnv } from '../utils/env'
 import { connectMongo, getDb } from '../utils/mongo'
 import { apiLogger } from '../utils/logger'
 import { SITE_SCANS_COLLECTION } from '../utils/sites'
+import { forgetLive } from '../utils/live-data'
 import { verifyAdminToken } from './admin'
 
 /** The slice of the driver this route needs, so a test can pass a fake. */
@@ -62,6 +63,7 @@ export function createAdminSitesRouter(deps: AdminSitesDeps = {}): Hono {
             if (result.matchedCount === 0) {
                 return c.json({ error: 'not_found' }, 404)
             }
+            forgetLive()
             apiLogger.info('Site review updated', { host, reviewed })
             return c.json({ ok: true, host, reviewed })
         } catch (err) {

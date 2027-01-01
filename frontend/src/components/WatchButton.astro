@@ -14,13 +14,14 @@ const { slug, name } = Astro.props;
 const subject = name ? ` for ${name}` : '';
 ---
 
-<div class="watch-wrap" data-watch-wrap data-slug={slug}>
+<div class="watch-wrap" data-watch-wrap data-slug={slug} data-fill-attr="data-slug:slug">
     <button
         type="button"
         class="watch-btn"
         data-watch-btn
         aria-pressed="false"
         aria-label={`Watch updates${subject}`}
+        data-fill-attr="aria-label:watchLabel"
     >
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="watch-icon" aria-hidden="true">
             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>

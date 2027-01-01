@@ -4,33 +4,30 @@
    the list and have no part in the order. Served at /launches/ and /launches/week/. */
 import Breadcrumbs from './Breadcrumbs.astro';
 import LaunchBoardTabs from './LaunchBoardTabs.astro';
-import LaunchRow from './LaunchRow.astro';
-import HangingSite from './HangingSite.astro';
+import WeekRows from './WeekRows.astro';
+import Text from './Text.astro';
 import BoostSlot from './BoostSlot.astro';
 import BoardRail from './BoardRail.astro';
 import BoardStatFrame from './BoardStatFrame.astro';
 import EmptyState from './EmptyState.astro';
 import VotingRules from './VotingRules.astro';
-import Cord from './Cord.astro';
-import { formatDate, formatDayRange, getFlatSites, weekKey, type FlatLaunch } from '../lib/content';
+import { formatDayRange, getFlatSites, weekKey, type FlatLaunch } from '../lib/content';
 import { boardCounts, boardRows, launchedWeeks, nextWeekKey, nextWeekStart, railWinner, weekFallback } from '../lib/launch-boards';
 import { rankedBoard } from '../lib/ranking';
 import { hostOf, picturesByHost } from '../lib/hang';
 
 interface Props {
     launches: FlatLaunch[];
+    template?: boolean;
 }
-const { launches } = Astro.props;
+const { launches, template = false } = Astro.props;
 const now = Date.now();
-const board = rankedBoard(boardRows('week', launches, now));
+const board = template ? [] : rankedBoard(boardRows('week', launches, now));
 const counts = boardCounts(launches);
 const pictures = picturesByHost(await getFlatSites());
 const pictureOf = (launch: FlatLaunch) => pictures.get(hostOf(launch.url));
-const first = board.slice(0, 3);
-const rest = board.slice(3);
-const most = first[0]?.launch.votes ?? 0;
 // A quiet week shows the newest launch under a dated line, so "this week" stays true.
-const fallback = board.length === 0 ? weekFallback(launches) : null;
+const fallback = board.length === 0 && !template ? weekFallback(launches) : null;
 
 const closes = new Date(nextWeekStart(now));
 const monday = new Date(closes.valueOf() - 7 * 86_400_000);
@@ -40,12 +37,12 @@ const lastWeek = launchedWeeks(launches).filter((w) => w !== week).at(-1);
 const comingWeek = nextWeekKey(now);
 const rail = railWinner(launches);
 ---
-<div class="container board">
+<div class="container board" data-live-from="/launches/">
     <Breadcrumbs trail={[{ label: 'This week' }]} />
     <header class="board-head">
         <div>
             <h1>This week</h1>
-            <p class="board-when">{range}. The more votes, the lower it hangs.</p>
+            <p class="board-when"><span data-live="range"><span data-fill="range">{range}</span></span>. <Text k="week.line" /></p>
         </div>
         <nav class="board-weeks" aria-label="Weeks">
             {lastWeek && <a href={`/launches/week/${lastWeek}/`}>Last week</a>}
@@ -54,28 +51,12 @@ const rail = railWinner(launches);
         </nav>
     </header>
 
-    {board.length > 0 && (
-        <p class="board-close">Voting closes <time datetime={closes.toISOString()} data-week-close>Monday, 00:00 UTC</time></p>
-    )}
+    <p class="board-close">Voting closes <span data-live="closes"><time datetime={closes.toISOString()} data-week-close data-fill-attr="datetime:closes">Monday, 00:00 UTC</time></span></p>
 
-    {board.length > 0 ? (
-        <div class="hang">
-            <Cord d={first.length === 3 ? 'M0 14 C240 24 420 104 640 104 S1040 24 1280 14' : 'M0 14 Q640 104 1280 14'} h={120} size={17} />
-            <ol class="hang-row" data-count={first.length} aria-label="First places, by votes">
-                {first.map((row, index) => (
-                    <HangingSite launch={row.launch} place={row.rank} most={most} picture={pictureOf(row.launch)} lead={index === 0} heading="h2" />
-                ))}
-            </ol>
-        </div>
-    ) : fallback ? (
-        <div class="hang">
-            <Cord d="M0 14 Q640 104 1280 14" h={120} size={17} />
-            <p class="board-quiet">Nothing has opened this week yet. The newest is from {formatDate(fallback.publishedAt)}.</p>
-            <ol class="hang-row" data-count={1}>
-                <HangingSite launch={fallback} picture={pictureOf(fallback)} heading="h2" />
-            </ol>
-        </div>
-    ) : (
+    <div data-live="week">
+    <WeekRows board={board} pictureOf={pictureOf} part="first" heading="h2" newest={fallback} template={template} />
+    {((board.length === 0 && !fallback) || template) && (
+        <div data-if="empty">
         <EmptyState
             title="The cord is free"
             body="No site hangs here yet. Send yours, and a person reads it first."
@@ -83,16 +64,16 @@ const rail = railWinner(launches);
             actionLabel="Submit a site"
             punSeed="launches-empty"
         />
+        </div>
     )}
+    </div>
 
     <!-- Paid inventory: labelled, outside the ranked list, no part in any order. -->
     <div class="long-tag"><BoostSlot /></div>
 
-    {rest.length > 0 && (
-        <ol class="launch-rows" start={4} aria-label="More launches, by votes">
-            {rest.map((row) => <LaunchRow launch={row.launch} rank={row.rank} picture={pictureOf(row.launch)} />)}
-        </ol>
-    )}
+    <div data-live="week-rest">
+        {(board.length > 3 || template) && <WeekRows board={board} pictureOf={pictureOf} part="rest" template={template} />}
+    </div>
 
     <div class="board-more">
         <BoardRail
@@ -111,5 +92,7 @@ const rail = railWinner(launches);
 
 <script>
     import { initBoard } from '../lib/widgets/board';
+    import { LIVE_EVENT } from '../lib/live';
     initBoard();
+    document.addEventListener(LIVE_EVENT, () => initBoard());
 </script>

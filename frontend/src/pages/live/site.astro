@@ -1,0 +1,27 @@
+---
+/* Template of a library page for the server to fill (backend/src/routes/live-pages.ts): the page a
+   new entry has until the next release builds its own. Not a page for people by itself. */
+import Layout from '../../layouts/Layout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import SiteHero from '../../components/SiteHero.astro';
+import SiteCard from '../../components/SiteCard.astro';
+import SourceLine from '../../components/SourceLine.astro';
+import { SAMPLE_SITE } from '../../lib/live-samples';
+---
+<Layout title="A site | WhyKnot" description="A site in the WhyKnot library." noindex constrainContent>
+    <div class="container section" data-pagefind-ignore="all">
+        <Breadcrumbs trail={[{ label: 'Library', href: '/discover/' }, { label: 'Site' }]} />
+        <article>
+            <SiteHero site={SAMPLE_SITE} removeHref="/contact/" template />
+            <section class="site-note" aria-labelledby="profile-note" data-if="note" data-live="note">
+                <h2 id="profile-note">Why it is here</h2>
+                <div><p data-fill="note">Note</p><SourceLine source="editor" /></div>
+            </section>
+            <p class="method-note">In the library since <span data-fill="added">day</span>.</p>
+            <section aria-labelledby="profile-similar" data-if="others" style="margin-top: var(--space-16)">
+                <h2 id="profile-similar">More like this</h2>
+                <div class="library-grid"><template data-rows="similar"><div><SiteCard site={SAMPLE_SITE} template /></div></template></div>
+            </section>
+        </article>
+    </div>
+</Layout>

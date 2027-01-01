@@ -32,6 +32,13 @@ export const securityHeaders = createMiddleware(async (c, next) => {
       c.header('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload')
    }
 
+   // The live pages are pages of the public site, so they carry the public site's policy
+   // (render.yaml); its scripts and styles would not run under the one for data answers.
+   if (c.req.path.startsWith('/pages/')) {
+      c.header('Content-Security-Policy', "frame-ancestors 'none'; base-uri 'self'; object-src 'none'")
+      return
+   }
+
    // CSP - strict policy without unsafe-inline
    c.header(
       'Content-Security-Policy',

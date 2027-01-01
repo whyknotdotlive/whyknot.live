@@ -16,6 +16,11 @@ export function hostOf(url: string | undefined | null): string {
     }
 }
 
+/** In the library: chosen by an editor. A visitor's scan is not, until an editor has read it. */
+export function inLibrary(site: { origin?: string; reviewed?: boolean }): boolean {
+    return site.origin !== 'scan' || site.reviewed === true
+}
+
 /** Real pictures we hold, by host, so a launch can show the site it is about. */
 export function picturesByHost(sites: ReadonlyArray<{ url: string; screenshot?: string | null }>): Map<string, string> {
     const found = new Map<string, string>()

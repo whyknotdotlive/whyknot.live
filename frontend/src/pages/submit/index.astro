@@ -4,6 +4,7 @@
 import Layout from '../../layouts/Layout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import Cord from '../../components/Cord.astro';
+import Text from '../../components/Text.astro';
 import SubmitForm from '../../components/SubmitForm.astro';
 
 const title = 'Submit a launch | WhyKnot';
@@ -22,8 +23,8 @@ const STAGES = [
         <Breadcrumbs trail={[{ label: 'Launches', href: '/launches/' }, { label: 'Submit' }]} />
         <div class="submit-stage">
             <div class="submit-sheet">
-                <h1>Tie it on</h1>
-                <p>Three short steps, free. A person reads it before it hangs.</p>
+                <h1><Text k="submit.title" /></h1>
+                <p><Text k="submit.line" /></p>
                 <SubmitForm />
             </div>
             <aside class="submit-tag" aria-label="How your site will hang" data-tag-preview>

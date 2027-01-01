@@ -26,9 +26,11 @@ export interface Props {
     position?: number;
     /** The real picture of the site, when we hold one. Without it the row closes up. */
     picture?: string;
+    /** Drawn for the server to fill: see HangingSite. */
+    template?: boolean;
 }
 
-const { launch, rank, position, picture } = Astro.props;
+const { launch, rank, position, picture, template = false } = Astro.props;
 const hasRank = typeof rank === 'number';
 const hasPosition = typeof position === 'number';
 const leadNumeral = hasRank ? rank : hasPosition ? position : undefined;
@@ -38,10 +40,15 @@ const scheduled = launch.status === 'scheduled';
 const opensAt = launch.scheduledAt ? new Date(launch.scheduledAt) : launch.publishedAt;
 ---
 
-<li class:list={['launch-row', { 'launch-row--bare': !picture, 'launch-row--unranked': !hasRank && !hasPosition }]} data-rank={rank} data-position={position}>
-    {hasRank && <span class="launch-rank" aria-label={`Rank ${rank}`}>{leadNumeral}</span>}
+<li class:list={['launch-row', { 'launch-row--bare': !picture && !template, 'launch-row--unranked': !hasRank && !hasPosition }]} data-rank={rank} data-position={position}>
+    {hasRank && <span class="launch-rank"><span class="sr-only">Place </span><span data-fill="place">{leadNumeral}</span></span>}
     {!hasRank && hasPosition && <span class="launch-rank" aria-label={`Position ${position} of newest-first list`} title={`Position ${position} — newest first`}>{leadNumeral}</span>}
-    {picture && <span class="hanging-shot" aria-hidden="true"><img src={picture} alt="" width="960" height="600" loading="lazy" decoding="async" /></span>}
+    {(picture || template) && (
+        <span class="hanging-shot" aria-hidden="true">
+            <img src={picture ?? '/images/og-image.png'} alt="" width="960" height="600" loading="lazy" decoding="async" data-if="picture" data-fill-attr="src:picture" />
+            {template && <span class="shot-name" data-if="!picture" data-fill="host">address</span>}
+        </span>
+    )}
     <div class="launch-row-main">
         <div class="card-meta-row">
             {scheduled ? (
@@ -53,16 +60,14 @@ const opensAt = launch.scheduledAt ? new Date(launch.scheduledAt) : launch.publi
             ) : shownBadge ? (
                 <span class="badge">{shownBadge}</span>
             ) : null}
-            <span class="launch-maker">by <strong>{launch.maker}</strong></span>
+            <span class="launch-maker" data-if="maker">by <strong data-fill="maker">{launch.maker}</strong></span>
             {scheduled && <span class="launch-maker">opens <TimeStamp date={opensAt} /></span>}
         </div>
-        <h3><a href={`/launches/${launch.slug}/`}>{launch.name}</a></h3>
-        <p class="card-tagline">{launch.tagline}</p>
+        <h3><a href={`/launches/${launch.slug}/`} data-fill="name" data-fill-attr="href:link">{launch.name}</a></h3>
+        <p class="card-tagline" data-fill="tagline">{launch.tagline}</p>
     </div>
     <div class="launch-row-stats">
         <BoostButton boosts={launch.votes} slug={launch.slug} launchDay={launch.publishedAt} />
-        <a class="launch-comments" href={`/launches/${launch.slug}/#comments`}>
-            {launch.comments} comment{launch.comments === 1 ? '' : 's'}
-        </a>
+        <a class="launch-comments" href={`/launches/${launch.slug}/#comments`} data-fill="comments" data-fill-attr="href:questions">{`${launch.comments} comment${launch.comments === 1 ? '' : 's'}`}</a>
     </div>
 </li>

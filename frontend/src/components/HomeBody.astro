@@ -1,0 +1,192 @@
+---
+/* /: one cord, top to bottom. It ties off the headline, carries this week's sites,
+   threads the library, tightens with each step, and ends in a free loop for your own site. */
+import Waitlist from "./Waitlist.astro";
+import Cord from "./Cord.astro";
+import Knot from "./Knot.astro";
+import WeekRows from "./WeekRows.astro";
+import ThreadedSite from "./ThreadedSite.astro";
+import Text from "./Text.astro";
+import BoostSlot from "./BoostSlot.astro";
+import EmptyState from "./EmptyState.astro";
+import EmptyLibrary from "./EmptyLibrary.astro";
+import SourceLine from "./SourceLine.astro";
+import { getFlatSites, getFlatCollections, getFlatLaunches, liveOnly, type FlatLaunch } from "../lib/content";
+import { boardRows, weekFallback } from "../lib/launch-boards";
+import { rankedBoard } from "../lib/ranking";
+import { hostOf, inLibrary, picturesByHost } from "../lib/hang";
+import { SAMPLE_SITE } from "../lib/live-samples";
+
+interface Props { template?: boolean }
+const { template = false } = Astro.props;
+
+const sites = (await getFlatSites()).filter(inLibrary);
+const collections = await getFlatCollections();
+const launches = liveOnly(await getFlatLaunches());
+const pictures = picturesByHost(sites);
+
+const pictureOf = (launch: FlatLaunch) => pictures.get(hostOf(launch.url));
+const week = template ? [] : rankedBoard(boardRows("week", launches)).slice(0, 3);
+const newest = week.length === 0 && !template ? weekFallback(launches) : null;
+
+// The shelf shows what came in last, pictures first. No score decides anything here.
+const shelf = [...sites]
+    .sort((a, b) => Number(Boolean(b.screenshot)) - Number(Boolean(a.screenshot)) || b.publishedAt.valueOf() - a.publishedAt.valueOf() || a.name.localeCompare(b.name))
+    .slice(0, 5);
+
+const STEPS = [
+    { title: "You send it", words: "The address is enough to start. No account, no fee.", d: "M4 60 C70 60 90 30 150 34 S250 60 316 56" },
+    { title: "A person reads it", words: "Yes, or a note on what to change. Never a machine alone.", d: "M4 60 C90 60 210 84 206 40 C203 4 117 4 114 40 C111 84 230 60 316 56" },
+    { title: "It hangs for a week", words: "Monday to Sunday. One person, one vote, and you can take it back.", d: "M4 60 C60 60 92 74 124 46 C156 18 196 4 200 34 C204 66 128 84 120 50 C113 18 168 8 190 34 C214 62 250 58 316 56" },
+];
+---
+<div data-live-from="/home/">
+<section class="home-hero" aria-labelledby="gateway-title">
+        <div class="home-knot" aria-hidden="true">
+            <Knot layer="back" eager />
+            <Knot layer="front" eager />
+        </div>
+        <div class="container">
+            <h1 id="gateway-title"><span>Discover websites worth a</span> <span class="click">click.</span></h1>
+            <div class="home-lede">
+                <p><Text k="home.lede" /></p>
+                <form class="scan-bar" action="/search/" method="get" role="search">
+                    <label class="sr-only" for="gateway-search">Search the library</label>
+                    <input id="gateway-search" type="search" name="q" placeholder="Try “a globe with live radio”" autocomplete="off" required />
+                    <button type="submit" class="btn">Search</button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <section class="container home-part" aria-labelledby="home-week" id="launches">
+        <div class="part-head">
+            <h2 id="home-week"><Text k="home.week" /></h2>
+            <a href="/launches/">See the whole week</a>
+        </div>
+        <div data-live="week">
+            <WeekRows board={week} pictureOf={pictureOf} part="first" newest={newest} template={template} />
+            {((week.length === 0 && !newest) || template) && (
+                <div data-if="empty">
+                    <EmptyState
+                        title="The cord is free"
+                        body="No site hangs here yet. Send yours, and a person reads it first."
+                        actionHref="/submit/"
+                        actionLabel="Submit a site"
+                        punSeed="launches-empty-home"
+                    />
+                </div>
+            )}
+        </div>
+        <div class="long-tag"><BoostSlot /></div>
+    </section>
+
+    <div data-live="shelf">
+    {(shelf.length > 0 || template) && (
+        <section class="home-part home-shelf" aria-labelledby="home-library" data-if="sites">
+            <div class="container part-head">
+                <h2 id="home-library"><span data-fill="shelf">{sites.length === 1 ? "One site" : `${sites.length} sites`}</span> worth your time</h2>
+                <a href="/discover/">Open the library</a>
+            </div>
+            <div class="thread">
+                <Cord d="M0 60 C160 0 260 150 430 96 S700 20 860 92 S1120 140 1280 40" h={160} size={16} />
+                <ul class="thread-row container" role="list">
+                    {template
+                        ? <template data-rows="shelf"><ThreadedSite site={SAMPLE_SITE} template /></template>
+                        : shelf.map((site) => <ThreadedSite site={site} />)}
+                </ul>
+            </div>
+        </section>
+    )}
+    {shelf.length === 0 && !template && (
+        <EmptyLibrary
+            heading="The library"
+            description="A person reads every entry before it appears here. Until then, this shelf stays empty."
+            title="Nothing listed yet"
+            body="No sites are listed so far. If you have built one, send it in for review."
+            actionHref="/legal/methodology/"
+            actionLabel="How sites are picked"
+            punSeed="library-empty"
+        />
+    )}
+    </div>
+
+    <section class="container home-part" aria-labelledby="home-how">
+        <h2 id="home-how"><Text k="home.how" /></h2>
+        <ol class="ties" role="list">
+            {STEPS.map((step) => (
+                <li>
+                    <Cord d={step.d} w={320} h={88} size={13} />
+                    <h3>{step.title}</h3>
+                    <p>{step.words}</p>
+                </li>
+            ))}
+        </ol>
+    </section>
+
+    {collections.length > 0 && (
+        <section class="container home-part" aria-labelledby="home-sets">
+            <div class="part-head">
+                <h2 id="home-sets">Tied together</h2>
+                <a href="/collections/">All collections</a>
+            </div>
+            <ul class="sets" role="list">
+                {collections.slice(0, 3).map((collection) => (
+                    <li class="card">
+                        <h3><a href={`/collections/${collection.slug}/`}>{collection.name}</a></h3>
+                        <p>{collection.description}</p>
+                        <span>{collection.siteSlugs.length || collection.count} sites</span>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    )}
+
+    <section class="container home-part facts" aria-labelledby="home-facts">
+        <h2 id="home-facts">Every fact says where it came from</h2>
+        <div>
+            <div class="cluster">
+                <SourceLine source="detected" />
+                <SourceLine source="owner" />
+                <SourceLine source="editor" />
+            </div>
+            <p>What a machine found, what the owner says and what our reader writes are kept apart. Sponsored places are labelled and change no order. <a href="/legal/methodology/">How ranking works</a></p>
+        </div>
+    </section>
+
+    <section class="free-loop" aria-labelledby="home-yours">
+        <div class="free-loop-knot" aria-hidden="true"><Knot /></div>
+        <div class="container">
+            <h2 id="home-yours"><Text k="home.yours" /></h2>
+            <p><Text k="home.yours.line" /></p>
+            <a class="btn btn-lg" href="/submit/">Submit a site</a>
+        </div>
+    </section>
+
+    <Waitlist />
+</div>
+
+<script>
+    /* Press "/" anywhere to jump to the library search. */
+    function initSearchShortcut() {
+        if (document.documentElement.hasAttribute("data-search-shortcut")) return;
+        document.documentElement.setAttribute("data-search-shortcut", "true");
+        document.addEventListener("keydown", (event) => {
+            if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
+            const target = event.target;
+            if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) return;
+            const field = document.querySelector("#gateway-search");
+            if (field instanceof HTMLInputElement) {
+                event.preventDefault();
+                field.focus();
+            }
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initSearchShortcut);
+    } else {
+        initSearchShortcut();
+    }
+    document.addEventListener('astro:page-load', initSearchShortcut);
+</script>

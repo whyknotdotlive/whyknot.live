@@ -1,0 +1,15 @@
+---
+/* One site on the thread of the home's library part. */
+import { hostOf } from '../lib/hang';
+import type { FlatSite } from '../lib/content';
+interface Props { site: FlatSite; template?: boolean }
+const { site, template = false } = Astro.props;
+---
+<li class="threaded">
+    <span class="hanging-shot" aria-hidden="true">
+        {(site.screenshot || template) && <img src={site.screenshot ?? '/images/og-image.png'} alt="" width="960" height="600" loading="lazy" decoding="async" data-if="picture" data-fill-attr="src:picture" />}
+        {(!site.screenshot || template) && <span class="shot-name" data-if="!picture" data-fill="host">{hostOf(site.url)}</span>}
+    </span>
+    <h3><a href={`/sites/${site.slug}/`} data-fill="name" data-fill-attr="href:link">{site.name}</a></h3>
+    <p data-fill="tagline">{site.tagline}</p>
+</li>

@@ -1,0 +1,10 @@
+---
+/* Words an editor can change in the admin, without a release. `k` names the place
+   (src/data/site-texts.json). The page is built with the published words; lib/live.ts puts in
+   newer ones, and the server fills the live pages with the same. */
+import { builtInTexts, loadTexts, type TextKey } from '../lib/site-texts';
+interface Props { k: TextKey }
+const { k } = Astro.props;
+const texts = (await loadTexts(import.meta.env.PUBLIC_API_BASE_URL ?? '')) ?? builtInTexts;
+---
+<span data-fill={`text.${k}`}>{texts[k]}</span>

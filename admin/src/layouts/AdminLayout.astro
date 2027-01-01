@@ -16,12 +16,7 @@ const { title = "Admin Dashboard", description = "WhyKnot Admin Panel" } =
     <meta name="description" content={description} />
     <meta name="robots" content="noindex, nofollow" />
     <title>{title} | WhyKnot Admin</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/onest-latin.woff2" />
     <link
       rel="icon"
       type="image/png"
@@ -31,6 +26,7 @@ const { title = "Admin Dashboard", description = "WhyKnot Admin Panel" } =
     <style is:global>
       @import "../styles/admin.css";
       @import "../styles/admin-nav.css";
+      @import "../styles/tied.css";
     </style>
   </head>
   <body>
@@ -162,6 +158,8 @@ const { title = "Admin Dashboard", description = "WhyKnot Admin Panel" } =
       <a href="/dashboard">Dashboard</a>
       <a href="/claims">Claims</a>
       <a href="/submissions">Submissions</a>
+      <a href="/library">Library</a>
+      <a href="/texts">Words</a>
       <a href="/reviews">Reviews</a>
       <a href="/comments">Comments</a>
       <a href="/votes">Votes</a>

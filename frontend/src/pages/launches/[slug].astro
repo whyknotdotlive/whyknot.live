@@ -13,6 +13,7 @@ import MakerCard from '../../components/MakerCard.astro';
 import SponsoredTag from '../../components/SponsoredTag.astro';
 import CommentThread from '../../components/CommentThread.astro';
 import CommentForm from '../../components/CommentForm.astro';
+import CommentWiring from '../../components/CommentWiring.astro';
 import ScreenshotViewer from '../../components/ScreenshotViewer.astro';
 import TimeStamp from '../../components/TimeStamp.astro';
 import {
@@ -84,7 +85,7 @@ const ogImageAlt = ogImage ? `${launch.name} website preview on WhyKnot` : undef
 ---
 
 <Layout title={title} description={description} image={ogImage} imageAlt={ogImageAlt} type="product" publishedTime={launch.status === 'scheduled' ? undefined : launch.publishedAt.toISOString()} schema={schema} constrainContent>
-    <div class="container section">
+    <div class="container section" data-live-from={`/launches/${launch.slug}/`}>
         <Breadcrumbs
             trail={[
                 { label: 'This week', href: '/launches/' },
@@ -113,8 +114,10 @@ const ogImageAlt = ogImage ? `${launch.name} website preview on WhyKnot` : undef
                         {launch.sponsored && <SponsoredTag showWhy />}
                         <TimeStamp date={launch.publishedAt} />
                     </div>
-                    <h1>{launch.name}</h1>
-                    <p class="profile-tagline">{launch.tagline}</p>
+                    <div data-live="words">
+                        <h1 data-fill="name">{launch.name}</h1>
+                        <p class="profile-tagline" data-fill="tagline">{launch.tagline}</p>
+                    </div>
                     {launch.status === 'scheduled' && (
                         <p class="card-tagline">
                             Opens <TimeStamp date={launch.scheduledAt ?? launch.publishedAt} />. Voting and discussion open on launch day.
@@ -251,23 +254,10 @@ const ogImageAlt = ogImage ? `${launch.name} website preview on WhyKnot` : undef
             </section>
         </article>
     </div>
+    <CommentWiring />
 </Layout>
 
 <script>
-    import { mountCommentThread } from '../../lib/comment-thread-client';
-
-    const apiBase = (
-        (import.meta as unknown as { env?: Record<string, string> }).env?.PUBLIC_API_BASE_URL ?? ''
-    ).trim();
-
-    for (const section of Array.from(document.querySelectorAll<HTMLElement>('[data-comment-section]'))) {
-        if (section.dataset.commentWired === '1') continue;
-        section.dataset.commentWired = '1';
-        const slug = section.dataset.launch ?? '';
-        if (!slug) continue;
-        void mountCommentThread(section, { apiBase, slug });
-    }
-
     // Copy button for the on-page embed snippet, same affordance as /badges:
     // clipboard first, textarea fallback, label confirms then reverts.
     const copyBtn = document.querySelector<HTMLElement>('[data-launch-copy]');

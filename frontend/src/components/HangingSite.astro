@@ -1,6 +1,8 @@
 ---
 /* One launch hanging on the cord: the real picture, its place, its votes.
-   The depth comes from the votes (lib/hang.ts); a vote pulls it down. */
+   The depth comes from the votes (lib/hang.ts); a vote pulls it down.
+   `template` draws both the picture and the address, for the server to choose from
+   (pages/live/, backend/src/utils/page-template.ts). */
 import BoostButton from './BoostButton.astro';
 import { hangDepth, hostOf } from '../lib/hang';
 import type { LaunchCardData } from '../lib/launch-badge';
@@ -13,22 +15,24 @@ interface Props {
     picture?: string;
     lead?: boolean;
     heading?: 'h2' | 'h3';
+    template?: boolean;
 }
-const { launch, place, most = 0, picture, lead = false, heading: Heading = 'h3' } = Astro.props;
-const host = hostOf(launch.url);
+const { launch, place, most = 0, picture, lead = false, heading: Heading = 'h3', template = false } = Astro.props;
+const link = `/launches/${launch.slug}/`;
 ---
-<li class={`hanging${lead ? ' hanging--lead' : ''}`} style={`--drop: ${hangDepth(launch.votes, most)}px`} data-place={place} data-hanging>
+<li class={`hanging${lead ? ' hanging--lead' : ''}`} style={`--drop: ${hangDepth(launch.votes, most)}px`} data-hanging data-fill-attr="style:drop">
     <span class="hanging-tie" aria-hidden="true"></span>
     <article class="hanging-card">
         <span class="hole" aria-hidden="true"></span>
-        <a class="hanging-shot" href={`/launches/${launch.slug}/`} tabindex="-1" aria-hidden="true">
-            {picture ? <img src={picture} alt="" width="960" height="600" loading={lead ? 'eager' : 'lazy'} decoding="async" /> : <span class="shot-name">{host || launch.name}</span>}
+        <a class="hanging-shot" href={link} tabindex="-1" aria-hidden="true" data-fill-attr="href:link">
+            {(picture || template) && <img src={picture ?? '/images/og-image.png'} alt="" width="960" height="600" loading={lead ? 'eager' : 'lazy'} decoding="async" data-if="picture" data-fill-attr="src:picture" />}
+            {(!picture || template) && <span class="shot-name" data-if="!picture" data-fill="host">{hostOf(launch.url) || launch.name}</span>}
         </a>
         <div class="hanging-foot">
-            {place && <span class="place" aria-label={`Place ${place}`}>{place}</span>}
+            {place && <span class="place"><span class="sr-only">Place </span><span data-fill="place">{place}</span></span>}
             <div class="hanging-words">
-                <Heading><a href={`/launches/${launch.slug}/`}>{launch.name}</a></Heading>
-                <p>{launch.tagline}</p>
+                <Heading><a href={link} data-fill="name" data-fill-attr="href:link">{launch.name}</a></Heading>
+                <p data-fill="tagline">{launch.tagline}</p>
             </div>
             <BoostButton boosts={launch.votes} slug={launch.slug} launchDay={launch.publishedAt} />
         </div>

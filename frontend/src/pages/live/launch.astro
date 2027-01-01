@@ -1,0 +1,56 @@
+---
+/* Template of a launch for the server to fill (backend/src/routes/live-pages.ts): the page a new
+   launch has until the next release builds its own. Not a page for people by itself. */
+import Layout from '../../layouts/Layout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import BoostButton from '../../components/BoostButton.astro';
+import Knot from '../../components/Knot.astro';
+import LaunchRow from '../../components/LaunchRow.astro';
+import CommentThread from '../../components/CommentThread.astro';
+import CommentForm from '../../components/CommentForm.astro';
+import CommentWiring from '../../components/CommentWiring.astro';
+import { SAMPLE_LAUNCH } from '../../lib/live-samples';
+---
+<Layout title="A launch | WhyKnot" description="A launch on WhyKnot." type="product" noindex constrainContent>
+    <div class="container section" data-pagefind-ignore="all">
+        <Breadcrumbs trail={[{ label: 'This week', href: '/launches/' }, { label: 'Launch' }]} />
+        <article>
+            <div class="launch-hero">
+                <div class="launch-media">
+                    <div class="launch-knot" aria-hidden="true"><Knot layer="back" /><Knot layer="front" /></div>
+                    <div class="site-shot has-shot" data-if="picture"><img src="/images/og-image.png" alt="" width="960" height="600" data-fill-attr="src:picture" /></div>
+                    <div class="site-shot is-placeholder" data-if="!picture"><span class="shot-name" data-fill="host">address</span></div>
+                </div>
+                <div class="launch-identity">
+                    <div data-live="words">
+                        <h1 data-fill="name">Name</h1>
+                        <p class="profile-tagline" data-fill="tagline">Tagline</p>
+                    </div>
+                    <div class="launch-actions">
+                        <BoostButton boosts={0} slug="sample" launchDay={new Date(0)} />
+                        <a class="launch-action-link" href="#comments" data-fill="comments">0 comments</a>
+                        <a class="btn" href="/" data-if="url" data-fill-attr="href:url">Visit website</a>
+                    </div>
+                    <p class="card-tagline" data-if="waiting">Opens on Monday <span data-fill="opens">day</span>. Voting starts then.</p>
+                    <p class="card-tagline" data-if="open">Voting is open until Monday <span data-fill="closes">day</span>, 00:00 UTC. One vote each, and you can take it back until then. <a href="/legal/methodology/#method-votes">Voting rules</a></p>
+                    <p class="card-tagline" data-if="closed">Voting closed on Monday <span data-fill="closes">day</span>.</p>
+                    <dl class="launch-facts">
+                        <div class="launch-fact" data-if="standing"><dt>Place in its week</dt><dd data-fill="standing">1 of 1</dd></div>
+                        <div class="launch-fact" data-if="maker"><dt>Maker</dt><dd data-fill="maker">maker</dd></div>
+                    </dl>
+                </div>
+            </div>
+            <section aria-labelledby="launch-discussion" id="comments" data-comment-section data-launch="sample" data-fill-attr="data-launch:slug" style="margin-top: var(--space-8)">
+                <h2 id="launch-discussion">Ask the maker</h2>
+                <CommentThread comments={[]} slug="sample" />
+                <p class="card-tagline">Comments go live as posted. Use Report on any comment and a person will review it; a moderator can hide a comment that breaks the rules.</p>
+                <div style="margin-top: var(--space-4)"><CommentForm /></div>
+            </section>
+            <section aria-labelledby="launch-more" data-if="others" style="margin-top: var(--space-8)">
+                <h2 id="launch-more">Also hanging that week</h2>
+                <ol class="launch-rows"><template data-rows="siblings"><LaunchRow launch={SAMPLE_LAUNCH} rank={1} template /></template></ol>
+            </section>
+        </article>
+    </div>
+    <CommentWiring />
+</Layout>

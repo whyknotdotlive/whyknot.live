@@ -1,0 +1,43 @@
+---
+/* The top of a library page: the real site, large, with the knot through it; its words; who made
+   it and how to have it taken out. Also drawn as the server's template (pages/live/site.astro). */
+import Knot from './Knot.astro';
+import VerifyBadge from './VerifyBadge.astro';
+import WatchButton from './WatchButton.astro';
+import { hostOf } from '../lib/hang';
+import type { FlatSite } from '../lib/content';
+
+interface Props { site: FlatSite; removeHref: string; hasReport?: boolean; template?: boolean }
+const { site, removeHref, hasReport = false, template = false } = Astro.props;
+const day = (value: Date) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(value);
+---
+<div class="launch-hero site-hero">
+    <div class="launch-media">
+        <div class="launch-knot" aria-hidden="true"><Knot layer="back" /><Knot layer="front" /></div>
+        {(site.screenshot || template) && <div class="site-shot has-shot" data-if="picture"><img src={site.screenshot ?? '/images/og-image.png'} alt={`The front page of ${site.name}`} width="960" height="600" decoding="async" fetchpriority="high" data-fill-attr="src:picture|alt:label" /></div>}
+        {(!site.screenshot || template) && <div class="site-shot is-placeholder" data-if="!picture"><span class="shot-name" aria-hidden="true" data-fill="host">{hostOf(site.url)}</span></div>}
+    </div>
+    <div class="launch-identity">
+        <div data-live="words">
+            <p class="card-kicker"><span data-fill="category">{site.category}</span></p>
+            <h1 data-fill="name">{site.name}</h1>
+            <p class="profile-tagline" data-fill="tagline">{site.tagline}</p>
+        </div>
+        <div class="launch-actions">
+            <a class="btn" href={site.url} data-fill-attr="href:url">Visit <span data-fill="host">{hostOf(site.url)}</span></a>
+            <WatchButton slug={site.slug} name={site.name} />
+            {hasReport && <a class="launch-action-link" href="./report.md">Text version</a>}
+        </div>
+        {(site.verified || template) && <p data-if="verified"><VerifyBadge state={site.verifyState ?? 'verified'} date={site.verifiedAt ? day(site.verifiedAt) : undefined} /></p>}
+        <div data-live="credit">
+            {(site.goodToKnow || template) && <p class="good-to-know" data-if="goodToKnow"><strong>Good to know:</strong> <span data-fill="goodToKnow">{site.goodToKnow}</span></p>}
+            {(site.credit || template) && (
+                <p class="field-hint" data-site-credit data-if="credit">
+                    Made by <a href={site.url} data-fill="credit" data-fill-attr="href:url">{site.credit}</a>{!site.verified && <span data-if="!verified">, who did not ask for this listing and has no tie to WhyKnot</span>}.
+                    {(site.pictureTakenAt || template) && <span data-if="pictureDay"> The picture shows their site on <span data-fill="pictureDay">{site.pictureTakenAt && day(site.pictureTakenAt)}</span>; the design is theirs.</span>}
+                </p>
+            )}
+        </div>
+        <p class="field-hint">Yours? <a href={removeHref}>Correct it or take it out</a>. A person reads every request.</p>
+    </div>
+</div>

@@ -15,10 +15,15 @@ const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8'
 
 describe('the launch page discussion', () => {
     const page = read('../pages/launches/[slug].astro')
+    // The wiring moved into one component, because a new launch has a page filled by the server too.
+    const wiring = read('../components/CommentWiring.astro')
+    const living = read('../pages/live/launch.astro')
 
     it('mounts the comment client on the page', () => {
-        assert.match(page, /import \{ mountCommentThread \} from '\.\.\/\.\.\/lib\/comment-thread-client'/)
-        assert.match(page, /mountCommentThread\(section, \{ apiBase, slug \}\)/)
+        assert.match(wiring, /import \{ mountCommentThread \} from '\.\.\/lib\/comment-thread-client'/)
+        assert.match(wiring, /mountCommentThread\(section, \{ apiBase, slug \}\)/)
+        for (const html of [page, living]) assert.match(html, /<CommentWiring \/>/)
+        assert.match(living, /data-fill-attr="data-launch:slug"/)
     })
 
     it('tells the client which launch it is looking at', () => {
@@ -30,7 +35,7 @@ describe('the launch page discussion', () => {
     })
 
     it('guards the mount so two scripts cannot wire the same section twice', () => {
-        assert.match(page, /dataset\.commentWired === '1'/)
+        assert.match(wiring, /dataset\.commentWired === '1'/)
     })
 })
 

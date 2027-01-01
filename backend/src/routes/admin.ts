@@ -6,6 +6,7 @@ import { setCookie, getCookie, deleteCookie } from 'hono/cookie'
 import type { Filter } from 'mongodb'
 import bcrypt from 'bcrypt'
 import { connectMongo, getDb } from '../utils/mongo'
+import { forgetLive } from '../utils/live-data'
 import { validateEnv } from '../utils/env'
 import { isMonday, nextMonday } from '../utils/vote-rules'
 import { allowedOrigins } from '../utils/origins'
@@ -562,6 +563,7 @@ export function createAdminRouter(deps: AdminDeps = {}): Hono {
       )
       if (res.matchedCount === 0) return c.json({ error: row ? 'changed_meanwhile' : 'not_found' }, row ? 409 : 404)
       // Note: paid-skip refund on reject is wired when Razorpay refunds land (submit-flow follow-up).
+      forgetLive()
       return c.json({ ok: true, status })
     } catch (err) {
       if (err && typeof err === 'object' && 'code' in err && err.code === 11000) return c.json({ error: 'address_taken' }, 409)

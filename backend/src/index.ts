@@ -33,6 +33,9 @@ import reviewsRouter from './routes/reviews'
 import watchesRouter from './routes/watches'
 import makerAuthRouter from './routes/maker-auth'
 import { mailRouter, internalMailRouter } from './routes/mail'
+import livePagesRouter from './routes/live-pages'
+import adminLibraryRouter from './routes/admin-library'
+import adminTextsRouter from './routes/admin-texts'
 import { validateEnv } from './utils/env'
 import { allowedOrigins } from './utils/origins'
 import { connectMongo, closeMongo, checkMongoHealth, missingIndexes, getDb } from './utils/mongo'
@@ -124,6 +127,11 @@ app.route('/api', reviewsRouter)
 app.route('/api', watchesRouter)
 app.route('/api', makerAuthRouter)
 app.route('/api', mailRouter)
+app.route('/api', adminLibraryRouter)
+app.route('/api', adminTextsRouter)
+
+// The public host forwards new launches and library entries here; see routes/live-pages.ts.
+app.route('/pages', livePagesRouter)
 
 // The Cloudflare Email Worker relays to /internal/mail, not under /api: it is a machine
 // endpoint with its own constant-time secret, and it must not inherit the browser CORS shape.

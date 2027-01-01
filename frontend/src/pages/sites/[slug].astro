@@ -1,11 +1,9 @@
 ---
-/* /sites/[slug] — the Verified Site Profile. Beauty (screenshot-led header),
-   Function (audit-backed scores), Trust (verification + provenance on
-   every fact). Unknown slugs 404 via static paths. */
+/* /sites/<address>/: one site in the library. The real picture, what it is, where each fact came
+   from, what visitors wrote, and the way for its owner to correct it or take it out. No score. */
 import { getCollection } from 'astro:content';
 import Layout from '../../layouts/Layout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
-import ScoreRing from '../../components/ScoreRing.astro';
 import VerifyBadge from '../../components/VerifyBadge.astro';
 import SourceLine from '../../components/SourceLine.astro';
 import TechBadge from '../../components/TechBadge.astro';
@@ -13,11 +11,9 @@ import SiteCard from '../../components/SiteCard.astro';
 import CollectionCard from '../../components/CollectionCard.astro';
 import SectionHeader from '../../components/SectionHeader.astro';
 import AlternativesGraph from '../../components/AlternativesGraph.astro';
-import ScoreBars from '../../components/ScoreBars.astro';
 import SiteReviews from '../../components/SiteReviews.astro';
-import WatchButton from '../../components/WatchButton.astro';
+import SiteHero from '../../components/SiteHero.astro';
 import AlertPrefs from '../../components/AlertPrefs.astro';
-import ScreenshotViewer from '../../components/ScreenshotViewer.astro';
 import {
     getFlatSites,
     getFlatCollections,
@@ -53,17 +49,8 @@ const unreviewedScan = site.origin === 'scan' && site.reviewed !== true;
 const title = site.tagline
     ? `${site.name}: ${site.tagline} | WhyKnot`
     : `${site.name} | WhyKnot`;
-const description = site.tagline
-    ? `${site.name}: ${site.tagline} Scored ${site.score}/100 by WhyKnot with performance ${site.performance}/100.`
-    : `${site.name} in the WhyKnot library: scored ${site.score}/100 with performance ${site.performance}/100.`;
+const description = site.tagline ? `${site.name}: ${site.tagline}` : `${site.name} in the WhyKnot library.`;
 const published = formatDate(site.publishedAt);
-
-const categoryScores = [
-    { name: 'Performance', value: site.performance },
-    { name: 'Accessibility', value: site.accessibility ?? null },
-    { name: 'SEO', value: site.seo ?? null },
-    { name: 'Best practices', value: site.bestPractices ?? null },
-];
 
 const faq = siteFaqPairs(site);
 const schema = siteSchemaGraph(site, origin);
@@ -73,71 +60,38 @@ const similar = similarSites(allSites, site, 3);
 const alternatives = alternativeSites(allSites, site, 3);
 const related = collectionsForSite(await getFlatCollections(), site.slug);
 const ogImage = validHttpsImageUrl(site.screenshot);
-const removeHref = `mailto:hello@whyknot.live?subject=${encodeURIComponent(`Remove my site: ${site.name}`)}&body=${encodeURIComponent(`Please remove ${origin}/sites/${site.slug}/`)}`;
+const removeHref = `mailto:hello@whyknot.live?subject=${encodeURIComponent(`About my site: ${site.name}`)}&body=${encodeURIComponent(`Page: ${origin}/sites/${site.slug}/\n\nPlease correct this, or take it out:\n`)}`;
 const ogImageAlt = ogImage ? `${site.name} website preview on WhyKnot` : undefined;
 ---
 
 <Layout title={title} description={description} image={ogImage} imageAlt={ogImageAlt} schema={schema} constrainContent noindex={unreviewedScan}>
-    <div class="container section">
+    <div class="container section" data-live-from={`/sites/${site.slug}/`}>
         <Breadcrumbs
             trail={[
-                { label: 'Discover', href: '/discover/' },
+                { label: 'Library', href: '/discover/' },
                 { label: site.category, href: categoryHref(site.category) },
                 { label: site.name },
             ]}
         />
         <article data-pagefind-filter={`category:${site.category}`} data-pagefind-filter-type={site.type}>
-            <div class="profile-hero">
-                <ScreenshotViewer name={site.name} accent={site.accent} desktopSrc={site.screenshot ?? undefined} />
-                <div class="profile-identity">
-                    <div class="card-meta-row">
-                        <span>{site.type}</span>
-                        <span class="meta-sep" aria-hidden="true">·</span>
-                        <span>{site.category}</span>
-                        <span class="meta-sep" aria-hidden="true">·</span>
-                        <VerifyBadge state={site.verifyState ?? (site.verified ? 'verified' : 'unverified')} date={site.verifiedAt ? formatDate(site.verifiedAt) : undefined} />
-                    </div>
-                    <h1>{site.name}</h1>
-                    <p class="profile-tagline">{site.tagline}</p>
-                    <div class="card-meta-row">
-                        <SourceLine source={editorialSource} timestamp={published} confidence={site.confidence} />
-                    </div>
-                    <div class="cluster">
-                        <a class="btn" href={site.url}>Visit website</a>
-                        {hasReport && <a class="btn btn-ghost" href="./report.md">Markdown report</a>}
-                        <WatchButton slug={site.slug} name={site.name} />
-                    </div>
-                    {site.goodToKnow && <p class="field-hint"><strong>Good to know:</strong> {site.goodToKnow}</p>}
-                    {site.credit && (
-                        <p class="field-hint" data-site-credit>
-                            Made by <a href={site.url}>{site.credit}</a>{site.verified ? '.' : ', who did not ask for this listing and has no tie to WhyKnot.'}
-                            {site.pictureTakenAt && ` The picture shows their site on ${formatDate(site.pictureTakenAt)}; the design is theirs.`}
-                            {' '}Yours? <a href={removeHref}>Remove my site</a>. A person reads every request.
-                        </p>
-                    )}
-                </div>
-            </div>
+            <SiteHero site={site} removeHref={removeHref} hasReport={hasReport} />
+            {unreviewedScan && <p class="method-note">A visitor asked us to check this site. Nobody here has read it yet, so it is not in the library.</p>}
 
-            <section aria-labelledby="profile-scores" style="margin-top: var(--space-8)">
-                <h2 id="profile-scores">WhyKnot score</h2>
-                <div class="profile-scores">
-                    <ScoreRing score={site.score} label="Overall" size="lg" />
-                    <ScoreBars rows={categoryScores} />
-                </div>
-                <p class="method-note">
-                    {unreviewedScan && 'This entry is an automated scan and is waiting for an editor to review it. '}
-                    {site.scannedAt
-                        ? `Every score on this page comes from our own audit of the live page, last run ${formatDate(site.scannedAt)}: performance, accessibility, best practice and SEO, with the overall a weighted blend of the four.`
-                        : 'This entry sits in the library but has not been audited yet, so the scores shown are an editorial estimate, not a measurement.'}
-                    <a href="/legal/methodology/">How ranking works</a>
-                </p>
-            </section>
+            {site.editorNote && (
+                <section class="site-note" aria-labelledby="profile-note" data-live="note">
+                    <h2 id="profile-note">Why it is here</h2>
+                    <div>
+                        <p data-fill="note">{site.editorNote}</p>
+                        <SourceLine source="editor" timestamp={published} />
+                    </div>
+                </section>
+            )}
 
-            <section aria-labelledby="profile-facts" style="margin-top: var(--space-8)">
-                <h2 id="profile-facts">Facts</h2>
+            <section aria-labelledby="profile-facts" style="margin-top: var(--space-16)">
+                <h2 id="profile-facts">What we know, and from whom</h2>
                 <div class="table-scroll">
                     <table class="data-table">
-                        <thead><tr><th scope="col">Fact</th><th scope="col">Value</th><th scope="col">Provenance</th></tr></thead>
+                        <thead><tr><th scope="col">Fact</th><th scope="col">Value</th><th scope="col">Source</th></tr></thead>
                         <tbody>
                             <tr>
                                 <td>Website</td>
@@ -194,16 +148,6 @@ const ogImageAlt = ogImage ? `${site.name} website preview on WhyKnot` : undefin
 
             <div data-pagefind-ignore><SiteReviews slug={site.slug} siteName={site.name} /></div>
 
-            {site.editorNote && (
-                <section aria-labelledby="profile-note" style="margin-top: var(--space-8)">
-                    <h2 id="profile-note">Editor's note</h2>
-                    <div class="callout"><p class="callout-description">{site.editorNote}</p></div>
-                    <div class="card-meta-row" style="margin-top: var(--space-2)">
-                        <SourceLine source="editor" timestamp={published} />
-                    </div>
-                </section>
-            )}
-
             <section aria-labelledby="profile-questions" style="margin-top: var(--space-8)">
                 <h2 id="profile-questions">Questions</h2>
                 <div class="faq-list">
@@ -214,15 +158,6 @@ const ogImageAlt = ogImage ? `${site.name} website preview on WhyKnot` : undefin
                         </details>
                     ))}
                 </div>
-            </section>
-
-            <section aria-labelledby="profile-history" style="margin-top: var(--space-8)">
-                <h2 id="profile-history">Audit history</h2>
-                <p class="method-note" style="margin-top: var(--space-3)">
-                    {site.scannedAt
-                        ? `The scores above are from our latest check, on ${formatDate(site.scannedAt)}. Earlier checks are not kept.`
-                        : 'This site has not been checked yet.'}
-                </p>
             </section>
 
             {alternatives.length > 0 && (
@@ -267,10 +202,12 @@ const ogImageAlt = ogImage ? `${site.name} website preview on WhyKnot` : undefin
             </section>
 
             <section aria-labelledby="profile-embed" style="margin-top: var(--space-8)">
-                <h2 id="profile-embed">Share your score</h2>
-                <p>Copy a zero-JS badge that links back here. Score and rank only — never for sale.</p>
+                <h2 id="profile-embed">Is this your site?</h2>
+                <p>Prove the domain is yours and the page says so. You can also put a small badge on your site, or have the page taken out.</p>
                 <div class="cluster">
-                    <a class="btn" href={`/badges?slug=${site.slug}`}>Get embed badges</a>
+                    <a class="btn" href="/maker/claim/">Claim it</a>
+                    <a class="btn btn-ghost" href={`/badges/?slug=${site.slug}`}>Badges</a>
+                    <a class="btn btn-ghost" href={removeHref}>Take it out</a>
                 </div>
             </section>
         </article>

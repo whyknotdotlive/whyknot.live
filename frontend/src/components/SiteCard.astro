@@ -25,9 +25,11 @@ export interface SiteCardData {
 
 export interface Props {
     site: SiteCardData;
+    /** Drawn for the server to fill: see HangingSite. */
+    template?: boolean;
 }
 
-const { site } = Astro.props;
+const { site, template = false } = Astro.props;
 // The placeholder names the domain it stands in for, so it never invents a screen.
 const domain = (() => {
     try {
@@ -36,27 +38,29 @@ const domain = (() => {
         return site.url.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
     }
 })();
+const longDay = (value: Date | string) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(value));
 const date = site.publishedAt instanceof Date ? site.publishedAt.toISOString().slice(0, 10) : String(site.publishedAt);
 const verifiedDateStr = site.verifiedAt ? (site.verifiedAt instanceof Date ? site.verifiedAt.toISOString().slice(0, 10) : String(site.verifiedAt).slice(0, 10)) : undefined;
 ---
 
 <article class="card site-card spot-card">
-    <a class="site-card-link" href={`/sites/${site.slug}/`} aria-label={`${site.name}: ${site.tagline}`}>
-        {site.screenshot ? (
-            <div class="site-shot has-shot" data-accent={site.accent} role="img" aria-label={`Screenshot of ${site.name} (${domain})`}>
-                <img src={site.screenshot} alt="" loading="lazy" decoding="async" />
-            </div>
-        ) : (
-            <div class="site-shot is-placeholder" data-accent={site.accent} role="img" aria-label={`No screenshot yet: ${site.name} (${domain})`}>
-                <span class="shot-name" aria-hidden="true">{domain}</span>
+    <a class="site-card-link" href={`/sites/${site.slug}/`} aria-label={`${site.name}: ${site.tagline}`} data-fill-attr="href:link|aria-label:label">
+        {(site.screenshot || template) && (
+            <div class="site-shot has-shot" data-if="picture">
+                <img src={site.screenshot ?? '/images/og-image.png'} alt="" loading="lazy" decoding="async" data-fill-attr="src:picture" />
             </div>
         )}
-        <p class="card-kicker">{site.type} · {site.category}</p>
-        <h3>{site.name}</h3>
-        <p class="card-tagline">{site.tagline}</p>
+        {(!site.screenshot || template) && (
+            <div class="site-shot is-placeholder" data-if="!picture">
+                <span class="shot-name" aria-hidden="true" data-fill="host">{domain}</span>
+            </div>
+        )}
+        <p class="card-kicker" data-fill="category">{site.category}</p>
+        <h3 data-fill="name">{site.name}</h3>
+        <p class="card-tagline" data-fill="tagline">{site.tagline}</p>
         <div class="card-foot">
-            <VerifyBadge state={site.verifyState ?? (site.verified ? 'verified' : 'unverified')} date={verifiedDateStr} />
-            <time datetime={date}>{date}</time>
+            {(template || site.verified) && <span data-if="verified"><VerifyBadge state={site.verifyState ?? 'verified'} date={verifiedDateStr} /></span>}
+            <time datetime={date} data-fill="added" data-fill-attr="datetime:addedIso">{longDay(site.publishedAt)}</time>
         </div>
     </a>
 </article>

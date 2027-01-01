@@ -4,6 +4,7 @@ import Navigation from '../components/Navigation.astro';
 import CookieConsent from '../components/CookieConsent.astro';
 import { isSellerComplete } from '../lib/seller';
 import Cord from '../components/Cord.astro';
+import Text from '../components/Text.astro';
 import Dock from '../components/Dock.astro';
 import Toast from '../components/Toast.astro';
 import NewsletterSubscribe from '../components/NewsletterSubscribe.astro';
@@ -120,7 +121,7 @@ const selling = isSellerComplete();
    <Cord class="footer-cord" d="M0 20 C320 20 420 96 640 96 S960 20 1280 20" h={116} size={15} />
    <div class="container footer-in">
     <section class="footer-letter" aria-label="The Sunday letter">
-     <h2>One letter, every Sunday.</h2>
+     <h2><Text k="letter.title" /></h2>
      <NewsletterSubscribe variant="footer" />
     </section>
     <div class="footer-links">
@@ -578,8 +579,12 @@ const selling = isSellerComplete();
   });
  </script>
  <script>
+  import { bringUpToDate } from '../lib/live';
   import { pageCounter } from '../lib/page-counter';
   import { startVisits, visitsAreOff } from '../lib/visits';
+
+  // Newer launches, entries and words than this page was built with (see lib/live.ts).
+  void bringUpToDate(import.meta.env.PUBLIC_API_BASE_URL ?? '');
 
   // Anonymous visitor numbers and crash reports; silent without a key (see lib/visits.ts).
   startVisits(import.meta.env.PUBLIC_POSTHOG_KEY, import.meta.env.PUBLIC_POSTHOG_EXTRAS_ONE_IN);

@@ -23,6 +23,7 @@ const { boosts, slug, boosted = false, launchDay } = Astro.props;
         data-launch={slug}
         data-boosted={String(boosted)}
         data-launch-day={launchDay?.toISOString()}
+        data-fill-attr="data-launch:slug|data-launch-day:launchDay|aria-label:voteLabel"
         aria-pressed={boosted ? 'true' : 'false'}
         aria-label={`Boost ${slug}, ${boosts.toLocaleString('en-US')} votes${boosted ? ', boosted' : ''}`}
         title="Vote for this launch"
@@ -37,7 +38,7 @@ const { boosts, slug, boosted = false, launchDay } = Astro.props;
             </svg>
             <span class="boost-shine" aria-hidden="true"></span>
         </span>
-        <span class="boost-count" data-boost-count-wrap><span class="boost-count-inner" data-boost-count>{boosts.toLocaleString('en-US')}</span></span>
+        <span class="boost-count" data-boost-count-wrap><span class="boost-count-inner" data-boost-count data-fill="votes">{boosts.toLocaleString('en-US')}</span></span>
     </button>
     <p class="boost-note" data-boost-note role="status" aria-live="polite" hidden></p>
 </div>
@@ -46,6 +47,7 @@ const { boosts, slug, boosted = false, launchDay } = Astro.props;
     import { VOTE_REFUSALS, boostLaunch, liveCounts, myVotes } from '../lib/boost';
     import { clearMakerSignIn, readMakerSignIn } from '../lib/maker-session';
     import { voteState } from '../lib/vote-rules';
+    import { LIVE_EVENT } from '../lib/live';
 
     const apiBase = ((import.meta as unknown as { env?: Record<string, string> }).env?.PUBLIC_API_BASE_URL ?? '').trim();
 
@@ -121,6 +123,7 @@ const { boosts, slug, boosted = false, launchDay } = Astro.props;
         button.classList.add('is-settling');
     }
 
+    function bootBoost(): void {
     for (const button of Array.from(document.querySelectorAll<HTMLElement>('[data-boost]'))) {
         if (button.dataset.boostWired === '1') continue;
         button.dataset.boostWired = '1';
@@ -227,4 +230,9 @@ const { boosts, slug, boosted = false, launchDay } = Astro.props;
             }
         });
     }
+    }
+
+    bootBoost();
+    // Parts of the page can be swapped for newer ones (lib/live.ts); their buttons start fresh.
+    document.addEventListener(LIVE_EVENT, bootBoost);
 </script>

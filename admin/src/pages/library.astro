@@ -1,0 +1,173 @@
+---
+/* The library by hand: add, change, hide, show again, picture. Backend: routes/admin-library.ts. */
+import AdminLayout from '../layouts/AdminLayout.astro';
+const FIELDS = [
+  { name: 'name', label: 'Name', max: 120 }, { name: 'category', label: 'Kind', max: 60 },
+  { name: 'tagline', label: 'One line about it', max: 200, wide: true }, { name: 'credit', label: 'Who made it', max: 120 },
+  { name: 'goodToKnow', label: 'Good to know (may stay empty)', max: 300 }, { name: 'editorNote', label: 'Why it is here (may stay empty)', max: 600, wide: true, long: true },
+];
+---
+<AdminLayout title="Library" description="Sites in the library">
+  <main class="desk">
+    <div class="admin-header"><h1>Library</h1><p>A change here is on the site at once. No release needed.</p></div>
+    <div class="desk-bar">
+      <button type="button" class="control-button is-main" data-list="shown" aria-pressed="true">In the library</button>
+      <button type="button" class="control-button" data-list="hidden" aria-pressed="false">Hidden</button>
+      <button type="button" class="control-button" data-list="scans" aria-pressed="false">Asked for by visitors</button>
+      <button type="button" class="control-button is-main" id="add">Add a site</button>
+    </div>
+    <p class="desk-say" id="pageSay" role="status">Loading…</p>
+    <ul class="desk-list" id="list"></ul>
+    <div class="desk-bar"><button type="button" class="control-button" id="more" hidden>Show more</button><span></span></div>
+    <template id="item">
+      <li class="desk-item" data-picture>
+        <div>
+          <img class="desk-shot" alt="" width="320" height="200" />
+          <label class="control-button desk-pick"><span>Change picture</span><input type="file" accept="image/*" class="sr-only" data-file /></label>
+        </div>
+        <form class="desk-form" novalidate>
+          <div class="desk-do desk-top"><h2 data-title></h2><a class="desk-note" data-open target="_blank" rel="noopener">Open its page</a></div>
+          <div class="desk-fields">
+            <label class="wide" data-url-field>Address<input class="form-input" type="url" name="url" placeholder="https://" maxlength="500" /></label>
+            {FIELDS.map((field) => (
+              <label class:list={[{ wide: field.wide }]}>{field.label}
+                {field.long ? <textarea class="form-input" name={field.name} maxlength={field.max}></textarea> : <input class="form-input" type="text" name={field.name} maxlength={field.max} />}
+              </label>
+            ))}
+          </div>
+          <div class="desk-do desk-foot">
+            <button type="submit" class="control-button is-main" data-save>Save</button>
+            <button type="button" class="control-button" data-hide>Hide</button>
+          </div>
+          <p class="desk-say" data-say role="status"></p>
+        </form>
+      </li>
+    </template>
+  </main>
+  <script>
+    import { toJpeg } from '../lib/picture';
+
+    type Site = { host: string; url: string; name: string; tagline: string; category: string; credit: string; editorNote: string; goodToKnow: string; hidden: boolean; reviewed: boolean; hasPicture: boolean; pictureTakenAt: string | null };
+    const NAMES = ['name', 'category', 'tagline', 'credit', 'goodToKnow', 'editorNote'] as const;
+    const list = document.getElementById('list') as HTMLUListElement;
+    const pageSay = document.getElementById('pageSay') as HTMLParagraphElement;
+    const item = document.getElementById('item') as HTMLTemplateElement;
+    const more = document.getElementById('more') as HTMLButtonElement;
+    const tabs = [...document.querySelectorAll<HTMLButtonElement>('[data-list]')];
+    let which = 'shown';
+    let page = 1;
+    const say = (where: HTMLElement, text: string, bad = false) => { where.textContent = text; where.toggleAttribute('data-bad', bad); };
+    const REASONS: Record<string, string> = {
+      already_there: 'That site is already in the library, perhaps hidden.', owner_removed: 'Its owner asked us to take it out, so it cannot come back.',
+      picture_too_large: 'That picture is still too large.', not_a_jpeg: 'That file could not be read as a picture.', not_found: 'That site is not there any more. Reload the page.',
+    };
+    const LABELS: Record<string, string> = { url: 'the address', name: 'the name', category: 'the kind', tagline: 'the line about it', credit: 'who made it', goodToKnow: 'good to know', editorNote: 'why it is here' };
+
+    async function send(path: string, method: string, body?: unknown): Promise<Record<string, unknown>> {
+      const response = await window.adminAPI.fetch(path, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+      const answer = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+      if (!response.ok) {
+        const field = LABELS[String(answer.field)];
+        throw new Error(field ? `Please look at ${field}.` : REASONS[String(answer.error)] ?? 'That was not saved. Nothing changed.');
+      }
+      return answer;
+    }
+
+    function show(site: Site | null): HTMLElement {
+      const part = (item.content.cloneNode(true) as DocumentFragment).firstElementChild as HTMLElement;
+      const find = <T extends HTMLElement>(selector: string) => part.querySelector(selector) as T;
+      const form = find<HTMLFormElement>('form');
+      const told = find('[data-say]');
+      const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
+      const path = () => `/admin/library/${encodeURIComponent(site!.host)}`;
+      const paint = () => {
+        find('[data-title]').textContent = site ? site.host : 'A new site';
+        find('[data-url-field]').hidden = Boolean(site);
+        find('[data-hide]').hidden = !site;
+        find('[data-hide]').textContent = site?.hidden ? 'Show again' : 'Hide';
+        find('[data-save]').textContent = site ? (site.reviewed ? 'Save' : 'Put it in the library') : 'Put it in the library';
+        const open = find<HTMLAnchorElement>('[data-open]');
+        open.hidden = !site || site.hidden || !site.reviewed;
+        if (site) open.href = `https://www.whyknot.live/sites/${encodeURIComponent(site.host)}/`;
+        const shot = find<HTMLImageElement>('.desk-shot');
+        find<HTMLInputElement>('[data-file]').disabled = !site;
+        if (site?.hasPicture) shot.src = `${window.adminAPI.baseURL.replace(/\/api$/, '')}/pages/pictures/${encodeURIComponent(site.host)}?v=${Date.parse(site.pictureTakenAt ?? '')}`;
+        else shot.removeAttribute('src');
+      };
+      if (site) for (const name of NAMES) field(name).value = site[name];
+      const run = async (button: HTMLButtonElement | HTMLInputElement, work: () => Promise<string>) => {
+        button.disabled = true;
+        try { say(told, await work()); } catch (error) { say(told, error instanceof Error ? error.message : 'That did not go through.', true); }
+        button.disabled = false;
+        paint();
+      };
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        void run(find<HTMLButtonElement>('[data-save]'), async () => {
+          const words = Object.fromEntries(NAMES.map((name) => [name, field(name).value])) as Record<(typeof NAMES)[number], string>;
+          if (site?.reviewed) {
+            await send(path(), 'PATCH', words);
+            Object.assign(site, words);
+            return 'Saved. It is on the site now.';
+          }
+          const answer = await send('/admin/library', 'POST', { ...words, url: site ? site.url : field('url').value });
+          site = { ...words, host: String(answer.host), url: field('url').value, hidden: false, reviewed: true, hasPicture: site?.hasPicture ?? false, pictureTakenAt: site?.pictureTakenAt ?? null };
+          return 'It is in the library now. Add a picture next.';
+        });
+      });
+      find('[data-hide]').addEventListener('click', (event) => void run(event.currentTarget as HTMLButtonElement, async () => {
+        await send(`${path()}/hidden`, 'POST', { hidden: !site!.hidden });
+        site!.hidden = !site!.hidden;
+        return site!.hidden ? 'Hidden. Press “Show again” to bring it back.' : 'It is back in the library.';
+      }));
+      find<HTMLInputElement>('[data-file]').addEventListener('change', (event) => {
+        const input = event.currentTarget as HTMLInputElement;
+        const file = input.files?.[0];
+        if (!file || !site) return;
+        void run(input, async () => {
+          await send(`${path()}/picture`, 'PUT', { jpeg: await toJpeg(file) });
+          site!.hasPicture = true;
+          site!.pictureTakenAt = new Date().toISOString();
+          input.value = '';
+          return 'The new picture is on the site now.';
+        });
+      });
+      paint();
+      return part;
+    }
+
+    async function load() {
+      say(pageSay, 'Loading…');
+      try {
+        const answer = await send(`/admin/library?list=${which}&page=${page}`, 'GET');
+        const parts = (answer.sites as Site[]).map(show);
+        if (page === 1) list.replaceChildren(...parts); else list.append(...parts);
+        more.hidden = page >= Number(answer.pages);
+        const total = Number(answer.total);
+        say(pageSay, total === 0 ? 'Nothing here.' : `${total} site${total === 1 ? '' : 's'}`);
+      } catch { say(pageSay, 'The library does not load right now. Nothing was changed.', true); }
+    }
+    for (const tab of tabs) tab.addEventListener('click', () => {
+      which = tab.dataset.list ?? 'shown'; page = 1;
+      for (const other of tabs) { other.setAttribute('aria-pressed', String(other === tab)); other.classList.toggle('is-main', other === tab); }
+      void load();
+    });
+    more.addEventListener('click', () => { page += 1; void load(); });
+    (document.getElementById('add') as HTMLButtonElement).addEventListener('click', () => {
+      const part = show(null);
+      list.prepend(part);
+      (part.querySelector('[name=url]') as HTMLInputElement).focus();
+    });
+
+    async function begin() {
+      try {
+        if (!(await window.adminAPI.isAuthenticated(true))) { window.location.href = '/'; return; }
+        await load();
+      } catch {
+        say(pageSay, 'The sign-in check failed. Check your connection and reload the page. Nothing was changed.', true);
+      }
+    }
+    (document.getElementById('logoutBtn') as HTMLButtonElement).addEventListener('click', () => { void window.adminAPI.logout(); });
+    void begin();
+  </script>
+</AdminLayout>

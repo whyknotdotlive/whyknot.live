@@ -1,0 +1,98 @@
+---
+/* Words on the public site: write a draft, publish it, go back. Backend: routes/admin-texts.ts. */
+import AdminLayout from '../layouts/AdminLayout.astro';
+---
+<AdminLayout title="Words" description="Words on the public site">
+  <main class="desk">
+    <div class="admin-header"><h1>Words</h1><p>What you publish here is on the site at once. No release needed.</p></div>
+    <p class="desk-say" id="pageSay" role="status">Loading…</p>
+    <ul class="desk-list" id="list"></ul>
+    <template id="item">
+      <li class="desk-item">
+        <div><h2 data-where></h2><p class="desk-note" data-state></p></div>
+        <div class="desk-fields"><label class="wide"><span data-label>Words</span><input class="form-input" type="text" data-words autocomplete="off" /></label></div>
+        <div class="desk-do">
+          <button type="button" class="control-button" data-save>Keep as draft</button>
+          <button type="button" class="control-button is-main" data-publish>Publish</button>
+          <button type="button" class="control-button" data-undo>Go back one version</button>
+          <span class="desk-note" data-count></span>
+        </div>
+        <p class="desk-say" data-say role="status"></p>
+      </li>
+    </template>
+  </main>
+  <script>
+    type Words = { key: string; where: string; max: number; builtIn: string; published: string | null; draft: string | null; earlier: number };
+    const list = document.getElementById('list') as HTMLUListElement;
+    const pageSay = document.getElementById('pageSay') as HTMLParagraphElement;
+    const item = document.getElementById('item') as HTMLTemplateElement;
+    const say = (where: HTMLElement, text: string, bad = false) => { where.textContent = text; where.toggleAttribute('data-bad', bad); };
+    const REASONS: Record<string, string> = { too_long: 'That is too long for its place.', empty: 'Write something first.', changed_meanwhile: 'Somebody changed this meanwhile. Reload and look again.', nothing_to_undo: 'There is no earlier version.' };
+
+    async function send(path: string, method: string, body?: unknown): Promise<Record<string, unknown>> {
+      const response = await window.adminAPI.fetch(path, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+      const answer = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+      if (!response.ok) throw new Error(REASONS[String(answer.error)] ?? 'That was not saved. Nothing changed.');
+      return answer;
+    }
+
+    function show(words: Words): HTMLElement {
+      const part = (item.content.cloneNode(true) as DocumentFragment).firstElementChild as HTMLElement;
+      const find = <T extends HTMLElement>(mark: string) => part.querySelector(`[${mark}]`) as T;
+      const input = find<HTMLInputElement>('data-words');
+      const told = find('data-say');
+      const live = () => words.published ?? words.builtIn;
+      const paint = () => {
+        find('data-where').textContent = words.where;
+        find('data-state').textContent = `On the site now: “${live()}”${words.published ? '' : ' (built in)'}`;
+        find('data-label').textContent = words.draft ? 'Draft' : 'New words';
+        find('data-count').textContent = `${input.value.length} of ${words.max}`;
+        find<HTMLButtonElement>('data-undo').disabled = words.earlier === 0;
+      };
+      input.maxLength = words.max;
+      input.value = words.draft ?? live();
+      input.addEventListener('input', paint);
+      const run = async (button: HTMLButtonElement, work: () => Promise<string>) => {
+        button.disabled = true;
+        try { say(told, await work()); } catch (error) { say(told, error instanceof Error ? error.message : 'That did not go through.', true); }
+        button.disabled = false;
+        paint();
+      };
+      const keep = async () => { words.draft = String((await send(`/admin/texts/${words.key}`, 'PUT', { text: input.value })).draft); input.value = words.draft; };
+      find('data-save').addEventListener('click', (event) => void run(event.currentTarget as HTMLButtonElement, async () => { await keep(); return 'Kept as a draft. Nobody else sees it yet.'; }));
+      find('data-publish').addEventListener('click', (event) => void run(event.currentTarget as HTMLButtonElement, async () => {
+        if (input.value.trim() === live()) return 'These words are already on the site.';
+        await keep();
+        await send(`/admin/texts/${words.key}/publish`, 'POST', { text: words.draft });
+        words.published = words.draft; words.draft = null; words.earlier += 1;
+        return 'Published. It is on the site now.';
+      }));
+      find('data-undo').addEventListener('click', (event) => void run(event.currentTarget as HTMLButtonElement, async () => {
+        words.published = (await send(`/admin/texts/${words.key}/undo`, 'POST')).published as string | null;
+        words.earlier -= 1; words.draft = null; input.value = live();
+        return 'The earlier words are back on the site.';
+      }));
+      paint();
+      return part;
+    }
+
+    async function load() {
+      try {
+        const answer = await send('/admin/texts', 'GET');
+        list.replaceChildren(...(answer.texts as Words[]).map(show));
+        say(pageSay, '');
+      } catch { say(pageSay, 'The words do not load right now. Nothing was changed.', true); }
+    }
+
+    async function begin() {
+      try {
+        if (!(await window.adminAPI.isAuthenticated(true))) { window.location.href = '/'; return; }
+        await load();
+      } catch {
+        say(pageSay, 'The sign-in check failed. Check your connection and reload the page. Nothing was changed.', true);
+      }
+    }
+    (document.getElementById('logoutBtn') as HTMLButtonElement).addEventListener('click', () => { void window.adminAPI.logout(); });
+    void begin();
+  </script>
+</AdminLayout>

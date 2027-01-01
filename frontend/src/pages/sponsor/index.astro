@@ -5,6 +5,7 @@
    then opens Razorpay checkout (the CheckoutButton pattern, inline). */
 import Layout from '../../layouts/Layout.astro';
 import Cord from '../../components/Cord.astro';
+import Text from '../../components/Text.astro';
 import AccordionItem from '../../components/AccordionItem.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import SectionHeader from '../../components/SectionHeader.astro';
@@ -67,8 +68,8 @@ const TIERS = [
     <div class="container section">
         <Breadcrumbs trail={[{ label: 'Sponsor' }]} />
         <header class="sponsor-head">
-            <h1>Hang beside the best of the week</h1>
-            <p>Three places, each labelled Sponsored. None of them can move a rank. They are not on sale yet.</p>
+            <h1><Text k="sponsor.title" /></h1>
+            <p><Text k="sponsor.line" /></p>
             <a class="btn btn-lg" href="/#waitlist">Tell me when they open</a>
         </header>
         <div class="sponsor-map" aria-hidden="true">

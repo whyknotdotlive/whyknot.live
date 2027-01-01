@@ -14,7 +14,8 @@ export function initBoard(root: ParentNode = document): void {
     })
 
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const hanging = [...root.querySelectorAll<HTMLElement>('[data-hanging]')]
+    const hanging = [...root.querySelectorAll<HTMLElement>('[data-hanging]:not([data-hung])')]
+    hanging.forEach((site) => site.setAttribute('data-hung', ''))
 
     // A vote is weight. The vote button sets aria-pressed only after the server has answered.
     for (const site of hanging) {

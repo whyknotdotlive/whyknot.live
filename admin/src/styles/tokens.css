@@ -57,22 +57,22 @@
     --color-neutral-50: #f5f8f9;
 
     /* Light theme semantic. Page is a soft teal-white; cards and surfaces stay white. */
-    --color-bg: #fbfefe;
-    --color-bg-alt: var(--color-accent-50);
+    --color-bg: #e1f6f5;
+    --color-bg-alt: #d0f0f1;
     --color-surface: #ffffff;
-    --color-surface-alt: #f2fbfa;
-    --color-border: #cfe4e2;
+    --color-surface-alt: #ecf9f8;
+    --color-border: #c5e3e4;
 
-    --color-text: #092a28;
+    --color-text: #062c31;
     /* improved contrast */
-    --color-text-muted: #486664;
+    --color-text-muted: #375c60;
     --color-text-inverse: #ffffff;
     --color-link: var(--color-blue-600);
     --color-link-hover: var(--color-blue-700);
 
     --color-accent: var(--color-accent-400);
     --color-accent-emphasis: var(--color-accent-300);
-    --color-accent-contrast: #042726;
+    --color-accent-contrast: #04292e;
 
     /* Role aliases (Material 3 inspired) */
     --color-primary: var(--color-accent-100);
@@ -151,59 +151,59 @@
     /* Reference curves (REVERSE-ENGINEER §10 step 2): page/vote entrances and settles. */
     --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
     --ease-bounce: cubic-bezier(0.3, 1.6, 0.5, 1);
-    --shadow-sm: 0 1px 2px -1px rgba(49, 67, 72, .15);
-    --shadow-md: 0 4px 12px -2px rgba(49, 67, 72, .18);
-    --shadow-lg: 0 8px 28px -4px rgba(49, 67, 72, .28);
+    --shadow-sm: 0 1px 2px rgba(4, 60, 66, .08), 0 8px 16px -10px rgba(4, 70, 78, .28);
+    --shadow-md: 0 2px 3px rgba(4, 60, 66, .1), 0 22px 34px -14px rgba(4, 70, 78, .36);
+    --shadow-lg: 0 2px 4px rgba(4, 60, 66, .1), 0 36px 50px -20px rgba(4, 70, 78, .46);
 
     /* Radius & typography */
-    --radius-xs: 2px;
-    --radius-sm: 4px;
-    --radius-md: 6px;
-    /* One launch row on the ranked board (Jay's pick, 5 Dec 2026: 8px, not a card). */
-    --radius-row: 8px;
-    --radius-lg: 12px;
-    --radius-xl: 16px;
+    --radius-xs: 4px;
+    --radius-sm: 8px;
+    --radius-md: 14px;
+    /* One launch row on the ranked board. */
+    --radius-row: 22px;
+    --radius-lg: 26px;
+    --radius-xl: 36px;
     --radius-full: 999px;
 
-    /* Typography Rule: Exactly 3 fonts across platform */
-    --font-display: "Bebas Neue", sans-serif;
-    --font-sans: "Outfit", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    /* Two families: one speaks, one explains. */
+    --font-display: "Unbounded", "Onest", system-ui, sans-serif;
+    --font-sans: "Onest", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-    --font-hand: "Caveat", "Segoe Print", "Bradley Hand", cursive;
+    --font-hand: var(--font-sans);
 
     /* Type scale (rem). Values are the ones the shipped CSS already used; tokens.css owns them.
        Fixed steps: xs..4xl were the product-primitive scale, ui..display-sm cover the literal sizes
        that repeated across component CSS. Fluid steps keep the clamp() from the headings they came from. */
-    --text-xs: 0.72rem;
-    --text-sm: 0.82rem;
-    --text-md: 0.95rem;
+    --text-xs: 0.8125rem;
+    --text-sm: 0.9rem;
+    --text-md: 1rem;
     --text-lg: 1.08rem;
     --text-xl: 1.32rem;
     --text-2xl: 1.7rem;
     --text-3xl: 2.2rem;
     --text-4xl: 2.9rem;
-    --text-ui: 0.875rem;          /* controls and secondary UI, same as --input-font-size */
+    --text-ui: 0.96875rem;          /* controls and secondary UI, same as --input-font-size */
     --text-base: 1rem;            /* body */
     --text-lead: 1.125rem;        /* lead paragraph */
     --text-title-sm: 1.25rem;     /* card and dialog titles */
     --text-title: 1.5rem;
     --text-title-lg: 2rem;
     --text-display-sm: 2.5rem;
-    --text-section: clamp(1.6rem, 3vw, 2.2rem);      /* .section-title */
-    --text-display: clamp(2.25rem, 6vw, 3.55rem);    /* site-header h1 */
+    --text-section: clamp(1.8rem, 3.6vw, 2.75rem);      /* .section-title */
+    --text-display: clamp(2.7rem, 8.4vw, 6.6rem);    /* site-header h1 */
     --leading-tight: 1.15;
     --leading-base: 1.55;
 
     /* Canonical Form Control Tokens — Anti-Slop, 8pt Grid */
-    --input-height-sm: 2rem;            /* 32px compact */
-    --input-height: 2.375rem;           /* 38px standard */
-    --input-height-lg: 2.75rem;         /* 44px command/hero */
-    --input-radius: 6px;
-    --input-radius-sm: 4px;
-    --input-padding-x: 0.75rem;         /* 12px */
+    --input-height-sm: 2.75rem;         /* 44px: nothing to press is smaller */
+    --input-height: 3rem;               /* 48px standard */
+    --input-height-lg: 3.75rem;         /* 60px main action */
+    --input-radius: 16px;
+    --input-radius-sm: 12px;
+    --input-padding-x: 1.125rem;        /* 18px */
     --input-padding-y: 0.5rem;          /* 8px */
-    --input-font-size: var(--text-ui);  /* 14px */
-    --input-font-size-sm: 0.8125rem;    /* 13px */
+    --input-font-size: 1rem;            /* 16px: phones do not zoom in */
+    --input-font-size-sm: 0.9375rem;    /* 15px */
     --input-bg: var(--color-surface-container-low);
     --input-border: var(--color-outline-variant);
     --input-border-hover: color-mix(in srgb, var(--color-accent-400) 45%, var(--color-outline-variant));
@@ -211,13 +211,13 @@
     --input-focus-ring: 0 0 0 1px var(--color-accent-400), 0 1px 2px rgba(32, 197, 181, 0.12);
 
     /* Canonical Chip & Tag Tokens — Linear Precision Spec */
-    --chip-height-sm: 1.5rem;           /* 24px micro */
-    --chip-height: 1.75rem;             /* 28px standard */
-    --chip-height-lg: 2.125rem;         /* 34px choice */
-    --chip-radius: 6px;
-    --chip-radius-sm: 4px;
-    --chip-padding-x: 0.625rem;         /* 10px */
-    --chip-font-size: 0.78rem;          /* ~12.5px */
+    --chip-height-sm: 1.75rem;          /* 28px, a label, never a control */
+    --chip-height: 2.75rem;             /* 44px */
+    --chip-height-lg: 3rem;             /* 48px choice */
+    --chip-radius: 14px;
+    --chip-radius-sm: 10px;
+    --chip-padding-x: 1rem;             /* 16px */
+    --chip-font-size: 0.96875rem;       /* 15.5px */
     --chip-bg: var(--color-surface-container-low);
     --chip-border: var(--color-outline-variant);
     --chip-selected-bg: rgba(32, 197, 181, 0.12);
@@ -231,7 +231,23 @@
     --note-rotate: -1.5deg;
 
     /* Layout */
-    --page-max-width: 72rem;
+    --page-max-width: 80rem;
+
+    /* The cord: turquoise to blue, the gradient of the word "click" with depth at both ends. */
+    --cord-1: #16a89b;
+    --cord-2: #40dccd;
+    --cord-3: #4fd9f3;
+    --cord-4: #2f8fca;
+    --cord-shade: rgba(4, 61, 68, .38);
+    --cord-light: rgba(255, 255, 255, .6);
+    --cord-side: linear-gradient(90deg, #14968b, #5fe9db 45%, #2aa9c4);
+    --cord-fill: linear-gradient(140deg, #20c5b5, #56e4d5 46%, #55e2fa);
+    --on-cord: #04292e;
+    --stage: radial-gradient(90% 46rem at 72% 10rem, #ffffff 0, #d9f6f4 55%, #c6eef2 100%);
+    --hole: radial-gradient(circle, #05363c 0 46%, #8fb9bb 48% 70%, #e9f6f5 72%);
+    --solid: #062c31;
+    --on-solid: #eafffc;
+    --quiet: #d3f5f2;
 
     /* Canonical 8pt Spacing Grid Tokens */
     --space-0-5: 0.125rem; /* 2px */
@@ -311,31 +327,31 @@
 }
 
 :root[data-theme=dark] {
-    --color-bg: #0c1f1d;
-    --color-bg-alt: #0f2624;
-    --color-surface: #163330;
-    --color-surface-alt: #1c3e3a;
-    --color-border: #1a4946;
+    --color-bg: #04191d;
+    --color-bg-alt: #06262c;
+    --color-surface: #0b2c32;
+    --color-surface-alt: #103a41;
+    --color-border: #17454d;
 
-    --color-text: #c5efe9;
-    --color-text-muted: #7bd2c6;
+    --color-text: #e8fbf9;
+    --color-text-muted: #a3c6c8;
     --color-text-inverse: #061716;
     --color-link: var(--color-blue-100);
     --color-link-hover: var(--color-blue-50);
 
     --color-accent: var(--color-accent-300);
     --color-accent-emphasis: var(--color-accent-200);
-    /* keep on-accent text light for readability on vibrant gradients */
-    --color-accent-contrast: #ffffff;
+    /* Turquoise is a light colour in both themes: words on it stay dark. */
+    --color-accent-contrast: #04292e;
 
     /* Override gradient title for dark theme */
     --gradient-title: var(--gradient-title-dark);
 
     /* Dark role aliases - high contrast text on fills */
     --color-primary: var(--color-accent-400);
-    --color-on-primary: #ffffff;
+    --color-on-primary: #04292e;
     --color-primary-container: var(--color-accent-400);
-    --color-on-primary-container: #ffffff;
+    --color-on-primary-container: #04292e;
     --color-secondary: var(--color-blue-800);
     --color-on-secondary: #ffffff;
     --color-secondary-container: var(--color-blue-800);
@@ -378,7 +394,14 @@
     --color-danger-ink: #ffb3ac;
     --color-danger-bg: color-mix(in srgb, #e04f44 14%, transparent);
     --color-danger-border: #e04f44;
-    --color-on-accent: #ffffff;
+    --color-on-accent: #04292e;
+    --stage: radial-gradient(90% 48rem at 72% 10rem, #0d4650 0, #06262c 55%, #04191d 100%);
+    --solid: #56e4d5;
+    --on-solid: #04242a;
+    --quiet: #124851;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 16px -10px rgba(0, 0, 0, .6);
+    --shadow-md: 0 2px 3px rgba(0, 0, 0, .3), 0 26px 40px -14px rgba(0, 0, 0, .7);
+    --shadow-lg: 0 2px 4px rgba(0, 0, 0, .3), 0 40px 56px -18px rgba(0, 0, 0, .8);
     --color-on-accent-muted: color-mix(in srgb, var(--color-on-accent) 70%, var(--color-accent-200));
 
     /* Handwritten notes stay legible on dark surfaces. */

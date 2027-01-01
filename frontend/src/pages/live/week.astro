@@ -1,0 +1,8 @@
+---
+/* Template of /launches/ for the server to fill (backend/src/routes/live-pages.ts). Not a page for people. */
+import Layout from '../../layouts/Layout.astro';
+import WeekBoard from '../../components/WeekBoard.astro';
+---
+<Layout title="This week | WhyKnot" description="This week on WhyKnot." noindex>
+    <div data-pagefind-ignore="all"><WeekBoard launches={[]} template /></div>
+</Layout>
