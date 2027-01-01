@@ -19,7 +19,7 @@ function makeTypeTexture(line: string): { canvas: HTMLCanvasElement; redraw: () 
     const draw = (theme: string) => {
         if (!ctx) return;
         ctx.clearRect(0, 0, c.width, c.height);
-        ctx.font = "italic 700 120px 'Bebas Neue', system-ui, sans-serif";
+        ctx.font = "700 120px Unbounded, system-ui, sans-serif";
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = theme === 'dark' ? '#c5efe9' : '#092a28';

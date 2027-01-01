@@ -45,24 +45,17 @@ describe('Waitlist welcome email voice and typography', () => {
         }
     })
 
-    it('uses sans-serif body typography, Bebas Neue display headings, and monospace #position', () => {
+    it('uses the site's reading letters, loads none from another company, and keeps monospace #position', () => {
         const html = generateWaitlistWelcomeEmail({ email: 'reader@example.com', position: 42 })
 
         assert.match(
             html,
-            /body\s*\{[^}]*font-family:\s*'Outfit',\s*system-ui,\s*-apple-system,\s*'Segoe UI',\s*Roboto,\s*'Helvetica Neue',\s*Arial,\s*sans-serif;/,
+            /body\s*\{[^}]*font-family:\s*Onest,\s*system-ui,\s*-apple-system,\s*'Segoe UI',\s*Roboto,\s*'Helvetica Neue',\s*Arial,\s*sans-serif;/,
             'CSS body rule must use canonical sans-serif reading stack',
         )
-        assert.doesNotMatch(
-            html,
-            /body\s*\{[^}]*Bebas Neue/,
-            'CSS body rule must not use Bebas Neue',
-        )
-        assert.match(
-            html,
-            /<h1 style="[^"]*font-family: 'Bebas Neue', sans-serif;/,
-            'display heading must keep Bebas Neue',
-        )
+        // The look changed its letters, and a mail must not tell another company that it was opened.
+        assert.doesNotMatch(html, /fonts\.(googleapis|gstatic)\.com/, 'a mail loads no remote letters')
+        assert.match(html, /<h1 style="[^"]*font-family: Onest, system-ui/, 'the heading speaks in the same letters')
         assert.match(
             html,
             /<p style="[^"]*font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;[^"]*font-variant-numeric: tabular-nums;[^"]*">\s*#42\s*<\/p>/,
@@ -105,7 +98,7 @@ describe('Waitlist welcome email voice and typography', () => {
         }
         assert.match(
             sampleHtml,
-            /body\s*\{[^}]*font-family:\s*'Outfit',\s*system-ui,/,
+            /body\s*\{[^}]*font-family:\s*Onest,\s*system-ui,/,
             'preview sample body must use sans-serif stack',
         )
         assert.match(

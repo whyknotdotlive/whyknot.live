@@ -184,7 +184,7 @@
     width: 100%;
 }
 .hero-cover-content .gateway-title {
-    font-family: var(--font-display, "Bebas Neue", sans-serif);
+    font-family: var(--font-display);
     font-size: clamp(3.4rem, 9.2vw, 6.8rem);
     line-height: 0.94;
     letter-spacing: 0.02em;
@@ -456,7 +456,7 @@
 }
 
 .hero-prism-copy .gateway-title {
-    font-family: var(--font-display, "Bebas Neue", sans-serif);
+    font-family: var(--font-display);
     font-size: clamp(2.8rem, 6.4vw, 5.2rem);
     line-height: 0.98;
     letter-spacing: 0.02em;

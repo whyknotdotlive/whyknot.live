@@ -118,9 +118,14 @@ Internal failures are logged in full server-side and returned as `{"error":"serv
 
 | Method | Path | Purpose |
 |---|---|---|
-| `POST` | `/api/auth/maker/request` | `{email, makerHandle?, listingKeys?}`. Mails one message: a single-use link (15 minutes), or why there is none. The answer is the same for every address. A first sign-in for a handle with listings needs the key of its first approved listing, or the email on its approved claim. 503 when the unique indexes are missing. |
-| `POST` | `/api/auth/maker/verify` | `{token}` from the link. Returns the sign-in (30 days). |
+| `POST` | `/api/auth/maker/request` | `{email, makerHandle?, listingKeys?, back?, for?}`. `back` is a path on our own site and `for` one of `vote`, `comment`, `review`, `claim`, `submit`; both travel in the link. Mails one message: a single-use link (15 minutes), or why there is none. The answer is the same for every address. A first sign-in for a handle with listings needs the key of its first approved listing, or the email on its approved claim. 503 when the unique indexes are missing. |
+| `POST` | `/api/auth/maker/verify` | `{token, makerHandle?}`. Returns the sign-in (30 days) and `isNew`. A new person's link answers 409 `handle_needed` until a name is sent, and 409 `handle_taken` for one that is not free; the link stays good, for ten names. |
 | `POST` | `/api/auth/maker/signout-all` | Sign-in as bearer. Ends that maker's sign-ins on every device. |
+| `GET` | `/api/me` | Sign-in as bearer. `{handle, email}`. |
+| `GET` | `/api/me/launches` | Own launches with state, place among their week, votes and unanswered questions. |
+| `GET` | `/api/me/export` | Everything the account gave us, as a JSON file. |
+| `POST` | `/api/me/delete/ask` | `{handle}`. Mails a link (15 minutes). 409 `plan_running` while a paid plan runs. |
+| `POST` | `/api/me/delete` | `{token}` from that mail. Deletes the account step by step; 503 `not_finished` means press again. |
 | `GET` | `/api/submit/handle/:handle` | `{taken, account}`, for the submit form's early warning. |
 | `POST` | `/api/admin/makers` | Admin. `{handle, email, replace?}` gives a handle to an email. |
 

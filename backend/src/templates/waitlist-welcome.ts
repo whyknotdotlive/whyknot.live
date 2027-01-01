@@ -9,7 +9,7 @@ export interface WaitlistEmailProps {
   position?: number
 }
 
-const FONT_SANS = "'Outfit', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
+const FONT_SANS = "Onest, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
 const FONT_MONO = "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace"
 
 // Sanitize email for safe HTML display (prevent XSS)
@@ -59,9 +59,6 @@ export function generateWaitlistWelcomeEmail(props: WaitlistEmailProps): string 
   </style>
   <![endif]-->
   <title>Welcome to whyknot.live</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
   <style>
     * {
       margin: 0;
@@ -115,7 +112,7 @@ export function generateWaitlistWelcomeEmail(props: WaitlistEmailProps): string 
             <!-- Header -->
             <tr>
               <td style="padding: 48px 48px 32px; text-align: center;" class="sm-px-4">
-                <div style="font-family: 'Bebas Neue', sans-serif; font-size: 32px; font-weight: 400; color: ${colors.primary}; letter-spacing: 0.02em; text-transform: uppercase;">
+                <div style="font-family: Onest, system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 32px; font-weight: 800; color: ${colors.primary}; letter-spacing: 0.02em; text-transform: uppercase;">
                   whyknot.live
                 </div>
               </td>
@@ -124,7 +121,7 @@ export function generateWaitlistWelcomeEmail(props: WaitlistEmailProps): string 
             <!-- Main Content -->
             <tr>
               <td style="padding: 0 48px 24px;" class="sm-px-4">
-                <h1 style="margin: 0 0 16px; font-family: 'Bebas Neue', sans-serif; font-size: 36px; font-weight: 400; color: ${colors.onSurface}; line-height: 1.2; letter-spacing: 0.01em; text-transform: uppercase;">
+                <h1 style="margin: 0 0 16px; font-family: Onest, system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 36px; font-weight: 800; color: ${colors.onSurface}; line-height: 1.2; letter-spacing: 0.01em; text-transform: uppercase;">
                   You're in the loop
                 </h1>
                 <p style="margin: 0 0 24px; font-size: 16px; line-height: 1.6; color: ${colors.onSurfaceVariant};">
@@ -155,7 +152,7 @@ export function generateWaitlistWelcomeEmail(props: WaitlistEmailProps): string 
                 <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
                   <tr>
                     <td align="center" style="padding-top: 8px;">
-                      <a href="https://www.whyknot.live" style="display: inline-block; padding: 16px 40px; font-family: 'Bebas Neue', sans-serif; font-size: 18px; font-weight: 400; letter-spacing: 0.02em; text-transform: uppercase; color: ${colors.primaryDark}; background-color: ${colors.primary}; text-decoration: none; border-radius: 8px;">
+                      <a href="https://www.whyknot.live" style="display: inline-block; padding: 16px 40px; font-family: Onest, system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 18px; font-weight: 400; letter-spacing: 0.02em; text-transform: uppercase; color: ${colors.primaryDark}; background-color: ${colors.primary}; text-decoration: none; border-radius: 8px;">
                         Visit Website
                       </a>
                     </td>
