@@ -89,7 +89,8 @@ describe('SCR-04 audit history is one compact line, not an oversized slab', () =
         const at = src.indexOf('profile-history')
         assert.ok(at > 0)
         assert.doesNotMatch(src.slice(at, at + 600), /<EmptyState/, 'audit history must compact to a line')
-        assert.match(src.slice(at, at + 600), /Initial baseline verified/)
+        assert.match(src.slice(at, at + 600), /Earlier checks are not kept/)
+        assert.doesNotMatch(src, /quarterly|telemetry|baseline/i, 'no history or schedule we do not keep')
     })
 })
 
@@ -119,13 +120,13 @@ describe('SCR-33 numeral measures are labelled honestly on both screens', () => 
         assert.match(row, /aria-label=\{`Position \$\{position\}[^`]*newest-first/, 'position must say what it counts')
         assert.match(row, /title=/, 'position numeral carries a visible-measure title')
     })
-    it('the detail fact names the backing-velocity measure, not a bare Week rank', () => {
+    it('the detail fact names what the rank counts, not a bare Week rank', () => {
         const detail = read('launches/[slug].astro')
-        assert.match(detail, /Week backing rank/, 'detail must label the decayed-velocity measure honestly')
+        assert.match(detail, /Week vote rank/, 'detail must say the rank is by votes')
     })
     it('negative control: the bare Week rank label fails', () => {
         const fixture = "{ label: 'Week rank', value: `#${context.weekRank} of ${context.weekTotal}` }"
-        assert.doesNotMatch(fixture, /Week backing rank/)
+        assert.doesNotMatch(fixture, /Week vote rank/)
     })
     it('the Maker section spans the full row instead of a half-width void', () => {
         const detail = read('launches/[slug].astro')
@@ -140,7 +141,7 @@ describe('MakerCard shows the handle once (never duplicated)', () => {
         assert.doesNotMatch(card, /@\{handle\}/, 'handle text line duplicates the name link target')
     })
     it('the name still links to the maker profile', () => {
-        assert.match(card, /href=\{`\/maker\/\$\{handle\}`\}/)
+        assert.match(card, /href=\{`\/maker\/\$\{handle\}\/`\}/)
     })
 })
 
@@ -148,7 +149,7 @@ describe('SCR-05 alternatives page closes with a next step and data-only chips',
     it('the page carries a next-step row from existing links', () => {
         const src = read('alternatives/[slug].astro')
         assert.match(src, /alt-page-next/, 'next-step row class')
-        assert.match(src, /href="\/discover"/, 'browse-all next step reuses the graph\u2019s own link')
+        assert.match(src, /href="\/discover\/"/, 'browse-all next step reuses the graph\u2019s own link')
     })
     it('cards carry category/shared chips from row data only', () => {
         const graph = read('AlternativesGraph.astro', compDir)

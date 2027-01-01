@@ -126,7 +126,10 @@ export async function recheckApprovedClaims(
         // here counts failed (the check result was not recorded) and the run
         // continues with the next claim instead of aborting.
         try {
-            await db.collection('claims').updateOne({ claimId, status: 'approved' }, { $set: set })
+            // Only the run that moves the claim from what it read goes on to tell the watchers.
+            const written = await db.collection('claims').updateOne(
+                { claimId, status: 'approved', lastCheckedAt: claim.lastCheckedAt ?? { $exists: false } }, { $set: set }) as { matchedCount?: number }
+            if (written?.matchedCount === 0) continue
         } catch (err) {
             failed += 1
             apiLogger.error('claim recheck write failed; continuing', {

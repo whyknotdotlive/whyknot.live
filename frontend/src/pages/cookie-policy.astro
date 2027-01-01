@@ -1,39 +1,46 @@
 ---
+import { policyUpdatedLabel } from '../lib/policy-date';
+import { countingOn } from '../lib/counting';
 import Layout from '../layouts/Layout.astro';
 
-import { optionalAnalyticsId } from '../lib/optional-analytics';
-const analyticsEnabled = Boolean(optionalAnalyticsId(import.meta.env.PROD, import.meta.env.PUBLIC_ANALYTICS_ENABLED, import.meta.env.PUBLIC_GOOGLE_ANALYTICS_ID));
-const lastUpdated = "December 28, 2026";
+const lastUpdated = policyUpdatedLabel;
+const counting = countingOn(import.meta.env);
+const summary = counting
+  ? 'WhyKnot sets no cookies unless you agree to Google Analytics. The things this site can keep in your browser, in one table.'
+  : 'WhyKnot sets no cookies. The things this site can keep in your browser, in one table.';
+
 const schema = {
   "@context": "https://schema.org",
   "@type": "WebPage",
   "name": "Cookie Policy - WhyKnot",
-  "description": "What stays in your browser, when optional analytics run, and how to change your choice.",
+  "description": summary,
   "url": "https://www.whyknot.live/cookie-policy/"
 };
 
 const rows = [
   {
     name: "Essential",
-    what: "Maker sign-in and listing edit access",
-    status: "A token stays in this browser and is sent to our API when you use the account or manage a listing. There is no shopping basket.",
+    what: "Sign-in, basket, security and load-balancing cookies",
+    status: "No cookie and no basket. Only a maker signs in: that sign-in, or a listing's edit key, is kept in local storage and sent to our server to show it is you.",
   },
   {
     name: "Analytics",
-    what: "Optional measurement of visits",
-    status: analyticsEnabled ? "Only with your permission. Our own daily page count then runs and Google Analytics may set _ga and _ga_* cookies. We remove those cookies when you turn analytics off. Searches and private report codes are not sent." : "Our own page count runs only after you allow analytics. It records a page and a day, not a visitor. Google Analytics is disabled on this build.",
+    what: "Third-party measurement of who visits and what they read",
+    status: counting
+      ? "PostHog counts visits, clicks, page speed and page errors with no cookie. If you agree, Google Analytics also counts your visit. It uses cookies whose names start with _ga, which last one year and are deleted if you change your answer to no."
+      : "Visit counting is not switched on. PostHog and Google Analytics receive nothing.",
   },
   {
     name: "Preference storage",
-    what: "Your theme, analytics choice, dismissed notice and a random device key for a site watch",
-    status: "Local storage, never sent — except that device key, which this browser sends so a watch is counted and its alert choices are remembered. It holds no name or address, and clearing this site's data removes it.",
+    what: "Your light or dark choice, the dismissed notice, your answer about Google Analytics, a choice not to be counted, a screener result until the tab closes, and one random device key for a profile you watch",
+    status: "Kept in this browser, never sent — except that device key, which this browser sends so a watch is counted and its alert choices are remembered, and a completed screener report, which is also kept on our server and removed after three years. The device key holds no name or address, and clearing this site's data removes it.",
   },
 ];
 ---
 
 <Layout
   title="Cookie Policy - WhyKnot"
-  description="What stays in your browser, when optional analytics run, and how to change your choice."
+  description={summary}
   keywords="cookie policy, local storage, tracking, privacy, WhyKnot"
   schema={schema}
 >
@@ -44,7 +51,8 @@ const rows = [
           <h1 class="page-title">Cookie Policy</h1>
           <p class="last-updated">Last updated: {lastUpdated}</p>
           <p class="intro-text">
-            Here is what this site can keep in your browser and how to change it.
+            {counting ? 'This site sets no cookies unless you agree to Google Analytics.' : 'This site sets no cookies.'} Everything a browser
+            can hold for WhyKnot is in the table below.
           </p>
         </div>
       </div>
@@ -78,15 +86,19 @@ const rows = [
                     {rows.map((row) => (
                       <tr>
                         <th scope="row">{row.name}</th>
-                        <td>{row.what}</td>
-                        <td>{row.status}</td>
+                        <td data-label="What it would be for">{row.what}</td>
+                        <td data-label="On this site">{row.status}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
               <p>
-                Choosing a theme or dismissing the notice does not give permission for analytics.
+                A completed screener report is kept on our server and removed after three years.
+              </p>
+              <p>
+                You can switch visit counting off{counting && ', or change your answer about Google Analytics,'}
+                under Cookie settings at the foot of any page.
               </p>
             </section>
 
@@ -95,7 +107,8 @@ const rows = [
               <button type="button" class="btn btn-outline" data-modal-open="cookie-settings">Change cookie settings</button>
               <p>
                 Clearing this site's data in your browser removes the light or dark choice, the
-                dismissed notice, edit and sign-in tokens and the device key. Turning analytics off in Cookie settings takes effect immediately;
+                dismissed notice, both counting choices, any Google Analytics cookies and the device
+                key in one step. Nothing on our side needs telling;
                 a page's view total is a number with no one attached to it, so there is nothing to
                 undo there.
               </p>

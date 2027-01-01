@@ -27,6 +27,9 @@ export const claimStartCaps = () => ({
     overallPerDay: setting('MAKER_CLAIM_OVERALL_PER_DAY', 30),
 })
 
+/** Emails a stranger can cause to one address each day, per kind of email. */
+export const inboxMailCap = () => setting('MAIL_PER_INBOX_PER_DAY', 3)
+
 export const DAY_MS = 24 * 60 * 60 * 1000
 
 export interface SlotStore {
@@ -73,6 +76,30 @@ export async function withinDailyCaps(
         if (!taken) return false
     }
     return true
+}
+
+/**
+ * One place per thing under a daily cap: asking again for the same thing gets the same answer and
+ * takes no second place, so a retry or two presses at once cannot slip past, or be told two stories.
+ */
+export async function reservePlace(
+    db: { collection(name: string): unknown },
+    at: Date,
+    key: string,
+    cap: number,
+    thing: string
+): Promise<boolean> {
+    const slots = db.collection(MAKER_MAIL_SLOTS_COLLECTION) as SlotStore
+    const full = { key: `day:${at.toISOString().slice(0, 10)}:${key}`, $or: [{ held: thing }, { [`held.${cap - 1}`]: { $exists: false } }] }
+    const take = { $addToSet: { held: thing }, $set: { expiresAt: new Date(at.getTime() + DAY_MS) } }
+    if (await takeSlot(slots, full, take)) return true
+    // Two first presses can both try to create the day's row; the second then finds it.
+    return ((await slots.updateOne(full, take)) as { matchedCount?: number }).matchedCount === 1
+}
+
+/** Whether one more email of this kind may go to this address today, whoever asked for it. */
+export function mayMailInbox(db: { collection(name: string): unknown }, kind: 'claim' | 'newsletter' | 'watch', email: string): Promise<boolean> {
+    return withinDailyCaps(db, new Date(), [[`inbox:${kind}:${email}`, inboxMailCap()]])
 }
 
 /** One IPv6 customer holds a whole /64, so the /64 is the visitor. */

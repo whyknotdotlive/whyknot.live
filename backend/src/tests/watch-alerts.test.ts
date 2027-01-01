@@ -11,6 +11,7 @@
  */
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
+import { Hono } from 'hono'
 import { sign } from 'hono/jwt'
 import { createWatchesRouter } from '../routes/watches'
 import { createAdminReviewsRouter } from '../routes/admin-reviews'
@@ -35,6 +36,8 @@ function matches(row: Row, filter: Row): boolean {
     return Object.entries(filter).every(([key, cond]) => {
         if (key === '$or') return (cond as Row[]).some((sub) => matches(row, sub))
         if (key === '_id') return String(row[key]) === String(cond)
+        // Dotted paths and $ne, as the cleanup after two unsubscribes uses them.
+        if (cond && typeof cond === 'object' && '$ne' in (cond as Row)) return key.split('.').reduce<unknown>((v, part) => (v as Row | undefined)?.[part], row) !== (cond as Row).$ne
         if (cond && typeof cond === 'object' && !Array.isArray(cond) && !(cond instanceof Date)) {
             const c = cond as Row
             if ('$in' in c) return (c.$in as unknown[]).includes(row[key])
@@ -74,7 +77,9 @@ interface FakeState {
 function fakeDb(state: FakeState): WatchAlertsDb {
     let seq = 0
     const siteScans = state.siteScans ?? [{ host: 'acme.test' }, { host: 'other.test' }]
+    const outbox: Row[] = []
     const rowsOf = (name: string): Row[] => {
+        if (name === 'mail_outbox') return outbox
         if (name === 'watches') return state.watches
         if (name === 'reviews') return state.reviews
         if (name === 'watch_alert_sends') return state.sends
@@ -83,6 +88,8 @@ function fakeDb(state: FakeState): WatchAlertsDb {
     }
     return {
         collection: (name: string) => {
+            // The daily mail count has its own tests; here every address is under its limit.
+            if (!['watches', 'reviews', 'watch_alert_sends', 'site_scans', 'mail_outbox'].includes(name)) return { updateOne: async () => ({ matchedCount: 1, modifiedCount: 1 }), createIndex: async () => 'ok' } as never
             const rows = rowsOf(name)
             return {
                 find: (filter: Row) => ({
@@ -96,6 +103,7 @@ function fakeDb(state: FakeState): WatchAlertsDb {
                 findOne: async (filter: Row) => rows.find((r) => matches(r, filter)) ?? null,
                 countDocuments: async (filter: Row) => rows.filter((r) => matches(r, filter)).length,
                 insertOne: async (doc: Row) => {
+                    if (name === 'mail_outbox' && rows.some((r) => r._id === doc._id)) throw Object.assign(new Error('E11000'), { code: 11000 })
                     if (name === 'watch_alert_sends') {
                         const dup = rows.some(
                             (r) => r.slug === doc.slug && r.alertKey === doc.alertKey && r.eventId === doc.eventId && r.email === doc.email,
@@ -289,7 +297,7 @@ describe('review-approved watch alerts', () => {
             const sends: Row[] = Array.from({ length: 105 }, (_, i) => ({
                 _id: `seed-${i}`, slug: 'acme.test', alertKey: 'reviews', eventId: `r${i}:2026-12-05T12:00:00.000Z`, email: `w${i}@example.com`, status: 'pending',
             }))
-            const state: FakeState = { watches: [], reviews: [], sends }
+            const state: FakeState = { watches: Array.from({ length: 105 }, (_, i) => watchRow({ deviceKey: `device-${i}`, email: `w${i}@example.com`, emailStatus: 'confirmed' })), reviews: [], sends }
             let sent = 0
             const result = await flushPendingWatchAlerts(fakeDb(state), {
                 send: async () => {
@@ -481,6 +489,29 @@ describe('signed unsubscribe', () => {
         })
     })
 
+    it('keeps the address and other queued types while another alert stays on', async () => {
+        await withEnv(async () => {
+            const state: FakeState = {
+                watches: [watchRow({ email: EMAIL, emailStatus: 'confirmed' })],
+                reviews: [],
+                sends: [
+                    { _id: 'review-pending', slug: 'acme.test', alertKey: 'reviews', eventId: 'r1', email: EMAIL, status: 'pending' },
+                    { _id: 'score-pending', slug: 'acme.test', alertKey: 'score', eventId: 's1', email: EMAIL, status: 'pending' },
+                ],
+            }
+            const db = fakeDb(state)
+            const router = createWatchesRouter({ db: async () => db as never })
+            const token = createWatchUnsubToken(EMAIL, 'acme.test', process.env.ADMIN_JWT_SECRET as string)
+            const res = await router.request(`/sites/acme.test/watch-alerts/unsubscribe?email=${encodeURIComponent(EMAIL)}&token=${token}`)
+            assert.strictEqual(res.status, 200)
+            assert.strictEqual((state.watches[0].alerts as Row).reviews, false)
+            assert.strictEqual((state.watches[0].alerts as Row).score, true)
+            assert.strictEqual(state.watches[0].email, EMAIL)
+            assert.strictEqual(state.watches[0].emailStatus, 'confirmed')
+            assert.deepStrictEqual(state.sends.map((row) => row._id), ['score-pending'])
+        })
+    })
+
     it('flush endpoint requires admin auth', async () => {
         await withEnv(async () => {
             const state: FakeState = { watches: [], reviews: [], sends: [] }
@@ -629,11 +660,13 @@ describe('round-2 hardening: moderation does not await sends (F3)', () => {
             assert.strictEqual(raced, 'responded:200')
             assert.strictEqual(state.reviews[0].status, 'approved')
             assert.strictEqual(state.sends.length, 1)
-            assert.strictEqual(state.sends[0].status, 'pending')
+            assert.strictEqual(state.sends[0].status, 'sending')
             assert.ok(sendCalls >= 1, 'the drain kicked off its first send without blocking the response')
+            // A flush while that send is still in flight must not mail the same row again (M35).
+            const flushed = await flushPendingWatchAlerts(db, { send: async () => ({ ok: true }), now: () => new Date('2026-12-05T12:01:00.000Z') })
+            assert.strictEqual(flushed.sent, 0)
             ;(release as (() => void) | null)?.()
-            const flushed = await flushPendingWatchAlerts(db, { send: async () => ({ ok: true }) })
-            assert.ok(flushed.sent >= 1)
+            await new Promise((done) => setTimeout(done, 5))
             assert.strictEqual(state.sends[0].status, 'sent')
         })
     })
@@ -754,6 +787,207 @@ describe('verification-state watch alerts', () => {
 
             const noChange = await queueVerificationStateAlerts(db, { ...args, fromState: 'verified' }, { send: capturingSend(captured), now: () => args.at })
             assert.strictEqual(noChange.queued, 0)
+        })
+    })
+})
+
+describe('watch alert links on the API host and unsubscribing removes the address', () => {
+    it('mails a confirm link on the API host and the mounted route accepts it', async () => {
+        await withEnv(async () => {
+            const captured: Array<{ to: string; subject: string; html: string; text: string }> = []
+            const state: FakeState = { watches: [], reviews: [], sends: [] }
+            const db = fakeDb(state)
+            const router = createWatchesRouter({ db: async () => db as never, sendEmail: capturingSend(captured) })
+            const app = new Hono()
+            // index.ts mounts the watches router under /api; mirror that so the tested link
+            // must carry the same prefix the real server serves.
+            app.route('/api', router)
+            const put = await app.request('/api/sites/acme.test/watches', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', 'X-Watch-Key': KEY_A },
+                body: JSON.stringify({ watching: true, email: EMAIL }),
+            })
+            assert.strictEqual(put.status, 200)
+            const link = /https?:\/\/\S+\/watch-alerts\/confirm\?token=[0-9a-f]{64}/.exec(captured[0].text)?.[0] ?? ''
+            assert.ok(
+                link.startsWith('https://api.whyknot.live/api/sites/acme.test/watch-alerts/confirm?token='),
+                `confirm link must point at the API route, got: ${link || '(no link)'}`,
+            )
+            const url = new URL(link)
+            const confirm = await app.request(url.pathname + url.search)
+            assert.strictEqual(confirm.status, 200)
+            assert.strictEqual(state.watches[0].emailStatus, 'confirmed')
+        })
+    })
+
+    it('mails an unsubscribe link on the API host and unsubscribing removes the address from watches and outbox', async () => {
+        await withEnv(async () => {
+            const captured: Array<{ to: string; subject: string; html: string; text: string }> = []
+            const state: FakeState = {
+                watches: [
+                    watchRow({ email: EMAIL, emailStatus: 'confirmed', alerts: { reviews: true, score: false, verification: false, digest: false } }),
+                    watchRow({ deviceKey: KEY_B, email: EMAIL, emailStatus: 'confirmed', alerts: { reviews: true, score: false, verification: false, digest: false } }),
+                    watchRow({ slug: 'other.test', email: EMAIL, emailStatus: 'confirmed' }),
+                ],
+                reviews: [],
+                sends: [{ _id: 'seed-pending', slug: 'acme.test', alertKey: 'reviews', eventId: 'e1', email: EMAIL, status: 'pending' }],
+            }
+            const db = fakeDb(state)
+            const router = createWatchesRouter({ db: async () => db as never })
+            const app = new Hono()
+            app.route('/api', router)
+
+            const sent = await queueReviewApprovedAlerts(db, {
+                slug: 'acme.test',
+                reviewId: 'r1',
+                moderatedAt: new Date('2026-12-05T12:00:00.000Z'),
+            }, { send: capturingSend(captured) })
+            assert.strictEqual(sent.sent, 1)
+            const link = /Unsubscribe from review alerts: (\S+)/.exec(captured[0].text)?.[1] ?? ''
+            assert.ok(
+                link.startsWith('https://api.whyknot.live/api/sites/acme.test/watch-alerts/unsubscribe?'),
+                `unsubscribe link must point at the API route, got: ${link || '(no link)'}`,
+            )
+            const url = new URL(link)
+            const res = await app.request(url.pathname + url.search)
+            assert.strictEqual(res.status, 200)
+
+            const acme = state.watches.filter((row) => row.slug === 'acme.test')
+            assert.strictEqual(acme.length, 2, 'the watches themselves stay counted')
+            assert.strictEqual(JSON.stringify(acme).includes(EMAIL), false, 'no watch row keeps the address')
+            for (const row of acme) {
+                assert.strictEqual(row.email, undefined)
+                assert.strictEqual(row.emailStatus, undefined)
+                assert.strictEqual((row.alerts as Row).reviews, false)
+                assert.strictEqual((row.alerts as Row).score, false)
+            }
+            assert.strictEqual(state.watches[2].email, EMAIL, 'another site keeps its own address')
+            assert.strictEqual(state.sends.some((row) => row.email === EMAIL), false, 'no outbox row keeps the address or can mail it')
+
+            const capturedAgain: Array<{ to: string; subject: string; html: string; text: string }> = []
+            const router2 = createWatchesRouter({ db: async () => db as never, sendEmail: capturingSend(capturedAgain) })
+            const reAdd = await router2.request('/sites/acme.test/watches', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', 'X-Watch-Key': KEY_A },
+                body: JSON.stringify({ watching: true, email: EMAIL }),
+            })
+            assert.strictEqual(reAdd.status, 200)
+            assert.strictEqual(state.watches[0].email, EMAIL, 're-adding goes through double opt-in')
+            assert.strictEqual(state.watches[0].emailStatus, 'pending')
+            assert.strictEqual(capturedAgain.length, 1)
+        })
+    })
+})
+
+// M35 (M33 #11): a row queued before an unwatch was still mailed, and two flushes at once mailed it twice.
+describe('watch alerts are checked again at send time and sent once', () => {
+    const pending = (over: Row = {}): Row => ({
+        _id: 'pend-1', slug: 'acme.test', alertKey: 'reviews', eventId: 'r1:2026-12-05T12:00:00.000Z', email: EMAIL, status: 'pending', ...over,
+    })
+    const counting = () => {
+        const calls: string[] = []
+        const send: WatchAlertSend = async (message) => {
+            calls.push(message.to)
+            return { ok: true }
+        }
+        return { calls, send }
+    }
+
+    it('sends a pending alert to a confirmed watcher who still wants it', async () => {
+        await withEnv(async () => {
+            const state: FakeState = { watches: [watchRow({ email: EMAIL, emailStatus: 'confirmed' })], reviews: [], sends: [pending()] }
+            const mail = counting()
+            assert.strictEqual((await flushPendingWatchAlerts(fakeDb(state), { send: mail.send })).sent, 1)
+            assert.deepStrictEqual(mail.calls, [EMAIL])
+        })
+    })
+
+    it('sends nothing after the watch is gone, or that alert is switched off, or the address is no longer confirmed', async () => {
+        await withEnv(async () => {
+            for (const watches of [
+                [],
+                [watchRow({ email: EMAIL, emailStatus: 'confirmed', alerts: { reviews: false, score: true, verification: true, digest: false } })],
+                [watchRow({ email: EMAIL, emailStatus: 'pending' })],
+                [watchRow({ email: 'someone-else@example.com', emailStatus: 'confirmed' })],
+            ]) {
+                const state: FakeState = { watches, reviews: [], sends: [pending()] }
+                const mail = counting()
+                const result = await flushPendingWatchAlerts(fakeDb(state), { send: mail.send })
+                assert.strictEqual(result.sent, 0)
+                assert.deepStrictEqual(mail.calls, [])
+                assert.strictEqual(state.sends[0].status, 'cancelled')
+            }
+        })
+    })
+
+    it('two flushes at the same moment send the alert once', async () => {
+        await withEnv(async () => {
+            const state: FakeState = { watches: [watchRow({ email: EMAIL, emailStatus: 'confirmed' })], reviews: [], sends: [pending()] }
+            const db = fakeDb(state)
+            const mail = counting()
+            let release!: () => void
+            const gate = new Promise<void>((done) => { release = done })
+            const slow: WatchAlertSend = async (message) => {
+                await gate
+                return mail.send(message)
+            }
+            const both = Promise.all([flushPendingWatchAlerts(db, { send: slow }), flushPendingWatchAlerts(db, { send: slow })])
+            await new Promise((done) => setTimeout(done, 5))
+            release()
+            const [first, second] = await both
+            assert.strictEqual(first.sent + second.sent, 1)
+            assert.deepStrictEqual(mail.calls, [EMAIL])
+            assert.strictEqual(state.sends[0].status, 'sent')
+        })
+    })
+})
+
+describe('two senders and two unsubscribe links at once', () => {
+    it('leaves no address behind when the last two alerts are switched off at the same moment', async () => {
+        await withEnv(async () => {
+            const state: FakeState = {
+                watches: [watchRow({ email: EMAIL, emailStatus: 'confirmed', alerts: { reviews: true, score: true, verification: false, digest: false } })],
+                reviews: [], sends: [],
+            }
+            const real = fakeDb(state)
+            // Both requests read before either writes: each sees the other alert still on.
+            const db = { collection: (name: string) => {
+                const c = real.collection(name) as unknown as Record<string, (...args: unknown[]) => unknown>
+                if (name !== 'watches') return c
+                return { ...c,
+                    find: (filter: Row) => ({ toArray: async () => structuredClone(state.watches.filter((r) => matches(r, filter))) }),
+                    findOne: async (filter: Row) => structuredClone(state.watches.find((r) => matches(r, filter)) ?? null),
+                    updateOne: async (...args: unknown[]) => { await new Promise((done) => setTimeout(done, 5)); return c.updateOne(...args) },
+                }
+            } } as unknown as WatchAlertsDb
+            const router = createWatchesRouter({ db: async () => db as never })
+            const secret = process.env.ADMIN_JWT_SECRET as string
+            const link = (type: 'reviews' | 'score') => router.request(`/sites/acme.test/watch-alerts/unsubscribe?email=${encodeURIComponent(EMAIL)}&type=${type}&token=${createWatchUnsubToken(EMAIL, 'acme.test', secret, type)}`)
+            const answers = await Promise.all([link('reviews'), link('score')])
+            assert.deepStrictEqual(answers.map((r) => r.status), [200, 200])
+            assert.strictEqual(state.watches[0].email, undefined)
+        })
+    })
+
+    it('a replaced sender that fails late leaves the newer sender its row', async () => {
+        await withEnv(async () => {
+            const state: FakeState = {
+                watches: [watchRow({ email: EMAIL, emailStatus: 'confirmed' })], reviews: [],
+                sends: [{ _id: 'row-1', slug: 'acme.test', alertKey: 'reviews', eventId: 'e1', email: EMAIL, status: 'pending' }],
+            }
+            const db = fakeDb(state)
+            let fail!: () => void
+            const slow: WatchAlertSend = () => new Promise((done) => { fail = () => done({ ok: false }) })
+            const first = flushPendingWatchAlerts(db, { send: slow, now: () => new Date('2026-12-05T12:00:00.000Z') })
+            await new Promise((done) => setTimeout(done, 5))
+            const failFirst = fail
+            const second = flushPendingWatchAlerts(db, { send: slow, now: () => new Date('2026-12-05T12:30:00.000Z') })
+            await new Promise((done) => setTimeout(done, 5))
+            failFirst()
+            await first
+            assert.strictEqual(state.sends[0].status, 'sending', 'the newer attempt still holds the row')
+            fail()
+            await second
         })
     })
 })

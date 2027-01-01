@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert'
+import { saleWords } from '../utils/sale-words'
 import { readFileSync } from 'node:fs'
 import { Hono } from 'hono'
 import { sign } from 'hono/jwt'
@@ -33,8 +34,10 @@ import sponsorRouter, {
     type SlotOrderStore,
     type SponsorDb
 } from '../routes/sponsor'
-import { launchEventVelocity } from '../utils/launch-events'
+import { byVotes } from '../utils/vote-rules'
 import { signMakerSession } from '../utils/maker-session'
+
+const BOXES = saleWords('launch-boost').boxes
 
 describe('sponsor amounts (TrustMRR-ladder INR shape, paise)', () => {
     it('prices launch-boost at Rs 2,500', () => {
@@ -335,6 +338,13 @@ describe('boost slot campaign read (arms beacons only for a paid campaign)', () 
         })
     })
 
+    it('hides a stored paid address that is not a web address', async () => {
+        for (const url of ['javascript:alert(1)', 'javascript://whyknot.live/launches/x?%0aalert(1)', 'data:text/html,x', 'ftp://example.com']) {
+            const read = await getActiveBoostCampaign(fakeStore(makeOrder({ url })), '2026-10-08')
+            assert.deepStrictEqual(read, { slot: 'launch-boost', campaign: null }, url)
+        }
+    })
+
     it('returns campaign null when nothing was paid (empty response)', async () => {
         const read = await getActiveBoostCampaign(fakeStore(null), '2026-10-08')
         assert.deepStrictEqual(read, { slot: 'launch-boost', campaign: null })
@@ -394,24 +404,20 @@ describe('C3: sponsorship can never move rank or lose its label', () => {
         assert.strictEqual(leaked.rankInputFieldsContainingSponsored, 1)
     })
 
-    it('board order follows backing velocity only — a sponsored flag cannot move an entry (negative control)', () => {
-        const now = new Date('2026-10-08T12:00:00.000Z')
+    it('board order follows votes only — a sponsored flag cannot move an entry (negative control)', () => {
         const publishedAt = '2026-10-01T00:00:00.000Z'
         const paidSlow = { slug: 'paid-slow', publishedAt, votes: 4, comments: 0, sponsored: true }
         const organicFast = { slug: 'organic-fast', publishedAt, votes: 90, comments: 10, sponsored: false }
-        // The comparator the launch board states (velocity desc; the frontend
-        // keeps an Astro-free copy of this formula, no test runner there):
+        // The comparator the launch board states (most votes, then the earlier launch):
         // the paid entry stays behind no matter its flag.
-        const board = [paidSlow, organicFast].sort(
-            (a, b) => launchEventVelocity(b, now) - launchEventVelocity(a, now)
-        )
+        const board = [paidSlow, organicFast].sort(byVotes)
         assert.deepStrictEqual(board.map((l) => l.slug), ['organic-fast', 'paid-slow'])
-        // Same backing, flag flipped -> identical velocity. If a sponsored field
+        // Same backing, flag flipped -> identical place. If a sponsored field
         // ever leaks into the ranking input, these pairs differ and this fails.
         const paidSlowFlagOff = { ...paidSlow, sponsored: false }
-        assert.strictEqual(launchEventVelocity(paidSlowFlagOff, now), launchEventVelocity(paidSlow, now))
+        assert.strictEqual(byVotes(paidSlowFlagOff, paidSlow), 0)
         const organicFastFlagOn = { ...organicFast, sponsored: true }
-        assert.strictEqual(launchEventVelocity(organicFastFlagOn, now), launchEventVelocity(organicFast, now))
+        assert.strictEqual(byVotes(organicFastFlagOn, organicFast), 0)
     })
 
     it('keeps the Sponsored label on the boost surface (label coverage guard)', () => {
@@ -615,14 +621,16 @@ describe('slot_orders uniqueness applies to paid orders only', () => {
     })
 
     it('keeps the legacy index when the paid-only index cannot be created', () => {
-        const guardAt = src.indexOf('if (paidOnlyIndexReady)')
-        const dropAt = src.indexOf('dropIndex(')
-        assert.ok(guardAt > -1, 'the legacy drop must be guarded')
-        assert.ok(guardAt < dropAt, 'the legacy drop must be inside the guard')
+        const ensure = src.slice(src.indexOf('async function ensureIndexes'))
+        const createdAt = ensure.indexOf('const created = await createOneIndex')
+        const guardAt = ensure.indexOf('if (created && spec.options.name')
+        const dropAt = ensure.indexOf('await dropLegacySlotIndex(')
+        assert.ok(createdAt > -1 && guardAt > createdAt, 'the legacy drop must be guarded by a successful create')
+        assert.ok(dropAt > guardAt, 'the guarded drop is called only after the paid-only index exists')
     })
 
     it('creates unique and TTL indexes on slot_holds for atomic checkout holds', () => {
-        assert.ok(src.includes("collection('slot_holds')"), 'slot_holds collection indexes must be initialized')
+        assert.ok(src.includes("collection: 'slot_holds'"), 'slot_holds collection indexes must be initialized')
         assert.ok(src.includes('slot_holds_slot_date_unique'), 'slot_holds must have a unique { slot, date } index')
         assert.ok(src.includes('slot_holds_expires_at_ttl'), 'slot_holds must have a TTL index on expiresAt')
     })
@@ -861,6 +869,7 @@ describe('POST /api/sponsor/order throttling and atomic holds', () => {
                 if (name === 'submissions') return submissionsCollection
                 if (name === 'slot_orders') return slotOrdersCollection
                 if (name === 'slot_holds') return slotHoldsCollection
+                if (name === 'sale_consents') return { ...submissionsCollection, insertOne: async () => ({}) }
                 // No handle here was ever given by an editor.
                 if (name === 'makers') return { ...submissionsCollection, findOne: async () => null }
                 throw new Error(`Unexpected collection: ${name}`)
@@ -951,6 +960,7 @@ describe('POST /api/sponsor/order throttling and atomic holds', () => {
                     body: JSON.stringify({
                         email: 'race-a@example.test',
                         slot: 'launch-boost',
+                        agreed: BOXES,
                         date,
                         url: 'https://example.test/a'
                     })
@@ -965,6 +975,7 @@ describe('POST /api/sponsor/order throttling and atomic holds', () => {
                     body: JSON.stringify({
                         email: 'race-b@example.test',
                         slot: 'launch-boost',
+                        agreed: BOXES,
                         date,
                         url: 'https://example.test/b'
                     })
@@ -1008,6 +1019,7 @@ describe('POST /api/sponsor/order throttling and atomic holds', () => {
                         body: JSON.stringify({
                             email: `sweep-${slot}-${i}@example.test`,
                             slot,
+                            agreed: saleWords(slot).boxes,
                             date: dates[i],
                             url: 'https://example.test/sweep'
                         })
@@ -1062,6 +1074,7 @@ describe('POST /api/sponsor/order throttling and atomic holds', () => {
                     body: JSON.stringify({
                         email: i % 2 === 0 ? 'Buyer@Example.Test' : 'buyer@example.test',
                         slot: 'launch-boost',
+                        agreed: BOXES,
                         date: dates[i],
                         url: 'https://example.test/email'
                     })
@@ -1079,6 +1092,7 @@ describe('POST /api/sponsor/order throttling and atomic holds', () => {
                 body: JSON.stringify({
                     email: 'BUYER@EXAMPLE.TEST',
                     slot: 'launch-boost',
+                    agreed: BOXES,
                     date: dates[SPONSOR_MAX_ACTIVE_HOLDS_PER_EMAIL],
                     url: 'https://example.test/email'
                 })
@@ -1124,6 +1138,7 @@ describe('POST /api/sponsor/order throttling and atomic holds', () => {
                 body: JSON.stringify({
                     email: 'valid@example.test',
                     slot: 'launch-boost',
+                    agreed: BOXES,
                     date: getSlotDateRange(TEST_NOW)[0],
                     url: 'https://example.test/valid'
                 })
@@ -1159,6 +1174,7 @@ describe('POST /api/sponsor/order throttling and atomic holds', () => {
                 body: JSON.stringify({
                     email: 'fail@example.test',
                     slot: 'launch-boost',
+                    agreed: BOXES,
                     date,
                     url: 'https://example.test/fail'
                 })
@@ -1230,6 +1246,7 @@ describe('POST /api/sponsor/order throttling and atomic holds', () => {
                 body: JSON.stringify({
                     email: 'new@example.test',
                     slot: 'launch-boost',
+                    agreed: BOXES,
                     date: expiredDate,
                     url: 'https://example.test/new'
                 })
@@ -1247,6 +1264,7 @@ describe('POST /api/sponsor/order throttling and atomic holds', () => {
                 body: JSON.stringify({
                     email: 'late@example.test',
                     slot: 'launch-boost',
+                    agreed: BOXES,
                     date: paidDate,
                     url: 'https://example.test/late'
                 })
@@ -1348,6 +1366,7 @@ describe('POST /sponsor/order requires the launch owner maker session', () => {
     const payload = (over: Row = {}): Row => ({
         email: 'ada@example.com',
         slot: 'launch-boost',
+        agreed: BOXES,
         date: inWindow(3),
         url: 'https://quietmail.example',
         ...over,
@@ -1448,6 +1467,19 @@ describe('POST /sponsor/order requires the launch owner maker session', () => {
         assert.strictEqual(orders.length, 1)
     })
 
+    it('refuses an address that is not http or https, even from the launch owner', async () => {
+        const orders: Row[] = []
+        const { router } = spotRouter([submission()], orders)
+        const token = await tokenFor('quiet-mail', 'ada')
+        // The host and path name the owner's launch, so only the scheme can refuse this one.
+        for (const url of ['javascript://whyknot.live/launches/quiet-mail?%0aalert(1)', 'ftp://whyknot.live/launches/quiet-mail']) {
+            const res = await postOrder(router, payload({ url }), token)
+            assert.strictEqual(res.status, 400, url)
+            assert.deepStrictEqual(await res.json(), { error: 'invalid_request' })
+        }
+        assert.strictEqual(orders.length, 0)
+    })
+
     it('negative control: payload-supplied identity fields cannot override the session', async () => {
         const orders: Row[] = []
         const { router } = spotRouter([submission()], orders)
@@ -1544,6 +1576,7 @@ describe('POST /sponsor/order enforces listed+screened eligibility', () => {
     const payload = (over: Row = {}): Row => ({
         email: 'ada@example.com',
         slot: 'launch-boost',
+        agreed: BOXES,
         date: inWindow(3),
         url: 'https://quietmail.example',
         ...over,
@@ -1609,5 +1642,14 @@ describe('POST /sponsor/order enforces listed+screened eligibility', () => {
         assert.strictEqual(res.status, 200)
         assert.strictEqual(orders.length, 1)
         assert.strictEqual(createdCount(), 1)
+    })
+
+    it('refuses an order asked for in another currency, and creates nothing', async () => {
+        const orders: Row[] = []
+        const { router, createdCount } = eligRouter([submission()], orders)
+        const res = await postOrder(router, { ...payload(), currency: 'USD' }, await tokenFor('quiet-mail', 'ada'))
+        assert.strictEqual(res.status, 400)
+        assert.deepStrictEqual(await res.json(), { error: 'currency_not_supported' })
+        assert.strictEqual(createdCount(), 0)
     })
 })

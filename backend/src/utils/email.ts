@@ -99,7 +99,7 @@ export const NEWSLETTER_SEND_TIMEOUT_MS = 8_000
 
 interface EmailSendResult {
     data?: { id?: string } | null
-    error?: { message: string } | null
+    error?: { message: string; name?: string } | null
 }
 
 type EmailSend = (payload: {
@@ -110,7 +110,7 @@ type EmailSend = (payload: {
     text: string
     replyTo?: string
     tags: Array<{ name: string; value: string }>
-}) => Promise<EmailSendResult>
+}, options?: { idempotencyKey?: string }) => Promise<EmailSendResult>
 
 /** Resolve to null after `ms`, so a provider that never answers cannot hang the caller. */
 export async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
@@ -144,6 +144,7 @@ export async function sendNewsletterEmail(
         html: string
         text: string
         tags: Array<{ name: string; value: string }>
+        idempotencyKey?: string
     },
     deps: NewsletterSendDeps = {},
 ): Promise<NewsletterEmailResult> {
@@ -165,10 +166,14 @@ export async function sendNewsletterEmail(
         replyTo: process.env.EMAIL_REPLY_TO,
         tags: args.tags,
     }
-    const send: EmailSend = deps.send ?? ((body) => new Resend(apiKey).emails.send(body))
+    const send: EmailSend = deps.send ?? ((body, options) => new Resend(apiKey).emails.send(body, options))
     const timeoutMs = deps.timeoutMs ?? NEWSLETTER_SEND_TIMEOUT_MS
     try {
-        const result = await withTimeout(send(payload), timeoutMs)
+        const result = await withTimeout(
+            // The provider sends one letter per key in 24 hours, so a run that broke off can go on.
+            args.idempotencyKey ? send(payload, { idempotencyKey: args.idempotencyKey }) : send(payload),
+            timeoutMs,
+        )
         if (result === null) {
             emailLogger.error('Newsletter email send timed out', { to: args.to, timeoutMs })
             return { ok: false, reason: 'error', error: 'timeout' }
@@ -176,7 +181,9 @@ export async function sendNewsletterEmail(
         const { data, error } = result
         if (error) {
             emailLogger.error('Newsletter email rejected by Resend', { to: args.to, error: error.message })
-            return { ok: false, reason: 'rejected', error: error.message }
+            // A dropped connection or a provider fault says nothing about whether the letter was taken.
+            const lost = ['application_error', 'internal_server_error', 'concurrent_idempotent_requests', 'invalid_idempotent_request'].includes(error.name ?? '')
+            return { ok: false, reason: lost ? 'error' : 'rejected', error: error.message }
         }
         emailLogger.info('Newsletter email sent', { to: args.to, emailId: data?.id })
         return { ok: true }

@@ -49,9 +49,9 @@ describe('board stat frame (§10 step 3)', () => {
             assert.match(frame, new RegExp(`data-board-stat="${key}">(\\s*—\\s*<)`), `${key} cell ships a dash, filled by script`)
         }
         assert.match(frame, /Launches live/)
-        assert.match(frame, /Maker votes cast/)
+        assert.match(frame, /Votes cast/)
         assert.match(frame, /Page views/)
-        assert.match(frame, /href="\/stats"/, 'the full figures live on /stats')
+        assert.match(frame, /href="\/stats\/"/, 'the full figures live on /stats')
         assert.strictEqual(/this week/i.test(frame), false, 'lifetime totals never claim to be week totals')
     })
 

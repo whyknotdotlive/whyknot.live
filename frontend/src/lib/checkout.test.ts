@@ -13,6 +13,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { readSource, stripAstroComments } from './guard-helpers'
+import { SELLER, type Seller, missingSellerDetails, sellerForPrint } from './seller'
 import {
     CHECKOUT_OPEN_ENV,
     PLAN_CTA,
@@ -21,6 +22,8 @@ import {
     isCheckoutOpen,
     planCta,
 } from './checkout'
+
+const FILLED = Object.fromEntries(Object.keys(SELLER).map((field) => [field, 'Test value'])) as Seller
 
 const page = (rel: string) => readSource(import.meta.url, rel)
 
@@ -36,14 +39,14 @@ describe('isCheckoutOpen', () => {
             { [CHECKOUT_OPEN_ENV]: 'TRUE!' },
         ]
         for (const env of closed) {
-            assert.strictEqual(isCheckoutOpen(env as Record<string, unknown> | undefined), false)
+            assert.strictEqual(isCheckoutOpen(env as Record<string, unknown> | undefined, FILLED), false)
         }
     })
 
     it('opens on an explicit true, whatever the case or padding', () => {
         for (const value of ['true', 'TRUE', ' true ', 'True']) {
-            assert.strictEqual(isCheckoutOpen({ [CHECKOUT_OPEN_ENV]: value }), false, 'an obsolete flag cannot publish an offer')
-            assert.strictEqual(isCheckoutOpen({ [CHECKOUT_OPEN_ENV]: value }, true), true)
+            assert.strictEqual(isCheckoutOpen({ [CHECKOUT_OPEN_ENV]: value }, FILLED), false, 'an obsolete flag cannot publish an offer')
+            assert.strictEqual(isCheckoutOpen({ [CHECKOUT_OPEN_ENV]: value }, FILLED, true), true)
         }
     })
 
@@ -54,17 +57,19 @@ describe('isCheckoutOpen', () => {
 
 describe('planCta', () => {
     it('offers the launch-update link while checkout is closed', () => {
-        for (const plan of ['verified', 'pro', 'team'] as const) {
-            const cta = planCta(plan, false)
+        assert.strictEqual(planCta('pro', false), null)
+        assert.strictEqual(planCta('team', false), null)
+        for (const plan of ['verified'] as const) {
+            const cta = planCta(plan, false)!
             assert.strictEqual(cta.kind, 'updates')
-            assert.strictEqual(cta.href, '/newsletter#subscribe')
+            assert.strictEqual(cta.href, '/newsletter/#subscribe')
             assert.strictEqual(cta.label, 'Follow launch updates')
             assert.strictEqual(cta.plan, undefined)
         }
     })
 
     it('offers the checkout button, with the tier own label, once open', () => {
-        const cta = planCta('verified', true)
+        const cta = planCta('verified', true)!
         assert.strictEqual(cta.kind, 'checkout')
         assert.strictEqual(cta.plan, 'verified')
         assert.strictEqual(cta.label, PLAN_CTA.verified)
@@ -76,9 +81,9 @@ describe('planCta', () => {
             { verified: PLAN_CTA.verified, pro: PLAN_CTA.pro, team: PLAN_CTA.team },
             { verified: 'Claim your site', pro: 'Start Pro', team: 'Start Team' },
         )
-        for (const plan of ['verified', 'pro', 'team'] as const) {
-            assert.notStrictEqual(planCta(plan, true).label, 'Pay now')
-        }
+        assert.notStrictEqual(planCta('verified', true)?.label, 'Pay now')
+        assert.strictEqual(planCta('pro', true), null)
+        assert.strictEqual(planCta('team', true), null)
     })
 })
 
@@ -97,7 +102,7 @@ describe('checkoutNote', () => {
 
 describe('SPONSOR_LINK', () => {
     it('points at the sponsor page, which is where a slot is bought', () => {
-        assert.strictEqual(SPONSOR_LINK.href, '/sponsor')
+        assert.strictEqual(SPONSOR_LINK.href, '/sponsor/')
         assert.match(SPONSOR_LINK.label, /[Ss]ponsor/)
     })
 })
@@ -133,7 +138,7 @@ describe('the pricing page', () => {
 
     it('negative control: dropping money-bar copy or checkout import fails the pricing guard', () => {
         assert.strictEqual(
-            hasPricingCheckoutContract(src.replace('Money never buys a score, a rank, or a badge', 'Pay to rank higher')),
+            hasPricingCheckoutContract(src.replaceAll('Money never buys a score, a rank, or a badge', 'Pay to rank higher')),
             false,
         )
     })
@@ -151,5 +156,17 @@ describe('the sponsor page', () => {
             hasSponsorCheckoutContract(`${src}\n<form data-checkout-available="false"></form>`),
             false,
         )
+    })
+})
+
+describe('printed seller details', () => {
+    it('never open checkout: what fills a gap in a letter is not a detail the owner gave', () => {
+        const blank = Object.fromEntries(Object.keys(SELLER).map((field) => [field, null])) as Seller
+        const printed = sellerForPrint(blank)
+        assert.strictEqual(printed.supportEmail, 'hello@whyknot.live')
+        assert.strictEqual(printed.address, null, 'an email address is no postal address')
+        assert.strictEqual(isCheckoutOpen({ [CHECKOUT_OPEN_ENV]: 'true' }, blank), false)
+        assert.strictEqual(isCheckoutOpen({ [CHECKOUT_OPEN_ENV]: 'true' }), missingSellerDetails(SELLER).length === 0)
+        assert.doesNotMatch(readSource(import.meta.url, './checkout.ts'), /sellerForPrint/)
     })
 })

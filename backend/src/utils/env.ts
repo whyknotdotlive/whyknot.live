@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { pricedCurrency } from './prices'
 
 const envSchema = z.object({
   MONGODB_URI: z.string().min(1),
@@ -41,7 +42,8 @@ const envSchema = z.object({
   // Explicit local-development escape hatch: unsigned webhooks stay disabled
   // unless both this is 1 and NODE_ENV is development.
   RAZORPAY_ALLOW_UNSIGNED_WEBHOOKS: z.enum(['0', '1']).optional(),
-  RAZORPAY_CURRENCY: z.string().optional(),
+  // Only a currency with its own price (utils/prices.ts) may be named; anything else stops the start.
+  RAZORPAY_CURRENCY: z.string().optional().refine((v) => pricedCurrency(v) !== null, 'no price for this currency'),
   RAZORPAY_PLAN_PRO_ID: z.string().optional(),
   RAZORPAY_PLAN_TEAM_ID: z.string().optional(),
   // Inbound mail: the Cloudflare Email Worker sends x-wyknot-mail-secret on every relay.
@@ -53,6 +55,13 @@ const envSchema = z.object({
   BREVO_SENDER_EMAIL: z.string().optional(),
   BREVO_SENDER_NAME: z.string().optional()
 })
+
+// The public API origin for links inside emails. render.yaml sets the public site's
+// PUBLIC_API_BASE_URL to the api host; a stage or local run can point it elsewhere.
+export function getApiBase(): string {
+  const raw = process.env.PUBLIC_API_BASE_URL ?? 'https://api.whyknot.live'
+  return raw.replace(/\/+$/, '')
+}
 
 export function validateEnv(source: NodeJS.ProcessEnv = process.env) {
   const result = envSchema.safeParse(source)

@@ -24,6 +24,7 @@
  * whitespace, drops control characters - and refuses anything outside two characters and two
  * thousand. It is not an HTML sanitiser and must never be used as one.
  */
+import { randomBytes } from 'node:crypto'
 
 export const COMMENTS_COLLECTION = 'comments'
 export const COMMENT_REPORTS_COLLECTION = 'comment_reports'
@@ -140,6 +141,9 @@ export function isDuplicateCommentReportError(err: unknown): boolean {
     return typeof err === 'object' && err !== null && 'code' in err && (err as { code?: unknown }).code === 11000
 }
 
+/** The fence: one stored id per comment, including same-second posts by one handle. */
+export const COMMENT_UNIQUE_INDEX: Record<string, 1 | -1> = { commentId: 1 }
+
 /** The fence: one `comment_reports` row per (comment, reporter). */
 export const COMMENT_REPORT_UNIQUE_INDEX: Record<string, 1 | -1> = { commentId: 1, reporterHandle: 1 }
 
@@ -191,10 +195,10 @@ export function cleanBody(raw: unknown): string | null {
     return collapsed
 }
 
-/** A stable, sortable id: time first, so a listing needs no second index. */
+/** Entropy separates same-second posts while the legacy time-and-handle prefix stays readable. */
 export function commentId(now: Date, suffix: string): string {
     const stamp = now.toISOString().replace(/[-:.TZ]/g, '').slice(0, 14)
-    return `${stamp}${suffix.toLowerCase()}`
+    return `${stamp}${suffix.toLowerCase()}-${randomBytes(8).toString('hex')}`
 }
 
 export type BuildCommentInput = {

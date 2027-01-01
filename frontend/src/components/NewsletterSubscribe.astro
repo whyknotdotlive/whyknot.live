@@ -13,7 +13,7 @@ export interface Props {
 const { variant = 'footer', query = '', heading, description } = Astro.props;
 const isSearchZero = variant === 'search-zero';
 const source = isSearchZero ? 'search-zero' : 'footer';
-const title = heading ?? (isSearchZero ? 'No matches. Get the roundup instead' : 'The 5-3-1 roundup');
+const title = heading ?? (isSearchZero ? 'No matches. Get the Sunday roundup instead' : 'The 5-3-1 Sunday roundup');
 const body =
     description ??
     (isSearchZero

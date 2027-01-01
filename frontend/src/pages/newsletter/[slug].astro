@@ -16,13 +16,13 @@ export async function getStaticPaths() {
 
 const { issue } = Astro.props as { issue: ArchiveIssue };
 const allIssues = await getNewsletterIssues();
-const selfUrl = `https://www.whyknot.live/newsletter/${issue.slug}`;
+const selfUrl = `https://www.whyknot.live/newsletter/${issue.slug}/`;
 const title = `${issue.subject} | Issue #${issue.number} · WhyKnot 5-3-1`;
 const description = issue.intro ?? `5 fastest-rising, 3 editor deals, 1 underdog. Issue #${issue.number} from ${issue.date}.`;
 const sponsor = issue.sponsor ?? {
     name: 'Your product in front of makers',
-    tagline: 'The 5-3-1 roundup reaches builders every Sunday. Claim this slot.',
-    url: 'https://www.whyknot.live/pricing',
+    tagline: 'Sponsored slots are not on sale yet.',
+    url: 'https://www.whyknot.live/sponsor/',
     sponsored: false,
 };
 const others = allIssues.filter((entry) => entry.slug !== issue.slug).slice(0, 2);
@@ -110,7 +110,7 @@ const schema = {
                     <p class="card-tagline">{sponsor.tagline}</p>
                     <div class="cluster" style="margin-top: var(--space-3)">
                         <a class="btn" href={sponsor.url}>Learn more</a>
-                        <a class="btn btn-ghost" href="/pricing">Sponsor a slot</a>
+                        <a class="btn btn-ghost" href="/sponsor/">Sponsorship details</a>
                     </div>
                 </div>
             </section>

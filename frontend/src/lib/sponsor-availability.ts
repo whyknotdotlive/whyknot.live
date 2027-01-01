@@ -58,7 +58,7 @@ export function sponsorSlotAvailabilityLabel(input: {
     checkoutOpen: boolean
     summary: SponsorAvailabilitySummary | null
 }): string {
-    if (!input.checkoutOpen) return 'Booking opens at launch. Availability is not shown yet.'
+    if (!input.checkoutOpen) return 'Bookings are closed.'
     if (!input.summary) return 'Availability is not shown yet.'
     if (input.summary.openDays === 0) return `No days open in the next ${input.summary.windowDays} days.`
     return `${input.summary.openDays} of ${input.summary.windowDays} days open`

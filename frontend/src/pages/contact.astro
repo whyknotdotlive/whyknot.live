@@ -1,14 +1,37 @@
 ---
+/* /contact: three mailboxes that exist. No form: there is no server behind one,
+   so nothing here may look as if it were sent. */
 import Layout from '../layouts/Layout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
 import SectionHeader from '../components/SectionHeader.astro';
+
+const title = 'Contact | WhyKnot';
+const description = 'Who runs WhyKnot and where to write.';
+
+const MAILBOXES = [
+    ['Questions and help', 'support@whyknot.live'],
+    ['Legal', 'legal@whyknot.live'],
+    ['Press', 'hello@whyknot.live'],
+];
 ---
-<Layout title="Contact | WhyKnot" description="Questions, corrections and support for WhyKnot." constrainContent>
-    <article class="section stage-center">
-        <SectionHeader level={1} eyebrow="Contact" title="Talk to the people behind the directory."
-            description="WhyKnot is run by Resquest by Jay Patel, India." />
-        <p><a class="btn" href="mailto:support@whyknot.live">Questions and help: support@whyknot.live</a></p>
-        <p>Legal: <a href="mailto:legal@whyknot.live">legal@whyknot.live</a>. Press: <a href="mailto:hello@whyknot.live">hello@whyknot.live</a>.</p>
-        <p>How to get your money back: <a href="/refunds/">Refunds</a>.</p>
+
+<Layout title={title} description={description} constrainContent>
+    <div class="container section left-head">
+        <Breadcrumbs trail={[{ label: 'Contact' }]} />
+        <SectionHeader level={1}
+            title="Write to us"
+            description="WhyKnot is run by Resquest by Jay Patel, India."
+        />
+        <div class="card-grid" data-cols="3">
+            {MAILBOXES.map(([label, address]) => (
+                <article class="card spot-card">
+                    <h3 style="margin: 0">{label}</h3>
+                    <p style="margin: var(--space-3) 0 0; overflow-wrap: anywhere">
+                        <a href={`mailto:${address}`}>{address}</a>
+                    </p>
+                </article>
+            ))}
+        </div>
         <h2>Help us understand the issue</h2>
         <p>Include the page address, what happened and what was expected. For a payment question, include the order reference. Never send passwords, payment card details or verification tokens.</p>
         <h2>Looking for something specific?</h2>
@@ -18,5 +41,8 @@ import SectionHeader from '../components/SectionHeader.astro';
             <li><a href="/legal/methodology/">Understand screening and ranking</a></li>
             <li><a href="/status/">Check service availability</a></li>
         </ul>
-    </article>
+        <p class="method-note" style="margin-top: var(--space-8)">
+            How to get your money back: <a href="/refunds/">Refunds</a>
+        </p>
+    </div>
 </Layout>

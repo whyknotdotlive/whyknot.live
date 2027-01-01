@@ -2,6 +2,7 @@
 import Head from '../components/Head.astro';
 import Navigation from '../components/Navigation.astro';
 import CookieConsent from '../components/CookieConsent.astro';
+import { isSellerComplete } from '../lib/seller';
 import Logo from '../components/Logo.astro';
 import Toast from '../components/Toast.astro';
 import NewsletterSubscribe from '../components/NewsletterSubscribe.astro';
@@ -50,6 +51,8 @@ const {
 } = Astro.props;
 
 const currentYear = new Date().getFullYear();
+/* The refund pages exist only once the seller's details are filled in (lib/seller.ts). */
+const selling = isSellerComplete();
 ---
 
 <!DOCTYPE html>
@@ -155,11 +158,11 @@ const currentYear = new Date().getFullYear();
  <h4 class="link-group-title">Product</h4>
  <nav aria-label="Product links">
   <a href="/" class="footer-link" data-astro-prefetch>Home</a>
-  <a href="/about" class="footer-link" data-astro-prefetch>About</a>
-  <a href="/blog" class="footer-link" data-astro-prefetch>Blog</a>
-  <a href="/newsletter" class="footer-link" data-astro-prefetch>Newsletter</a>
-  <a href="/tools/og-card" class="footer-link" data-astro-prefetch>OG card maker</a>
-  <a href="/tools/inspector" class="footer-link" data-astro-prefetch>llms.txt inspector</a>
+  <a href="/about/" class="footer-link" data-astro-prefetch>About</a>
+  <a href="/blog/" class="footer-link" data-astro-prefetch>Blog</a>
+  <a href="/newsletter/" class="footer-link" data-astro-prefetch>Newsletter</a>
+  <a href="/tools/og-card/" class="footer-link" data-astro-prefetch>OG card maker</a>
+  <a href="/tools/inspector/" class="footer-link" data-astro-prefetch>llms.txt inspector</a>
   <a href="/#waitlist" class="footer-link">Join the loop</a>
  </nav>
  </div>
@@ -179,8 +182,10 @@ const currentYear = new Date().getFullYear();
  <nav aria-label="Legal links">
  <a href="/privacy-policy" class="footer-link" data-astro-prefetch>Privacy Policy</a>
  <a href="/terms-of-service/" class="footer-link" data-astro-prefetch>Terms of Service</a>
- <a href="/refunds/" class="footer-link">Refunds</a>
- <a href="/cookie-policy" class="footer-link">Cookie Policy</a>
+ {selling && <a href="/refund-policy/" class="footer-link">Refund Policy</a>}
+ {selling && <a href="/cancel-or-refund/" class="footer-link">Cancel or refund</a>}
+ <a href="/refunds/" class="footer-link" data-astro-prefetch>Refunds</a>
+ <a href="/cookie-policy/" class="footer-link">Cookie Policy</a>
  <a href="/sitemap.xml" class="footer-link">Sitemap</a>
  </nav>
  </div>
@@ -188,10 +193,10 @@ const currentYear = new Date().getFullYear();
  <div class="link-group">
  <h4 class="link-group-title">Support</h4>
  <nav aria-label="Support links">
- <a href="/contact" class="footer-link">Help Center</a>
+ <a href="/contact/" class="footer-link">Help Center</a>
  <a href="mailto:support@whyknot.live" class="footer-link">Contact Support</a>
- <a href="/status" class="footer-link">Status</a>
- <a href="/stats" class="footer-link" data-astro-prefetch>Stats</a>
+ <a href="/status/" class="footer-link">Status</a>
+ <a href="/stats/" class="footer-link" data-astro-prefetch>Stats</a>
  <a href="/feedback/" class="footer-link">Email us</a>
  </nav>
  </div>
@@ -597,11 +602,21 @@ const currentYear = new Date().getFullYear();
  </script>
  <script>
   import { pageCounter } from '../lib/page-counter';
+  import { startVisits, visitsAreOff } from '../lib/visits';
+
+  // Anonymous visitor numbers and crash reports; silent without a key (see lib/visits.ts).
+  startVisits(import.meta.env.PUBLIC_POSTHOG_KEY, import.meta.env.PUBLIC_POSTHOG_EXTRAS_ONE_IN);
 
   // One first-party page count per view: our own aggregate number, no cookie, no
   // identifier and no third party (see lib/page-counter.ts).
-  pageCounter.init();
-  document.addEventListener('astro:page-load', () => pageCounter.init());
+  const countPage = () => {
+    let store: Storage | null = null;
+    try { store = localStorage; } catch { /* storage disabled */ }
+    // "Do not count my visits" covers our own counter as well.
+    if (!visitsAreOff(store)) pageCounter.init();
+  };
+  countPage();
+  document.addEventListener('astro:page-load', countPage);
  </script>
  </body>
 </html>

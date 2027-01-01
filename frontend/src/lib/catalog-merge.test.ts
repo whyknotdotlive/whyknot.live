@@ -80,18 +80,15 @@ describe('parsePublicLaunch', () => {
     // The board ranks on these, so a stored value we cannot add up must not reach it as NaN, a
     // string or a negative. A source with no published weight is dropped, not carried.
     it('reads counts, and refuses ones that are not counts', () => {
-        const counted = parsePublicLaunch(row({ votes: 7, comments: 2, votesBySource: { verified: 5, unverified: 2 } }))
+        const counted = parsePublicLaunch(row({ votes: 7, comments: 2 }))
         assert.strictEqual(counted?.votes, 7)
         assert.strictEqual(counted?.comments, 2)
-        assert.deepStrictEqual(counted?.votesBySource, { verified: 5, unverified: 2 })
 
         const refused = parsePublicLaunch(
-            row({ votes: -3, comments: '12', votesBySource: { verified: -1, unverified: 4, anonymous: 9 } })
+            row({ votes: -3, comments: '12' })
         )
         assert.strictEqual(refused?.votes, 0)
         assert.strictEqual(refused?.comments, 0)
-        assert.deepStrictEqual(refused?.votesBySource, { verified: 0, unverified: 4 })
-        assert.strictEqual(parsePublicLaunch(row())?.votesBySource, null)
     })
 })
 
@@ -180,7 +177,7 @@ describe('mergeLaunches', () => {
     it('lets the store replace a curated entry in place and keep its placement', () => {
         const merged = mergeLaunches(
             [staticLaunch({ slug: 'arcade-atlas', name: 'Old Wording', rank: 7, votes: 40, badge: "Editor's Pick" })],
-            [row({ name: 'Arcade Atlas', tagline: 'The new wording', votes: 3, votesBySource: { verified: 2, unverified: 1 } })],
+            [row({ name: 'Arcade Atlas', tagline: 'The new wording', votes: 3 })],
             now
         )
         assert.strictEqual(merged.length, 1)
@@ -190,7 +187,6 @@ describe('mergeLaunches', () => {
         assert.strictEqual(merged[0].badge, "Editor's Pick")
         // The counts are the store's, not the curated seed: a vote nobody cast is not a vote.
         assert.strictEqual(merged[0].votes, 3)
-        assert.deepStrictEqual(merged[0].votesBySource, { verified: 2, unverified: 1 })
     })
 
     // Negative control: the same slug twice from the store must never make two cards.
@@ -292,12 +288,93 @@ describe('fetchCatalogLaunches build safety', () => {
         assert.strictEqual(lines.length, 1)
     })
 
-    it('says when a full page may have dropped an older launch', async () => {
+    it('reads until a short page with one shared timeout signal', async () => {
+        const seen: string[] = []
+        const signals = new Set<AbortSignal>()
         const lines: string[] = []
         const full = Array.from({ length: 60 }, (_, i) => row({ slug: `launch-${i}`, name: `Launch ${i}` }))
-        const stub = (async () => new Response(JSON.stringify({ launches: full }), { status: 200 })) as unknown as typeof fetch
-        const rows = await fetchCatalogLaunches('https://full.example', stub, (line) => lines.push(line))
-        assert.strictEqual(rows?.length, 60)
-        assert.ok(lines.some((line) => /older launch/i.test(line)), `no truncation line in ${JSON.stringify(lines)}`)
+        const stub = (async (url: string, init?: RequestInit) => {
+            seen.push(url)
+            if (init?.signal) signals.add(init.signal)
+            const offset = Number(new URL(url).searchParams.get('offset') ?? 0)
+            const launches = offset === 0 ? full : [row({ slug: 'older-launch' })]
+            return new Response(JSON.stringify({ launches }), { status: 200 })
+        }) as unknown as typeof fetch
+        const rows = await fetchCatalogLaunches('https://paged.example', stub, (line) => lines.push(line))
+        assert.strictEqual(rows?.length, 61)
+        assert.deepStrictEqual(seen, [
+            'https://paged.example/api/launches?limit=60',
+            'https://paged.example/api/launches?limit=60&offset=60',
+        ])
+        assert.strictEqual(signals.size, 1)
+        assert.deepStrictEqual(lines, [])
+    })
+
+    it('stops after fifty full pages, answers null and warns once about possible truncation', async () => {
+        const lines: string[] = []
+        let calls = 0
+        const stub = (async (url: string) => {
+            calls += 1
+            const offset = Number(new URL(url).searchParams.get('offset') ?? 0)
+            const launches = Array.from({ length: 60 }, (_, i) => row({ slug: `launch-${offset + i}` }))
+            return new Response(JSON.stringify({ launches }), { status: 200 })
+        }) as unknown as typeof fetch
+        const rows = await fetchCatalogLaunches('https://capped.example', stub, (line) => lines.push(line))
+        assert.strictEqual(rows, null, 'a possibly cut list is no list')
+        assert.strictEqual(calls, 50)
+        assert.strictEqual(lines.length, 1)
+        assert.match(lines[0], /older launch/)
+    })
+})
+
+// M35: an old stored launch link reached "Visit website" unchecked, and could replace a curated one.
+const UNSAFE_LINKS = [
+    'javascript:alert(1)',
+    'JaVaScRiPt:alert(1)',
+    ' https://arcade.example',
+    'https://arc\nade.example',
+    'https://user:secret@arcade.example',
+    '//arcade.example',
+    'data:text/html,<script>alert(1)</script>',
+]
+
+describe('launch links that may be published', () => {
+    it('drops every unsafe stored link and keeps the listing', () => {
+        for (const url of UNSAFE_LINKS) {
+            const parsed = parsePublicLaunch(row({ url }))
+            assert.ok(parsed, url)
+            assert.strictEqual(parsed.url, '', url)
+        }
+    })
+
+    it('keeps an ordinary web address, in its parsed form', () => {
+        assert.strictEqual(parsePublicLaunch(row({ url: 'https://arcade.example' }))?.url, 'https://arcade.example/')
+        assert.strictEqual(parsePublicLaunch(row({ url: 'http://arcade.example/a?b=1' }))?.url, 'http://arcade.example/a?b=1')
+        assert.strictEqual(parsePublicLaunch(row({ url: 'HTTPS://Arcade.Example/x' }))?.url, 'https://arcade.example/x')
+    })
+
+    it('never lets an unsafe store link replace a curated one', () => {
+        const curated = staticLaunch({ slug: 'arcade-atlas', url: 'https://curated.example/' })
+        for (const url of UNSAFE_LINKS) {
+            const [merged] = mergeLaunches([curated], [row({ url })], now)
+            assert.strictEqual(merged.url, 'https://curated.example/', url)
+        }
+    })
+})
+
+// M35: a later catalog page that failed left a short list, and the build dropped public pages.
+describe('fetchCatalogLaunches never answers half a list', () => {
+    it('answers null when a later page fails, so the caller cannot publish a short board', async () => {
+        const lines: string[] = []
+        let calls = 0
+        const full = Array.from({ length: 60 }, (_, i) => row({ slug: `whole-${i}` }))
+        const stub = (async () => {
+            calls += 1
+            return calls === 1
+                ? new Response(JSON.stringify({ launches: full }), { status: 200 })
+                : new Response('unavailable', { status: 503 })
+        }) as unknown as typeof fetch
+        assert.strictEqual(await fetchCatalogLaunches('https://half.example', stub, (line) => lines.push(line)), null)
+        assert.strictEqual(lines.length, 1)
     })
 })

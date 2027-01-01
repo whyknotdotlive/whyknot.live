@@ -10,7 +10,6 @@ import {
     type ClaimVerifyState,
 } from './claim-merge';
 import { makersFromClaims } from './maker-index';
-import { backingVelocity } from './ranking';
 import { loadSiteRows, mergeSiteRows, onceLogger } from './site-merge';
 import { slugify } from './slug';
 import newsletterSeed from '../content/newsletter.json';
@@ -40,6 +39,9 @@ export type FlatSite = SiteEntry['data'] & {
     // A scan is anonymous input and stays out of the sitemap until an editor reviews it.
     origin?: 'editor' | 'scan';
     reviewed?: boolean;
+    goodToKnow?: string;
+    credit?: string;
+    pictureTakenAt?: Date;
 };
 
 
@@ -119,7 +121,7 @@ export async function getFlatSites(deps: SiteSourceDeps = {}): Promise<FlatSite[
     // the editor's copy. Merge keeps the editorial fields and takes the measured ones
     // (frontend/src/lib/site-merge.ts), and a store that is down leaves the collection intact.
     const apiBase = (deps.apiBase ?? import.meta.env.PUBLIC_API_BASE_URL ?? '').trim();
-    const rows = await loadSiteRows(apiBase, curated.length === 0, deps.fetchImpl ?? fetch, announceSitesFallback);
+    const rows = await loadSiteRows(apiBase, curated.length === 0, deps.fetchImpl ?? fetch, announceSitesFallback, import.meta.env.PROD);
     const mergedRaw: FlatSite[] = rows ? (mergeSiteRows(curated, rows) as FlatSite[]) : curated;
     // Scanned rows arrive without a verifyState; editorial default from the boolean.
     // A scanned row can also upgrade `verified` (site-merge) after the curated
@@ -178,6 +180,9 @@ export async function getFlatLaunches(): Promise<FlatLaunch[]> {
     if (!apiBase) return curated;
 
     const rows = await fetchCatalogLaunches(apiBase, fetch, announceCatalogFallback);
+    // A production build that cannot read the whole list stops, so the live site keeps its last good
+    // board instead of dropping every launch the store holds (M35). Other builds use the collection.
+    if (!rows && import.meta.env.PROD) throw new Error('[launches] production build stopped: the store did not give the whole launch list');
     if (!rows) return curated;
     return mergeLaunches(curated, rows, new Date()) as FlatLaunch[];
 }
@@ -246,16 +251,6 @@ export async function getFlatMakers(): Promise<FlatMaker[]> {
 
 export function launchesForMaker(launches: FlatLaunch[], handle: string): FlatLaunch[] {
     return launches.filter((launch) => launch.makerHandle === handle);
-}
-
-/**
- * Backing velocity: weighted votes plus triple-weighted discussion, per day live.
- *
- * The formula and the weights live in `lib/ranking.ts` so the boards and
- * `/legal/methodology` cannot disagree; this stays as the name the pages use.
- */
-export function launchVelocity(launch: FlatLaunch, now: number): number {
-    return backingVelocity(launch, now);
 }
 
 // Single-value and stack taxonomy helpers live in Astro-free modules so tests can load them;

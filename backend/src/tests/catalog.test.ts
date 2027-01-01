@@ -52,7 +52,6 @@ describe('toPublicLaunch', () => {
             'topics',
             'url',
             'votes',
-            'votesBySource',
         ])
         assert.strictEqual((launch as unknown as Record<string, unknown>).reviewReason, undefined)
     })
@@ -64,12 +63,10 @@ describe('toPublicLaunch', () => {
             ...approved,
             votes: 7,
             comments: 2,
-            votesBySource: { verified: 5, unverified: 2 },
         })
         assert.ok(launch)
         assert.strictEqual(launch.votes, 7)
         assert.strictEqual(launch.comments, 2)
-        assert.deepStrictEqual(launch.votesBySource, { verified: 5, unverified: 2 })
     })
 
     it('reads no count from a row that has none, and drops a source it cannot price', () => {
@@ -77,13 +74,10 @@ describe('toPublicLaunch', () => {
             ...approved,
             votes: -3,
             comments: '12',
-            votesBySource: { verified: -1, unverified: 4, anonymous: 9 },
         })
         assert.ok(launch)
         assert.strictEqual(launch.votes, 0)
         assert.strictEqual(launch.comments, 0)
-        assert.deepStrictEqual(launch.votesBySource, { verified: 0, unverified: 4 })
-        assert.deepStrictEqual(toPublicLaunch({ ...approved })?.votesBySource, null)
     })
 
     // Negative controls: every other review state stays off the public catalog.
@@ -154,5 +148,20 @@ describe('pageWindow', () => {
     it('clamps an offset the client asks for', () => {
         assert.deepStrictEqual(pageWindow('10', '999999999'), { limit: 10, offset: MAX_OFFSET })
         assert.deepStrictEqual(pageWindow('10', 'abc'), { limit: 10, offset: 0 })
+    })
+})
+
+// M35: an old stored launch link reached the public projection unchecked.
+describe('toPublicLaunch links', () => {
+    it('publishes no unsafe stored link and keeps the listing', () => {
+        for (const url of ['javascript:alert(1)', 'JaVaScRiPt:alert(1)', ' https://a.example', 'https://a.ex\nample', 'https://u:p@a.example', '//a.example', 'data:text/html,x']) {
+            const launch = toPublicLaunch({ ...approved, url })
+            assert.ok(launch, url)
+            assert.strictEqual(launch.url, '', url)
+        }
+    })
+
+    it('keeps an ordinary web address', () => {
+        assert.strictEqual(toPublicLaunch({ ...approved, url: 'https://arcade.example/x' })?.url, 'https://arcade.example/x')
     })
 })

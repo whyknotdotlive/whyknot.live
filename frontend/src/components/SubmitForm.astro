@@ -1,4 +1,5 @@
 ---
+import { isCheckoutOpen } from '../lib/checkout';
 /* SubmitForm: 3-step launch submit (P1).
    1: paste URL → POST /api/scrape-preview (title/meta/stack hints).
    2: details: name, tagline (≤60ch live counter), topics, maker handle,
@@ -8,6 +9,7 @@
    API base resolves like Waitlist.astro: PUBLIC_API_BASE_URL, localhost
    fallback in dev, hard error otherwise. No style blocks: global CSS. */
 import SlotPicker from './SlotPicker.astro';
+const checkoutOpen = isCheckoutOpen(import.meta.env);
 ---
 <form class="submit-form" id="submit-form" novalidate>
     <ol class="submit-steps form-steps">
@@ -18,7 +20,7 @@ import SlotPicker from './SlotPicker.astro';
 
     <!-- Step 1: paste URL -->
     <fieldset class="form-step" data-step-panel="1">
-        <legend>Paste your URL</legend>
+        <legend tabindex="-1">Paste your URL</legend>
         <div class="form-group">
             <label for="submit-url">Live product URL</label>
             <input
@@ -32,20 +34,20 @@ import SlotPicker from './SlotPicker.astro';
             />
         </div>
         <div class="cluster">
-            <button type="button" class="btn btn-primary" id="submit-preview-btn">Preview</button>
             <button type="button" class="btn" data-next-step>Continue</button>
+            <button type="button" class="btn btn-ghost" id="submit-preview-btn">Preview</button>
         </div>
         <div class="card" data-preview-box hidden>
             <h3 data-preview-title></h3>
             <p class="card-tagline" data-preview-description></p>
             <p class="form-note" data-preview-stack></p>
         </div>
-        <p class="form-note" data-form-error hidden></p>
+        <p class="form-note" data-form-error id="submit-url-error" role="alert" hidden></p>
     </fieldset>
 
     <!-- Step 2: details -->
     <fieldset class="form-step" data-step-panel="2" hidden>
-        <legend>Launch details</legend>
+        <legend tabindex="-1">Launch details</legend>
         <div class="form-group">
             <label for="submit-name">Product name</label>
             <input type="text" class="form-input" id="submit-name" name="name" required maxlength="120" />
@@ -97,18 +99,30 @@ import SlotPicker from './SlotPicker.astro';
             ></textarea>
             <p class="form-note"><span data-story-count>0</span> words (80–150 recommended, optional).</p>
         </div>
-        <p class="form-note" data-form-error hidden></p>
+        <p class="form-note" data-form-error id="submit-details-error" role="alert" hidden></p>
         <div class="cluster">
             <button type="button" class="btn btn-ghost" data-prev-step>Back</button>
             <button type="button" class="btn" data-next-step>Continue</button>
         </div>
     </fieldset>
 
-    <!-- Step 3: slot -->
+    <!-- Step 3: slot + paid skip -->
     <fieldset class="form-step" data-step-panel="3" hidden>
-        <legend>Pick your launch day</legend>
-        <SlotPicker days={14} />
-        <p class="form-note" data-form-error hidden></p>
+        <legend tabindex="-1">Pick your launch day</legend>
+        <SlotPicker days={60} />
+        {checkoutOpen && (
+        <div class="card spot-card" data-tone="accent">
+            <h3>In a hurry?</h3>
+            <p class="card-tagline">
+                Skip the free queue and launch on the day you choose. Rejected launches are
+                auto-refunded: stated up front, no fine print.
+            </p>
+            <div class="cluster">
+                <a class="btn btn-ghost" href="/pricing/">See skip-the-queue pricing</a>
+            </div>
+        </div>
+        )}
+        <p class="form-note" data-form-error id="submit-slot-error" role="alert" hidden></p>
         <div class="cluster">
             <button type="button" class="btn btn-ghost" data-prev-step>Back</button>
             <button type="submit" class="btn btn-primary" id="submit-final-btn">Submit launch</button>
@@ -120,8 +134,9 @@ import SlotPicker from './SlotPicker.astro';
         <h3>You're in the queue</h3>
         <p class="card-tagline" data-success-text></p>
         <div class="cluster">
-            <a class="btn btn-primary" data-success-link href="/launches/">See the launches</a>
+            <a class="btn btn-primary" data-success-link href="/launches/">View your launch page</a>
             <a class="btn btn-ghost" data-edit-link href="/edit/" hidden>Edit your listing</a>
+            {checkoutOpen && <a class="btn btn-ghost" href="/pricing/">Skip the queue instead</a>}
         </div>
     </div>
 </form>
@@ -141,7 +156,7 @@ import SlotPicker from './SlotPicker.astro';
         showStepError(1, 'Submissions are temporarily unavailable. Please try again later.');
     }
 
-    function showStep(n) {
+    function showStep(n, moveFocus = true) {
         currentStep = n;
         for (const panel of panels) {
             panel.hidden = panel.dataset.stepPanel !== String(n);
@@ -153,14 +168,24 @@ import SlotPicker from './SlotPicker.astro';
                 dot.removeAttribute('aria-current');
             }
         }
+        if (moveFocus) {
+            const panel = panels.find((p) => p.dataset.stepPanel === String(n));
+            panel?.querySelector('legend')?.focus({ preventScroll: true });
+        }
     }
 
-    function showStepError(step, message) {
+    function showStepError(step, message, field?: HTMLElement | null) {
+        clearStepError(step);
         const panel = panels.find((p) => p.dataset.stepPanel === String(step));
         const box = panel ? panel.querySelector('[data-form-error]') : null;
         if (box) {
             box.textContent = message;
             box.hidden = false;
+            if (field) {
+                field.setAttribute('aria-invalid', 'true');
+                field.setAttribute('aria-describedby', box.id);
+                field.focus({ preventScroll: true });
+            }
         }
     }
 
@@ -168,6 +193,10 @@ import SlotPicker from './SlotPicker.astro';
         const panel = panels.find((p) => p.dataset.stepPanel === String(step));
         const box = panel ? panel.querySelector('[data-form-error]') : null;
         if (box) {
+            for (const field of box.parentElement?.querySelectorAll('[aria-invalid="true"]') ?? []) {
+                field.removeAttribute('aria-invalid');
+                field.removeAttribute('aria-describedby');
+            }
             box.textContent = '';
             box.hidden = true;
         }
@@ -191,6 +220,7 @@ import SlotPicker from './SlotPicker.astro';
     const previewDescription = document.querySelector('[data-preview-description]');
     const previewStack = document.querySelector('[data-preview-stack]');
     const finalBtn = document.getElementById('submit-final-btn');
+    const slotPicker = document.querySelector('[data-slot-picker]') as HTMLElement | null;
 
     taglineInput?.addEventListener('input', () => {
         if (taglineCount) taglineCount.textContent = String(taglineInput.value.length);
@@ -203,7 +233,7 @@ import SlotPicker from './SlotPicker.astro';
         clearStepError(1);
         const url = urlInput?.value.trim() ?? '';
         if (!url) {
-            showStepError(1, 'Paste your product URL first.');
+            showStepError(1, 'Paste your product URL first.', urlInput);
             return;
         }
         if (!apiBaseUrl) {
@@ -252,25 +282,25 @@ import SlotPicker from './SlotPicker.astro';
         btn.addEventListener('click', () => {
             clearStepError(currentStep);
             if (currentStep === 1 && !(urlInput?.value.trim())) {
-                showStepError(1, 'Paste your product URL first.');
+                showStepError(1, 'Paste your product URL first.', urlInput);
                 return;
             }
             if (currentStep === 2) {
                 if (!nameInput?.value.trim()) {
-                    showStepError(2, 'Give your product a name.');
+                    showStepError(2, 'Give your product a name.', nameInput);
                     return;
                 }
                 const tagline = taglineInput?.value.trim() ?? '';
                 if (!tagline || tagline.length > 60) {
-                    showStepError(2, 'Tagline is required and must be 60 characters or fewer.');
+                    showStepError(2, 'Tagline is required and must be 60 characters or fewer.', taglineInput);
                     return;
                 }
                 if (!handleInput?.value.trim()) {
-                    showStepError(2, 'Add your maker handle so voters know who built this.');
+                    showStepError(2, 'Add your maker handle so voters know who built this.', handleInput);
                     return;
                 }
                 if (!/^@*[A-Za-z0-9_-]{1,64}$/.test(handleInput.value.trim())) {
-                    showStepError(2, 'A handle uses letters, numbers, - or _ only.');
+                    showStepError(2, 'A handle uses letters, numbers, - or _ only.', handleInput);
                     return;
                 }
             }
@@ -294,8 +324,8 @@ import SlotPicker from './SlotPicker.astro';
         try {
             const res = await fetch(`${apiBaseUrl}/api/submit/handle/${encodeURIComponent(handle)}`);
             const data = await res.json().catch(() => ({}));
-            if (data.account) showStepError(2, 'That handle has an account. Sign in with its email to submit under it. If someone else holds it, contact us.');
-            else if (data.taken) showStepError(2, 'That handle is already in use. If it is yours, sign in first.');
+            if (data.account) showStepError(2, 'That handle has an account. Sign in with its email to submit under it. If someone else holds it, contact us.', handleInput);
+            else if (data.taken) showStepError(2, 'That handle is already in use. If it is yours, sign in first.', handleInput);
             else clearStepError(2);
         } catch {
             // The submit itself answers; this is only an early word.
@@ -314,10 +344,8 @@ import SlotPicker from './SlotPicker.astro';
             showStepError(3, 'Submissions are temporarily unavailable. Please try again later.');
             return;
         }
-        // Note: the free queue date is auto-assigned server-side to the next
-        // free day — the picker above (SlotPicker, role=radiogroup) shows live
-        // queue depth and is informational only. Paid skip (see /pricing) is
-        // the only way to choose an exact day in P1.
+        // The selected Monday goes with the pitch; if hydration failed, the server uses the next
+        // Monday rather than silently losing a choice the maker never got to make.
         const topics = (topicsInput?.value ?? '')
             .split(',')
             .map((t) => t.trim())
@@ -329,7 +357,8 @@ import SlotPicker from './SlotPicker.astro';
             tagline: taglineInput?.value.trim() ?? '',
             topics,
             makerHandle: handleInput?.value.trim() ?? '',
-            story: storyInput?.value.trim() || undefined
+            story: storyInput?.value.trim() || undefined,
+            slotDate: slotPicker?.dataset.value || undefined
         };
         finalBtn.disabled = true;
         const orig = finalBtn.textContent;
@@ -353,7 +382,7 @@ import SlotPicker from './SlotPicker.astro';
                     throw new Error('Your sign-in expired and nothing was saved. Sign in again, then submit.');
                 }
                 if (data.error === 'handle_owned') throw new Error('That handle has an account. Sign in with its email to submit under it. If someone else holds it, contact us.');
-                if (data.error === 'no_slots') throw new Error('No free launch days left. Please try again later.');
+                if (data.error === 'no_slots') throw new Error('No Monday could be found. Please try again later.');
                 throw new Error('Submit failed. Please check your details and retry.');
             }
             for (const panel of panels) panel.hidden = true;
@@ -363,7 +392,7 @@ import SlotPicker from './SlotPicker.astro';
             const editLink = document.querySelector('[data-edit-link]');
             // The page exists from day one (a permanent URL), but it is a status page until
             // the listing is approved and the site rebuilds - never call it live here.
-            if (text) text.textContent = `Requested launch day: ${data.slotDate}. A person reviews your listing before it is published.`;
+            if (text) text.textContent = `You asked for ${data.slotDate}. A person reads it first. We mail you yes, or what to change.`;
             if (link && typeof data.url === 'string' && /^\/launches\/[a-z0-9-]+\/?$/.test(data.url)) {
                 link.setAttribute('href', data.url);
                 link.textContent = 'View submission status';
@@ -389,5 +418,5 @@ import SlotPicker from './SlotPicker.astro';
         }
     });
 
-    showStep(1);
+    showStep(1, false);
 </script>

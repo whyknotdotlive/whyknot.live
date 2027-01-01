@@ -1,9 +1,13 @@
 ---
+import { policyUpdatedLabel } from '../lib/policy-date';
 import Layout from '../layouts/Layout.astro';
+import { countingOn } from '../lib/counting';
+import { isCheckoutOpen } from '../lib/checkout';
+import { isSellerComplete } from '../lib/seller';
 
-import { optionalAnalyticsId } from '../lib/optional-analytics';
-const analyticsEnabled = Boolean(optionalAnalyticsId(import.meta.env.PROD, import.meta.env.PUBLIC_ANALYTICS_ENABLED, import.meta.env.PUBLIC_GOOGLE_ANALYTICS_ID));
-const lastUpdated = "December 28, 2026";
+const counting = countingOn(import.meta.env);
+
+const lastUpdated = policyUpdatedLabel;
 const schema = {
   "@context": "https://schema.org",
   "@type": "PrivacyPolicy",
@@ -48,27 +52,113 @@ const schema = {
 
           <div class="policy-content">
             <section id="information-we-collect" class="policy-section">
-            <h2>What we collect</h2>
-            <h3>What you give us</h3>
-            <ul>
-              <li>Your email address when you join the loop or the newsletter, with any interests you pick</li>
-              <li>What you enter when you submit a site: its address, name, tagline, topics, your handle and your story</li>
-              <li>What you enter when you claim a site: your handle, the domain and your email address</li>
-              <li>The address of a page you ask us to screen</li>
-              <li>Your email address and payment references if you paid us earlier. Card details go to Razorpay, not to us</li>
-              <li>Whatever you write to us by email</li>
-            </ul>
-            <h3>What is collected automatically</h3>
-            <p>
-              Our servers see your IP address when your browser calls them. We use it to limit abuse, and we keep it with a newsletter sign-up as a record of consent. Server logs record requests and errors, and can include an email address you entered.
-            </p>
-            <p>
-              {analyticsEnabled ? 'Google Analytics loads only if you allow analytics.' : 'Google Analytics is not enabled on this build.'} Our own optional page-view counter records a daily total on our own server, with no identifier and only if you allow it. When Google Analytics is available, it receives nothing before you choose or after you say no. Search results are not sent to it; page addresses and referrers exclude query strings and private screener report codes.
-            </p>
-<h3 id="cookies">Cookies and browser storage</h3>
-            <p>
-              Your browser uses local storage for your theme, your cookie choice and, if you submit or watch something, a note of that. Maker sign-in and listing edit tokens stay in this browser and are sent to our API when needed to manage your account or listing. A random device key links a site watch to your alert choices; adding an email for alerts requires confirmation. {analyticsEnabled ? 'Google Analytics loads and sets cookies only if you allow analytics; turning it off removes those cookies.' : 'Google Analytics is off on this build.'} We use no advertising trackers. The <a href="/cookie-policy/">Cookie Policy</a> has the details.
-            </p>
+              <h2>What we collect</h2>
+
+              <h3>What you give us</h3>
+              <p>
+                Your email address when you join the loop or write to us, and the text of anything
+                you send: a message, a site you submit, a correction. Nothing else is asked for,
+                and reading the site needs no account. A maker can sign in with a link sent to their
+                email, and may pick a public handle.
+              </p>
+
+              <h3 id="cookies">What we count ourselves</h3>
+              <p>
+                When a page is opened, our own server adds one to that page's daily total. It is a
+                property of the page, not of you: no IP address, no browser or device detail, no
+                cookie and no identifier, so two people reading the same page on the same day are
+                one number in it. Choosing "Do not count my visits" under Cookie settings stops
+                this count too.
+              </p>
+
+              {counting ? (
+                <Fragment>
+              <h3 id="visitor-numbers">What PostHog counts for us</h3>
+              <p>
+                PostHog is a visitor-counting service. We use its servers in the US to see how many
+                people visit and when a page breaks. When you open a page, your browser sends it
+                the time, the page's address without anything after a question mark, the name of the
+                site that linked you here, the description your browser gives every site (its name,
+                version and system), and whether you are on a phone, tablet or computer. If the page breaks, it also sends the kind of error and where in our code it happened,
+                never the error's own words. The code in a screener report's
+                address is never sent.
+              </p>
+              <p>
+                It can also send how long you stayed, how far down you scrolled, the size of your
+                window, how fast the page was, and up to two links or buttons you clicked: what kind,
+                where on the page, and where a link leads, never its words or anything you type. On our home, pricing and launches pages it
+                sends the spots you clicked and the size of your window, so we can see which parts
+                get used. On the pages for signing in, paying, sponsoring, sending or claiming a
+                site, contact, feedback, the newsletter and the screener, we count only the visit and
+                any errors.
+              </p>
+              <p>
+                Like any site you connect to, PostHog receives your IP address. It turns that and
+                your browser's description into a code that changes every day, then deletes both. So we can
+                count you once today, but we cannot recognise you tomorrow or tell who you are. It
+                sets no cookie, stores nothing in your browser and never records your screen.
+              </p>
+              <p>
+                Nothing goes to PostHog if your device is set to a European time zone, if your
+                browser sends Do Not Track or Global Privacy Control, or if you choose
+                "Do not count my visits" under Cookie settings at the foot of any page.
+              </p>
+
+              <h3 id="google-analytics">Google Analytics, only if you agree</h3>
+              <p>
+                If you agree, your browser also loads Google Analytics. It sets cookies whose names
+                start with _ga, so Google can tell when the same browser comes back. Google receives
+                the pages you open and what you do on them, such as scrolling or following a link,
+                the site that linked you here, your browser and device type, and your IP address,
+                which it uses to work out a rough location. Its advertising features stay off. We give
+                it page addresses without anything after a question mark and without the code in a
+                screener report's address. A page with a search in its address, such as your search
+                results, is not counted at all.
+              </p>
+              <p>
+                If you say no, or do not answer, Google Analytics does not load. You can change your
+                answer at any time under Cookie settings at the foot of any page. Saying no there
+                stops it and deletes its cookies.
+              </p>
+                </Fragment>
+              ) : (
+                <Fragment>
+                  <h3 id="visitor-numbers">Visit counting is not switched on</h3>
+                  <p>
+                    PostHog and Google Analytics are not switched on. Neither receives anything from
+                    this site, and no cookie is set for counting.
+                  </p>
+                </Fragment>
+              )}
+
+              <h3>What stays in your browser</h3>
+              <p>
+                Four choices stay in this browser's local storage and are never sent: the light
+                or dark you picked, the fact that you have seen the storage notice, your answer
+                about Google Analytics, and whether you asked not to be counted. Opening a
+                site profile mints one random device key so a watch can be counted and the alert
+                choices saved with it; the key itself holds no name or address, and clearing this
+                site's data removes it. If you add an email address for watch alerts, it is stored
+                on our server with that watch, emailed a confirmation link first, and used only to
+                send the alerts you chose; watch alerts carry a one-click unsubscribe, and turning
+                a watch off deletes the row. If you sign in as a maker or open your listing's edit
+                link, that sign-in is kept in this storage too and sent to our server to show it is
+                you. A screener result is kept in the
+                browser until you close the tab; a completed screener report is kept on our server
+                and removed after three years. The
+                <a href="/cookie-policy/">cookie policy</a> is the same facts in a table.
+              </p>
+
+              {isSellerComplete() && (
+                <Fragment>
+                  <h3>What we keep when you buy</h3>
+                  <p>
+                    Your email address, the order number, what you paid, and the words you agreed to with the
+                    date and time. If you cancel, ask for a refund or report a problem, we keep that request too.
+                    We keep these for at least three years, because they are the proof of what was agreed.
+                  </p>
+                </Fragment>
+              )}
             </section>
 
             <section id="how-we-use-information" class="policy-section">
@@ -84,71 +174,58 @@ const schema = {
             </section>
 
             <section id="information-sharing" class="policy-section">
-            <h2>Who else sees it</h2>
-            <p>
-              We do not sell or rent your information. These companies handle some of it to run the site:
-            </p>
-            <ul>
-              <li>Render hosts the site and the server</li>
-              <li>MongoDB stores our database</li>
-              <li>Resend delivers our email</li>
-              <li>Google provides the fonts these pages load.{analyticsEnabled ? ' It provides Google Analytics only if you allow it.' : ''}</li>
-              <li>Razorpay handled payments</li>
-            </ul>
-            <p>
-              We may also disclose information when the law requires it.
-            </p>
-<h3 id="international-transfers">Where data goes</h3>
-            <p>
-              The companies above may process your information outside your country, including in the United States.
-            </p>
+              <h2>Who else sees it</h2>
+              <p>
+                These companies, each for one job{counting && ', and Google Analytics only if you agree'}:
+              </p>
+              <ul>
+                <li><strong>Render</strong> hosts the site and our server, with <strong>Cloudflare</strong> in front of them. Both see each request, with your IP address, and keep their own logs.</li>
+                <li><strong>MongoDB Atlas</strong> keeps our database: addresses, messages, submissions, maker accounts, watches and page counts.</li>
+                <li><strong>Resend</strong> delivers the loop, the emails that confirm a sign-up or a watch, and watch alerts.</li>
+                <li><strong>Cloudflare</strong> also receives the mail you send us, and <strong>Brevo</strong> sends our replies.</li>
+                <li><strong>Razorpay</strong> is our payment company. {isCheckoutOpen(import.meta.env) ? 'It takes your payment and any refund. We never see your card number.' : 'Nothing is on sale today; it holds the records of any earlier payment.'}</li>
+                {counting && <li><strong>PostHog</strong> counts visits, clicks and page errors, as described <a href="#visitor-numbers">above</a>.</li>}
+                {counting && <li><strong>Google Analytics</strong> counts your visit too, <a href="#google-analytics">only if you agree</a>.</li>}
+              </ul>
+              <p>
+                The typefaces are served from our own site, with no request to Google Fonts.
+              </p>
+              <p>
+                Beyond those, nobody. We do not sell, rent or trade your information, we run no
+                advertising network, and we hand nothing over unless a
+                lawful request names it specifically.
+              </p>
             </section>
 
             <section id="data-retention" class="policy-section">
-            <h2>How long we keep it</h2>
-            <p>
-              We have no automatic deletion schedule for what you send us. It stays until you ask us to delete it, unless the law requires us to keep it. Unsubscribing stops the newsletter; ask us if you also want the address deleted.
-            </p>
-            <p>
-              If Google Analytics is enabled and you opt in, event data is kept for the period set in Google Analytics, at most 14 months. Our own page counts are totals by page and day, not a visitor history.
-            </p>
-
+              <h2>How long we keep it</h2>
+              <ul>
+                <li><strong>Loop address:</strong> until you unsubscribe, then removed. Unsubscribing deletes your address from that list. We keep only a scrambled mark so the same address is not added again by someone else.</li>
+                <li><strong>Messages and submissions:</strong> until you ask us to delete them, unless the law requires us to keep them. There is no automatic deletion.</li>
+                <li><strong>Screener reports:</strong> kept on our server and removed after three years.</li>
+                <li><strong>Page-view counts:</strong> numbers with nothing personal in them, kept as long as the page exists.</li>
+                {counting && <li><strong>PostHog visits and errors:</strong> one year.</li>}
+                {counting && <li><strong>Google Analytics, if you agreed:</strong> its cookies last one year, and Google keeps visit details for up to 14 months after your last visit.</li>}
+              </ul>
             </section>
 
             <section id="your-rights" class="policy-section">
-            <h2>Your rights</h2>
-            <p>
-              You can ask what we hold about you, ask us to correct or delete it, ask for a copy, or object to a use. Write to <a href="mailto:privacy@whyknot.live">privacy@whyknot.live</a> and we will respond within 30 days.
-            </p>
-            <p>
-              If you are in the EU or UK you can also complain to your data protection authority. California residents have similar rights under the CCPA.
-            </p>
-<h3 id="children-privacy">Children’s privacy</h3>
-            <p>
-              This site is not meant for children under 13 (16 in the EU). If we learn that we hold a child's information, we delete it.
-            </p>
-<h3 id="changes">Changes to this policy</h3>
-            <p>
-              When this policy changes, the date at the top changes with it.
-            </p>
-<h3 id="contact-us">Contact us</h3>
- <p>
- If you have any questions, concerns, or requests regarding this privacy policy or our
- data practices, please contact us:
- </p>
-
- <div class="contact-info">
- <div class="contact-method">
- <strong>Email:</strong> privacy@whyknot.live
- </div>
- <div class="contact-method">
- <strong>General Contact:</strong> hello@whyknot.live
- </div>
- </div>
-
- <p>
- We are committed to resolving any privacy-related concerns promptly and transparently.
- </p>
+              <h2>Your rights</h2>
+              <p>
+                You can ask what we hold about you, have a mistake corrected, have it deleted, take
+                a copy with you, object to a use, or ask us to pause one. Write to
+                <a href="mailto:privacy@whyknot.live">privacy@whyknot.live</a> and we answer within
+                30 days; there is no form and no fee.
+              </p>
+              <p>
+                If you are in the EU or UK you may also complain to your local data protection
+                authority. If you are in California you may ask what we hold and ask us to delete it,
+                and we will not treat you differently for asking. This site is not directed at
+                children under 13, and if we learn we hold a child's details we delete them.
+              </p>
+              <p>
+                When this policy changes, the date at the top changes with it.
+              </p>
             </section>
           </div>
         </div>

@@ -1,6 +1,5 @@
 ---
-/* /launches — today's board. Points-weighted ranking ships with accounts;
-   until then the board orders by backing velocity, stated below. Jay's pick
+/* /launches — today's board. Ordered by votes, then the earlier launch. Jay's pick
    (5 Dec 2026): the board is ranked rows, not cards, and the rank is the picture. */
 import Layout from '../../layouts/Layout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
@@ -10,9 +9,10 @@ import BoardStatFrame from '../../components/BoardStatFrame.astro';
 import LaunchRow from '../../components/LaunchRow.astro';
 import BoostSlot from '../../components/BoostSlot.astro';
 import EmptyState from '../../components/EmptyState.astro';
-import { formatDate, getFlatLaunches, weekKey } from '../../lib/content';
-import { boardClock, boardCounts, railWinner, todayFallback, todayLaunches } from '../../lib/launch-boards';
+import { formatDate, getFlatLaunches } from '../../lib/content';
+import { boardCounts, railWinner, todayFallback, todayLaunches } from '../../lib/launch-boards';
 import { rankedBoard } from '../../lib/ranking';
+import VotingRules from '../../components/VotingRules.astro';
 import BoardRail from '../../components/BoardRail.astro';
 
 const title = "Today's launches | WhyKnot";
@@ -24,8 +24,7 @@ const description = 'What makers launched today: new tools and sites, backed by 
 // the one function allowed to number a board (scripts/launch-row-guards.test.ts).
 const launches = await getFlatLaunches();
 const todays = todayLaunches(launches);
-const now = boardClock('today', launches);
-const board = rankedBoard(todays, now);
+const board = rankedBoard(todays);
 const counts = boardCounts(launches);
 // Quiet day only: the newest live launch, shown under a dated line so the
 // board's "today" promise stays true while the catalogue's only content stays
@@ -34,13 +33,13 @@ const fallback = board.length === 0 ? todayFallback(launches) : null;
 // Right rail (decider #10 option B): last COMPLETED week's winner + runners-up,
 // derived in launch-boards like every other board filter. Absent on a quiet
 // catalogue — the rail then shows slot chips only.
-const rail = railWinner(launches, weekKey(now));
+const rail = railWinner(launches);
 const railWinnerLaunch = rail?.winner;
 const railWeek = rail?.week ?? '';
 const railPlaces = rail?.places ?? [];
 ---
 
-<Layout title={title} description={description} noindex={board.length === 0} constrainContent>
+<Layout title={title} description={description} noindex={!fallback && board.length === 0} constrainContent>
     <div class="container section">
         <Breadcrumbs trail={[{ label: 'Launches' }]} />
         <SectionHeader level={1}
@@ -53,14 +52,14 @@ const railPlaces = rail?.places ?? [];
         <div class="board-layout">
           <div class="board-main">
         <div class="cluster" style="margin: var(--space-4) 0 var(--space-5)">
-            <a class="btn" href="/submit">Submit a launch</a>
+            <a class="btn" href="/submit/">Submit a launch</a>
         </div>
         <!-- Paid inventory: Sponsored-labeled, outside the ranked list, zero rank input (C3). -->
         <div class="mb-4">
             <BoostSlot />
         </div>
         {board.length > 0 ? (
-            <ol class="launch-rows" aria-label="Launches, ranked by backing velocity">
+            <ol class="launch-rows" aria-label="Launches, ranked by votes">
                 {board.map((row) => <LaunchRow launch={row.launch} rank={row.rank} />)}
             </ol>
         ) : fallback ? (
@@ -74,7 +73,7 @@ const railPlaces = rail?.places ?? [];
             <EmptyState
                 title="No launches today yet"
                 body="The board resets daily. Makers can queue a launch for editorial review."
-                actionHref="/submit"
+                actionHref="/submit/"
                 actionLabel="How launching works"
                 punSeed="launches-empty"
             />
@@ -87,9 +86,6 @@ const railPlaces = rail?.places ?? [];
             places={railPlaces.map((l) => ({ name: l.name, slug: l.slug }))}
           />
         </div>
-        <p class="method-note" style="margin-top: var(--space-8)">
-            Ordered by backing velocity (backings plus triple-weighted discussion, per day live).
-            Points-weighted ranking with trust signals ships with maker accounts. <a href="/legal/methodology">How ranking works</a>
-        </p>
+        <VotingRules />
     </div>
 </Layout>

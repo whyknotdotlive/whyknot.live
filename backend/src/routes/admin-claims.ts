@@ -369,13 +369,11 @@ export function createAdminClaimsRouter(deps: AdminClaimsDeps = {}): Hono {
       if (held && held.email !== email && !parsed.data.replace) {
         return c.json({ error: 'handle_has_account' }, 409)
       }
+      // Give no approval away before the account write exists: a failed insert or
+      // update must leave the old owner's claim untouched. If the process stops
+      // after the account write, a retry repeats these conditional withdrawals.
+      const rivalClaims = await handleClaims(db, handle)
       const now = new Date()
-      // Giving the handle settles it: nobody else keeps an approval for it.
-      for (const claim of await handleClaims(db, handle)) {
-        if (claim.status === 'approved' && emailOf(claim) !== email) {
-          await withdrawApproval(db, claim.claimId, 'The handle was given to another email')
-        }
-      }
       // Keys of listings made before this moment prove, show, edit and sponsor nothing.
       if (!held) {
         const makerId = crypto.randomBytes(12).toString('hex')
@@ -383,13 +381,15 @@ export function createAdminClaimsRouter(deps: AdminClaimsDeps = {}): Hono {
           makerId, handle, normalizedHandle, email, keysVoidBefore: now, verifiedAt: now, createdAt: now, updatedAt: now,
         })
       } else if (held.email === email) {
-        await makers.updateOne({ normalizedHandle }, { $set: { keysVoidBefore: now, updatedAt: now } })
+        // The same owner again: nothing moves, so their listing keys and sign-ins stay good (M35).
+        // Keys end only when the handle goes to somebody else, below.
       } else {
         const previous = (Array.isArray(held.previousOwners) ? held.previousOwners : []) as Row[]
         // Undoing a move gives the earlier owner their account id back, and with it their reviews.
         const returning = [...previous].reverse().find((owner) => owner.email === email)
-        await makers.updateOne(
-          { normalizedHandle },
+        // Only from the account as read: of two moves at once one is refused, so no owner drops from the record.
+        const moved = await makers.updateOne(
+          { normalizedHandle, email: held.email },
           {
             $set: {
               email,
@@ -403,6 +403,13 @@ export function createAdminClaimsRouter(deps: AdminClaimsDeps = {}): Hono {
             },
           },
         )
+        if (moved.matchedCount === 0) return c.json({ error: 'changed_meanwhile' }, 409)
+      }
+      // Giving the handle settles it only after its account row is safely stored.
+      for (const claim of rivalClaims) {
+        if (claim.status === 'approved' && emailOf(claim) !== email) {
+          await withdrawApproval(db, claim.claimId, 'The handle was given to another email')
+        }
       }
       // Sponsor orders still open on this handle, for the editor to look at.
       const orders = await db

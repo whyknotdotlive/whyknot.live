@@ -9,6 +9,7 @@
  * Optional counts require affirmative consent. A page in a background tab is not a view.
  */
 import { getApiBaseUrl } from './api-base';
+import { safePath } from './safe-path';
 
 export const PAGE_VIEW_PATH = '/api/views';
 
@@ -56,7 +57,7 @@ export function createPageCounter(fetchImpl?: FetchLike) {
         // A page that is not visible is not a view.
         if (document.visibilityState !== 'visible') return false;
         lastPath = path;
-        send(path);
+        send(safePath(path));
         return true;
     }
 

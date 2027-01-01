@@ -36,8 +36,8 @@ const categories = [...new Set(sites.map((site) => site.category))].sort((a, b) 
         <SectionHeader level={1}
             eyebrow="Discovery library"
             title="Discover exceptional websites"
-            aside="Scored on real performance and read by an editor."
-            href="/search"
+            aside="Filter by category, sort by score."
+            href="/search/"
             linkLabel="Search"
         />
         <div class="filter-bar" role="group" aria-label="Filter and sort sites">
@@ -50,6 +50,8 @@ const categories = [...new Set(sites.map((site) => site.category))].sort((a, b) 
                     </button>
                 ))}
             </div>
+            {/* One unit: the word may not end a line that its menu does not share. */}
+            <div class="filter-sort">
             <label class="filter-label" for="discover-sort-btn">Sort</label>
             <Select
                 id="discover-sort"
@@ -64,6 +66,7 @@ const categories = [...new Set(sites.map((site) => site.category))].sort((a, b) 
                 ]}
             />
             <span class="filter-label" aria-live="polite" data-result-count>{sites.length} sites</span>
+            </div>
         </div>
         <div class="card-grid" data-cols="3" data-site-grid>
             {sites.map((site) => (
@@ -83,20 +86,20 @@ const categories = [...new Set(sites.map((site) => site.category))].sort((a, b) 
             <EmptyState
                 title={sites.length === 0 ? 'Nothing listed yet' : 'No sites in this category yet'}
                 body={sites.length === 0
-                    ? 'There are no listings yet. You can submit a site for review.'
+                    ? 'No sites are listed so far. A person reads every entry before it appears.'
                     : 'Curation is ongoing. Try another category or check back soon.'}
-                actionHref={sites.length === 0 ? '/submit' : '/collections'}
+                actionHref={sites.length === 0 ? '/submit/' : '/collections/'}
                 actionLabel={sites.length === 0 ? 'Submit a site' : 'Browse collections'}
                 note="Try another category or check back as reviews publish."
                 punSeed="discover-empty"
             />
         </div>
         <p class="method-note" style="margin-top: var(--space-8)">
-            Scores blend editorial judgment with automated screening. Sites whose verification has lapsed (expired, stale or failed badge) follow current rows in every sort. <a href="/legal/methodology">How ranking works</a>
+            Scores blend editorial judgment with automated screening. Sites whose verification has lapsed (expired, stale or failed badge) follow current rows in every sort. <a href="/legal/methodology/">How ranking works</a>
         </p>
         {cappedAt !== null && (
             <p class="method-note">
-                Showing the top {cappedAt} sites (current verification first, then by score). <a href="/sites">See every site in the library</a>.
+                Showing the top {cappedAt} sites (current verification first, then by score). <a href="/sites/">See every site in the library</a>.
             </p>
         )}
     </div>
