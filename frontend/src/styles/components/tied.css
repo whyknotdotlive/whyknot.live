@@ -404,3 +404,21 @@ main.site-main { padding-top: 11rem; }
   html { scroll-padding-bottom: 7rem; }
 }
 @media (max-height: 420px) { .dock { position: static; } }
+
+/* ---------- inner pages: one head, no leftovers of outlines ---------- */
+main.site-main { min-height: 0; }
+.section { padding-block: 0 var(--space-12); }
+.section-head, .section-header { display: block; margin: 0 0 var(--space-8); padding: 0; border: 0; }
+:is(.section-head, .section-header, .stage-center) h1 { margin: 0; font-size: clamp(2.5rem, 6.6vw, 5.2rem); }
+:is(.section-head, .section-header) :is(.eyebrow, .section-eyebrow) { margin: 0 0 var(--space-3); }
+:is(.section-head, .section-header) p { max-width: 38em; margin: var(--space-4) 0 0; color: var(--color-text-muted); font-size: var(--text-title-sm); line-height: 1.4; }
+:root :is(.eyebrow, .section-eyebrow, .filter-label, .proof-tag) { color: var(--color-text-muted); font-family: var(--font-sans); font-size: var(--text-ui); font-weight: 600; letter-spacing: 0; text-transform: none; }
+.breadcrumbs .doodle, .section-head .doodle { display: none; }
+.method-note { padding: 0; border: 0; }
+.accordion-item, .empty-state, .error-state, .filter-bar, .policy-section, .step-pill {
+  border: 0;
+  border-radius: var(--radius-row);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+.empty-state .knot, .error-state .knot { width: 11rem; max-width: 60%; margin: 0 auto var(--space-4); padding: 0; border: 0; background: none; box-shadow: none; }

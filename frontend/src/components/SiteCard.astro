@@ -1,9 +1,6 @@
 ---
-/* SiteCard — discovery grid unit. Screenshot-led, score-backed, trust-labeled.
-   Links to /sites/[slug] (Phase 2 route).
-   One rhythm, top to bottom: what it is (kicker) → its name → one line about it
-   → the two numbers that decide a click. Nothing brackets the name twice. */
-import ScoreRing from './ScoreRing.astro';
+/* SiteCard: one site in the library. The real picture first, then its name and one line.
+   No score: an entry is here because a person chose it. */
 import VerifyBadge, { type VerifyState } from './VerifyBadge.astro';
 
 export interface SiteCardData {
@@ -31,7 +28,6 @@ export interface Props {
 }
 
 const { site } = Astro.props;
-const mono = site.name.trim().charAt(0).toUpperCase() || 'W';
 // The placeholder names the domain it stands in for, so it never invents a screen.
 const domain = (() => {
     try {
@@ -52,19 +48,15 @@ const verifiedDateStr = site.verifiedAt ? (site.verifiedAt instanceof Date ? sit
             </div>
         ) : (
             <div class="site-shot is-placeholder" data-accent={site.accent} role="img" aria-label={`No screenshot yet: ${site.name} (${domain})`}>
-                <span class="shot-mono" aria-hidden="true">{mono}</span>
-                <span class="shot-domain" aria-hidden="true">{domain}</span>
+                <span class="shot-name" aria-hidden="true">{domain}</span>
             </div>
         )}
         <p class="card-kicker">{site.type} · {site.category}</p>
         <h3>{site.name}</h3>
         <p class="card-tagline">{site.tagline}</p>
         <div class="card-foot">
-            <ScoreRing score={site.score} size="sm" />
-            <span class="card-foot-stats">
-                <span class="perf-note">Perf <strong>{site.performance}</strong> · <time datetime={date}>{date}</time></span>
-                <VerifyBadge state={site.verifyState ?? (site.verified ? 'verified' : 'unverified')} date={site.verifiedAt ? verifiedDateStr : undefined} />
-            </span>
+            <VerifyBadge state={site.verifyState ?? (site.verified ? 'verified' : 'unverified')} date={verifiedDateStr} />
+            <time datetime={date}>{date}</time>
         </div>
     </a>
 </article>

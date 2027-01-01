@@ -4,8 +4,8 @@
    Booking posts to /api/sponsor/order (backend creates the Razorpay order),
    then opens Razorpay checkout (the CheckoutButton pattern, inline). */
 import Layout from '../../layouts/Layout.astro';
+import Cord from '../../components/Cord.astro';
 import AccordionItem from '../../components/AccordionItem.astro';
-import EmptyState from '../../components/EmptyState.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import SectionHeader from '../../components/SectionHeader.astro';
 import Select from '../../components/Select.astro';
@@ -22,6 +22,13 @@ const checkoutOpen = isCheckoutOpen(import.meta.env);
 const title = 'Sponsor: Buy attention, never rank | WhyKnot';
 const description =
     'Sponsored slots on WhyKnot: launch boost, newsletter, pinned week. Labeled Sponsored. Paid placement above the board, never ranked: it cannot change scores, ranks or badges. For listed + screened launches only.';
+
+/** What each place is, shown while nothing is on sale. The side tags still need a server part before they can be sold. */
+const PLACES = [
+    { name: 'The long tag', where: 'Right under the first three sites of the week, on its own two ties.', size: 'One brand at a time, on every screen size.' },
+    { name: 'Side tags', where: 'Small tags beside the boards and the library.', size: 'Four at most, each its own.' },
+    { name: 'The letter', where: 'One short piece in the Sunday letter, between the sites.', size: 'One brand a letter.' },
+];
 
 const TIERS = [
     {
@@ -59,19 +66,37 @@ const TIERS = [
     {!checkoutOpen ? (
     <div class="container section">
         <Breadcrumbs trail={[{ label: 'Sponsor' }]} />
-        <SectionHeader level={1}
-            eyebrow="Sponsored slots"
-            title="Buy attention. Never rank."
-            description="Sponsored slots are not on sale yet. When they are, every paid slot will be labeled and will change no score, rank or badge."
-        />
-        <EmptyState
-            title="Bookings are not open"
-            body="There is nothing to book or pay for today."
-            actionHref="/#waitlist"
-            actionLabel="Join the loop"
-            note="the slot can wait."
-            punSeed="sponsor-closed"
-        />
+        <header class="sponsor-head">
+            <h1>Hang beside the best of the week</h1>
+            <p>Three places, each labelled Sponsored. None of them can move a rank. They are not on sale yet.</p>
+            <a class="btn btn-lg" href="/#waitlist">Tell me when they open</a>
+        </header>
+        <div class="sponsor-map" aria-hidden="true">
+            <Cord d="M0 14 C240 24 420 84 640 84 S1040 24 1280 14" h={100} size={14} />
+            <div class="map-sites"><span>2</span><span>1</span><span>3</span></div>
+            <div class="map-long">Sponsored <b>The long tag</b></div>
+            <div class="map-rows"><span></span><span></span><span></span></div>
+            <div class="map-side"><b>Side tags</b><span>Sponsored</span><span>Sponsored</span></div>
+        </div>
+        <ol class="sponsor-places" role="list">
+            {PLACES.map((place) => (
+                <li class="card">
+                    <h2>{place.name}</h2>
+                    <p>{place.where}</p>
+                    <p class="method-note">{place.size}</p>
+                </li>
+            ))}
+        </ol>
+        <section class="facts" aria-labelledby="sponsor-rules">
+            <h2 id="sponsor-rules">The rules, before the price</h2>
+            <ul>
+                <li>Every place says Sponsored, in words.</li>
+                <li>No paid place changes a vote, a rank or a badge.</li>
+                <li>A person checks each one before it goes up.</li>
+                <li>None on a maker’s own page in the week it launches.</li>
+                <li>You get the views and clicks we counted, and nothing about the people.</li>
+            </ul>
+        </section>
     </div>
     ) : (
     <>

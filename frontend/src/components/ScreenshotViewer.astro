@@ -3,8 +3,7 @@
    Renders real captures when provided. The toggle renders only when BOTH
    captures exist: a Desktop/Mobile switch over one (or zero) captures
    promises frames that are not there (SCR-04/33). With no capture at all
-   the viewer paints a compact, labelled empty state — a monogram over an
-   honest note in the quiet tile — never a tall slab under a fake toggle. */
+   the site's name stands in, and a short note says so. */
 export interface Props {
     name: string;
     accent: 'coral' | 'blue' | 'green' | 'yellow';
@@ -13,7 +12,6 @@ export interface Props {
 }
 
 const { name, accent, desktopSrc, mobileSrc } = Astro.props;
-const mono = name.trim().charAt(0).toUpperCase() || 'W';
 const viewerId = `shots-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
 const hasCapture = Boolean(desktopSrc || mobileSrc);
 const hasBothFrames = Boolean(desktopSrc && mobileSrc);
@@ -35,8 +33,8 @@ const hasBothFrames = Boolean(desktopSrc && mobileSrc);
             </>
         ) : (
             <>
-                <span class="shot-mono" aria-hidden="true">{mono}</span>
-                <span class="shot-empty-note">No screenshot captured yet</span>
+                <span class="shot-name" aria-hidden="true">{name}</span>
+                <span class="shot-empty-note">No picture yet</span>
             </>
         )}
     </div>

@@ -7,7 +7,7 @@ import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import BoostButton from '../../components/BoostButton.astro';
 import Avatar from '../../components/Avatar.astro';
 import VerifyBadge from '../../components/VerifyBadge.astro';
-import ScoreRing from '../../components/ScoreRing.astro';
+import Knot from '../../components/Knot.astro';
 import LaunchCard from '../../components/LaunchCard.astro';
 import MakerCard from '../../components/MakerCard.astro';
 import SponsoredTag from '../../components/SponsoredTag.astro';
@@ -87,13 +87,14 @@ const ogImageAlt = ogImage ? `${launch.name} website preview on WhyKnot` : undef
     <div class="container section">
         <Breadcrumbs
             trail={[
-                { label: 'Launches', href: '/launches' },
+                { label: 'This week', href: '/launches/' },
                 { label: launch.name },
             ]}
         />
         <article>
             <div class="launch-hero">
                 <div class="launch-media">
+                    <div class="launch-knot" aria-hidden="true"><Knot layer="back" /><Knot layer="front" /></div>
                     <ScreenshotViewer
                         name={launch.name}
                         accent={site?.accent ?? 'blue'}
@@ -152,23 +153,17 @@ const ogImageAlt = ogImage ? `${launch.name} website preview on WhyKnot` : undef
 
             {hasStory({ makerStory }) && (
                 <section aria-labelledby="launch-story" style="margin-top: var(--space-8)">
-                    <h2 id="launch-story">Maker story</h2>
-                    <div class="card"><p>{makerStory}</p></div>
+                    <h2 id="launch-story">From the maker</h2>
+                    <div class="card launch-story"><p>{makerStory}</p></div>
                 </section>
             )}
 
             {site && (
                 <section aria-labelledby="launch-evidence" style="margin-top: var(--space-8)">
-                    <h2 id="launch-evidence">Audit evidence</h2>
+                    <h2 id="launch-evidence">What we know about it</h2>
                     <div class="card">
-                        <div class="card-meta-row">
-                            <ScoreRing score={site.score} label="WhyKnot" size="sm" />
-                            <ScoreRing score={site.performance} label="Perf" size="sm" />
-                            <a class="btn btn-ghost" href={`/sites/${site.slug}`}>Full profile</a>
-                        </div>
-                        <p class="card-tagline" style="margin-top: var(--space-3)">
-                            Audited {formatDate(site.publishedAt)}. Automated fields carry source and confidence on the profile.
-                        </p>
+                        <p>Read by us on {formatDate(site.publishedAt)}. Every fact on its page says where it came from.</p>
+                        <a class="btn btn-ghost" href={`/sites/${site.slug}/`}>Open its library page</a>
                     </div>
                 </section>
             )}
@@ -210,7 +205,7 @@ const ogImageAlt = ogImage ? `${launch.name} website preview on WhyKnot` : undef
                 data-launch={launch.slug}
                 style="margin-top: var(--space-8)"
             >
-                <h2 id="launch-discussion">Discussion</h2>
+                <h2 id="launch-discussion">Ask the maker</h2>
                 {/* The page is static, so the thread is empty here and filled from
                     GET /api/launches/:slug/comments by lib/comment-thread-client.ts. What is
                     rendered at build time is true: no comments exist in this HTML. */}
@@ -223,7 +218,7 @@ const ogImageAlt = ogImage ? `${launch.name} website preview on WhyKnot` : undef
 
             {week.siblings.length > 0 && (
                 <section aria-labelledby="launch-more" style="margin-top: var(--space-8)">
-                    <h2 id="launch-more">More from week {week.key}</h2>
+                    <h2 id="launch-more">Also hanging that week</h2>
                     <div class="card-grid" data-cols="2">
                         {week.siblings.map((entry) => <LaunchCard launch={entry} />)}
                     </div>
