@@ -1,0 +1,32 @@
+---
+/* The second voice, for the weekly and yearly wrap only (DESIGN.md): letters as wide as the screen on
+   a flat block, and the real site standing in front of them. */
+import { posterLength, posterLines } from '../lib/poster';
+
+interface Props {
+    words: string;
+    heading?: 'h1' | 'h2';
+    /** Said small, above the letters. */
+    over?: string;
+    picture?: string;
+    /** Shown in place of a picture we do not hold. */
+    host?: string;
+    href?: string;
+    place?: number;
+    tone?: 'sea' | 'sky' | 'blue' | 'ink';
+}
+const { words, heading: Heading = 'h2', over, picture, host, href, place, tone = 'sea' } = Astro.props;
+const lines = posterLines(words);
+---
+<section class="poster" data-tone={tone} style={`--letters: ${posterLength(lines)}; --lines: ${lines.length}`}>
+    {over && <p class="poster-over">{over}</p>}
+    <Heading class="poster-words">{lines.map((line) => <><span>{line}</span>{' '}</>)}</Heading>
+    {(picture || host) && (
+        <div class="poster-stand" aria-hidden="true">
+            {picture ? <img src={picture} alt="" width="960" height="600" decoding="async" /> : <span class="shot-name">{host}</span>}
+        </div>
+    )}
+    {place && <b class="poster-place" aria-hidden="true">{place}</b>}
+    {href && <a class="poster-link" href={href} aria-label={words}></a>}
+    <slot />
+</section>

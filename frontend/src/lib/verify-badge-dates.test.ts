@@ -96,13 +96,13 @@ function hasUnavailableBranch(source: string): boolean {
 
 /** The verifyState-badge usages each page must keep (a deleted usage must not pass vacuously). */
 const EXPECTED: Array<[rel: string, verifyStateBadges: number]> = [
-    ['pages/sites/[slug].astro', 2],
+    // One badge of the site page moved into SiteHero, which the server's template shares. The home and
+    // the old trending page show library cards. The sweep below reads those components.
+    ['pages/sites/[slug].astro', 1],
     // One-chip ruling (12 Dec 2026): the maker page carries NO static VerifyBadge —
     // ClaimStatus owns the one dated chip via its initialState/initialDate props.
     ['pages/maker/[handle].astro', 0],
     ['pages/launches/[slug].astro', 1],
-    ['pages/index.astro', 1],
-    ['pages/trending/index.astro', 1],
 ]
 
 describe('verification badges carry their verified date', () => {
@@ -161,11 +161,11 @@ describe('sweep: every verifyState badge everywhere carries its date (F2)', () =
                 if (!/date=\{[^}]*verifiedAt/.test(tag)) missing.push(`${rel}: ${tag.trim()}`)
             }
         }
-        // 5 page usages + SiteCard + MakerProductRow = 7 (maker page static badge
+        // Launch page, site page, SiteHero and SiteCard = 4 (maker page static badge
         // deleted by the one-chip ruling; ClaimStatus's internal badge uses
         // initialState, not the verifyState shape, and is pinned by
         // hasOneChipMount instead) — a deleted or added usage must not pass silently.
-        assert.strictEqual(verifyStateTotal, 7, `sweep must find exactly 7 verifyState badges across ${files.length} .astro files, found ${verifyStateTotal}`)
+        assert.strictEqual(verifyStateTotal, 4, `sweep must find exactly 4 verifyState badges across ${files.length} .astro files, found ${verifyStateTotal}`)
         assert.deepEqual(missing, [], 'every verifyState badge must carry date derived from verifiedAt in the same tag')
     })
 

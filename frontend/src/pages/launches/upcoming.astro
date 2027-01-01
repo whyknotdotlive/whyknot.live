@@ -36,7 +36,7 @@ function scheduledFor(launch: (typeof launches)[number]): Date {
 <Layout title={title} description={description} noindex={upcoming.length === 0} constrainContent>
     <div class="container section">
         <Breadcrumbs trail={[{ label: 'Launches', href: '/launches/' }, { label: 'Upcoming' }]} />
-        <SectionHeader level={1} eyebrow="Launch calendar" title="Upcoming" description={description} />
+        <SectionHeader level={1} title="Coming up" description={description} />
         <LaunchBoardTabs current="upcoming" counts={counts} />
         <div style="margin-top: var(--space-5)">
             {upcoming.length > 0 ? (
@@ -56,16 +56,15 @@ function scheduledFor(launch: (typeof launches)[number]): Date {
             ) : (
                 <EmptyState
                     title="Nothing scheduled"
-                    body="No upcoming launches are scheduled right now. Makers can queue one for editorial review."
-                    actionHref="/submit"
-                    actionLabel="How launching works"
+                    body="No site has a coming Monday yet. Send yours, and a person reads it first."
+                    actionHref="/submit/"
+                    actionLabel="Submit a site"
                     punSeed="upcoming-empty"
                 />
             )}
         </div>
         <p class="method-note" style="margin-top: var(--space-8)">
-            Countdowns tick down to the scheduled open. Notify-me follows with maker accounts.
-            Until then, check back on launch day. <a href="/launches">Today's board</a>
+            Every site opens on a Monday at 00:00 UTC. <a href="/launches/">See what is open now</a>
         </p>
     </div>
 </Layout>

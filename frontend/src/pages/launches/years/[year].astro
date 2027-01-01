@@ -7,17 +7,16 @@
    only years that exist. Gap years and years beyond next stay unrouted —
    honest 404s, never enumerated fiction.
 
-   Not a seventh tab board: the six LaunchBoardTabs keys are Jay's pick and
-   stay untouched, so this archive page carries no tab bar (the
-   winners/[week] shape), no BoardStatFrame and no BoardRail (board-frame
-   pins the frame to the today and week boards). Row 1 has the most
-   votes, labelled as a ranking below — no yearly winner is crowned. */
+   The yearly wrap: the year itself as a poster, the three most voted sites as strips, then every
+   site as a row. Places are a ranking; nobody is crowned for a year. */
 import Layout from '../../../layouts/Layout.astro';
 import Breadcrumbs from '../../../components/Breadcrumbs.astro';
-import SectionHeader from '../../../components/SectionHeader.astro';
+import Poster from '../../../components/Poster.astro';
 import LaunchRow from '../../../components/LaunchRow.astro';
 import EmptyState from '../../../components/EmptyState.astro';
-import { formatDayRange, getFlatLaunches, type FlatLaunch } from '../../../lib/content';
+import { formatDayRange, getFlatLaunches, getFlatSites, type FlatLaunch } from '../../../lib/content';
+import { plural } from '../../../lib/launch-facts';
+import { hostOf, picturesByHost } from '../../../lib/hang';
 import { archivedYearBoard, archiveYearPaths, calendarYearRange } from '../../../lib/launch-boards';
 
 export async function getStaticPaths() {
@@ -46,6 +45,10 @@ interface Props {
 const { year, board, prev, next, range } = Astro.props as Props;
 const rangeText = formatDayRange(range.from, range.to);
 
+const pictures = picturesByHost(await getFlatSites());
+const pictureOf = (launch: FlatLaunch) => pictures.get(hostOf(launch.url));
+const votes = board.reduce((sum, launch) => sum + launch.votes, 0);
+
 const title = `${year} launches | WhyKnot`;
 const description =
     board.length > 0
@@ -53,37 +56,54 @@ const description =
         : `Nothing is scheduled in ${year} (${rangeText}) yet.`;
 ---
 
-<Layout title={title} description={description} constrainContent>
-    <div class="container section">
-        <Breadcrumbs trail={[{ label: 'Launches', href: '/launches/' }, { label: year }]} />
-        <SectionHeader level={1} eyebrow={`Launch board · ${year} · ${rangeText}`} title={`${year} launches`} />
-        <div style="margin-top: var(--space-5)">
-            {board.length > 0 ? (
-                <>
+<Layout title={title} description={description}>
+    <div class="wrap">
+        <Poster
+            words={year}
+            heading="h1"
+            over={board.length > 0 ? `${plural(board.length, 'site', 'sites')}, ${plural(votes, 'vote', 'votes')}` : 'Still free'}
+            picture={board[0] && pictureOf(board[0])}
+            host={board[0] && (hostOf(board[0].url) || board[0].name)}
+            tone="sky"
+        />
+        {board.length > 0 ? (
+            <>
+                <ol class="strips" aria-label="Most votes of the year">
+                    {board.slice(0, 3).map((launch, index) => (
+                        <li class="strip">
+                            <em><span class="sr-only">Place </span>{index + 1}</em>
+                            <h2><a href={`/launches/${launch.slug}/`}>{launch.name}</a></h2>
+                            <p>{launch.tagline}</p>
+                            {pictureOf(launch) && <img src={pictureOf(launch)} alt="" width="960" height="600" loading="lazy" decoding="async" />}
+                            <strong>{plural(launch.votes, 'vote', 'votes')}</strong>
+                        </li>
+                    ))}
+                </ol>
+                <section class="container home-part" aria-labelledby="year-all">
+                    <h2 id="year-all">Everything from {year}</h2>
                     <ol class="launch-rows">
                         {board.map((launch, index) => (
-                            <LaunchRow launch={launch} rank={index + 1} />
+                            <LaunchRow launch={launch} rank={index + 1} picture={pictureOf(launch)} />
                         ))}
                     </ol>
-                    <p class="method-note" style="margin-top: var(--space-5)">
-                        Every launch from {year}, ranked by votes. <a href="/legal/methodology/">How ranking works</a> ·
-                        Weekly winners are archived at <a href="/launches/winners/">/launches/winners</a>.
-                    </p>
-                </>
-            ) : (
+                    <p class="method-note">Ranked by votes. <a href="/legal/methodology/#method-votes">How votes work</a>. Each week has <a href="/launches/winners/">its own poster</a>.</p>
+                </section>
+            </>
+        ) : (
+            <div class="container wrap-end">
                 <EmptyState
                     title="Nothing scheduled yet"
-                    body={`No launches are scheduled for ${year} yet. If you are planning a launch, that year is open.`}
+                    body={`No site has asked for a week in ${year} so far. Yours could be the first.`}
                     actionHref="/submit/"
-                    actionLabel="Submit a launch"
+                    actionLabel="Submit a site"
                     punSeed="year-future"
                 />
-            )}
-        </div>
+            </div>
+        )}
         {(prev || next) && (
-            <nav class="card-meta-row" aria-label="Year archive" style="margin-top: var(--space-5)">
-                {prev && <a href={`/launches/years/${prev}/`} aria-label={`Previous year ${prev}`}>← {prev}</a>}
-                {next && <a href={`/launches/years/${next}/`} aria-label={`Next year ${next}`}>{next} →</a>}
+            <nav class="container week-archive-nav" aria-label="Year archive">
+                {prev && <a href={`/launches/years/${prev}/`} aria-label={`Previous year ${prev}`}>{prev}</a>}
+                {next && <a href={`/launches/years/${next}/`} aria-label={`Next year ${next}`}>{next}</a>}
             </nav>
         )}
     </div>

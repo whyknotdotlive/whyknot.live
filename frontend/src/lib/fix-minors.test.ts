@@ -116,7 +116,8 @@ const hasTopicCardAffordance = (src: string): boolean =>
 
 const rendersWinnerFullWidth = (src: string): boolean => {
     const clean = stripAstroComments(src)
-    const at = clean.indexOf('<LaunchCard launch={winner}')
+    // The winner is a poster across the whole page now (components/Poster.astro), not a card.
+    const at = clean.indexOf('words={winner.name}')
     if (at <= 0) return false
     return !/card-grid/.test(clean.slice(Math.max(0, at - 220), at))
 }
@@ -124,10 +125,11 @@ const rendersWinnerFullWidth = (src: string): boolean => {
 const hidesScheduledLaunchCardFoot = (src: string): boolean =>
     /\{!scheduled && \(/.test(stripAstroComments(src))
 
+// A maker's page no longer carries a box that says nothing is for sale; the sponsor page says it once.
 const compactsSponsoredSlabs = (primCss: string, launchesSrc: string, makerSrc: string): boolean =>
     /\.boost-slot,[\s\S]{0,80}\.sponsor-aside \{[^}]*padding:\s*var\(--space-4\)/.test(stripCssComments(primCss)) &&
     /<BoostSlot \/>/.test(stripAstroComments(launchesSrc)) &&
-    /sponsor-aside/.test(stripAstroComments(makerSrc))
+    !/sponsor-aside/.test(stripAstroComments(makerSrc))
 
 describe('SCR-39: waiting scan steps clear 4.5:1 in both themes', () => {
     it('carries no sub-1 opacity dimming the waiting text', () => {
@@ -260,7 +262,7 @@ describe('SCR-30: winner detail is full-width, not a half-width grid cell', () =
     })
 
     it('negative control: wrapping winner LaunchCard in card-grid fails the guard', () => {
-        assert.strictEqual(rendersWinnerFullWidth('<div class="card-grid"><LaunchCard launch={winner} /></div>'), false)
+        assert.strictEqual(rendersWinnerFullWidth('<div class="card-grid"><Poster words={winner.name} /></div>'), false)
     })
 })
 
@@ -277,14 +279,14 @@ describe('scheduled LaunchCard: no vote capsule or comment count pre-launch', ()
 describe('SCR-21/24: sponsored slabs compact to content height', () => {
     it('boost-slot and maker sponsor aside carry the compact padding rule', () => {
         assert.strictEqual(
-            compactsSponsoredSlabs(primitivesCss, readPage('launches/index.astro'), readPage('maker/[handle].astro')),
+            compactsSponsoredSlabs(primitivesCss, readSource(import.meta.url, '../components/WeekBoard.astro'), readPage('maker/[handle].astro')),
             true,
         )
     })
 
     it('negative control: dropping compact padding rule fails the slab guard', () => {
         assert.strictEqual(
-            compactsSponsoredSlabs('.boost-slot { padding: var(--space-8); }', '<BoostSlot />', '<aside class="sponsor-aside"></aside>'),
+            compactsSponsoredSlabs('.boost-slot { padding: var(--space-8); }', '<BoostSlot />', ''),
             false,
         )
     })

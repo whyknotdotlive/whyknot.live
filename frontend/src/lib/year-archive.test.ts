@@ -173,7 +173,7 @@ describe('the year archive page source', () => {
     const rendersHonestYearArchivePage = (source: string): boolean => {
         const clean = stripAstroComments(source)
         return (
-            /<LaunchRow launch=\{launch\} rank=\{index \+ 1\} \/>/.test(clean) &&
+            /<LaunchRow launch=\{launch\} rank=\{index \+ 1\} picture=\{pictureOf\(launch\)\} \/>/.test(clean) &&
             /href=\{`\/launches\/years\/\$\{prev\}\/`\}/.test(clean) &&
             /href=\{`\/launches\/years\/\$\{next\}\/`\}/.test(clean) &&
             /aria-label=\{`Previous year \$\{prev\}`\}/.test(clean) &&

@@ -29,8 +29,8 @@ const checkoutOpen = isCheckoutOpen(import.meta.env);
 <aside class="board-rail" aria-label="Last week's winner and sponsor slots">
     {winner && (
         <section class="card board-rail-winner" aria-label={`Last week's winner, week ${winnerWeek}`}>
-            <p class="eyebrow">Last week · {winnerWeek}</p>
-            <h3><a href={`/launches/${winner.slug}/`}>{winner.name}</a></h3>
+            <p class="eyebrow">Last week, first place</p>
+            <h3><a href={winnerWeek ? `/launches/winners/${winnerWeek}/` : `/launches/${winner.slug}/`}>{winner.name}</a></h3>
             {winner.tagline && <p class="card-tagline">{winner.tagline}</p>}
             {places.length > 0 && (
                 <ul class="board-rail-places">
@@ -39,7 +39,7 @@ const checkoutOpen = isCheckoutOpen(import.meta.env);
                     ))}
                 </ul>
             )}
-            <p class="method-note"><a href="/launches/winners/">Hall of fame →</a></p>
+            <p class="method-note"><a href="/launches/winners/">All winners</a></p>
         </section>
     )}
 
@@ -47,7 +47,7 @@ const checkoutOpen = isCheckoutOpen(import.meta.env);
         <p class="eyebrow">Sponsor slots</p>
         <p class="board-rail-chip" data-slot-chip="launch-boost">Launch boost: {sponsorSlotAvailabilityLabel({ checkoutOpen, summary: null })}</p>
         <p class="board-rail-chip" data-slot-chip="newsletter">Newsletter: {sponsorSlotAvailabilityLabel({ checkoutOpen, summary: null })}</p>
-        <p class="method-note">Sponsored — labelled, never affects ranking. <a href="/sponsor/">Sponsorship details</a></p>
+        <p class="method-note">Always labelled, never part of a ranking. <a href="/sponsor/">Sponsorship details</a></p>
     </section>
 </aside>
 

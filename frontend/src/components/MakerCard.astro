@@ -1,6 +1,6 @@
 ---
-/* MakerCard — maker identity unit for launch detail, feeds, leaderboards. */
-import Avatar from './Avatar.astro';
+/* MakerCard: one maker as a tag on the cord. Their real sites stand behind the name when we hold a
+   picture. Used on /makers/ and, without pictures, on a launch page. */
 import VerifyBadge, { type VerifyState } from './VerifyBadge.astro';
 
 export interface Props {
@@ -14,46 +14,30 @@ export interface Props {
     verifiedDate?: string;
     /** False when the page already shows this maker's verification beside their name. */
     showVerification?: boolean;
+    /** Real pictures of their sites, newest first. Three at most are shown. */
+    pictures?: string[];
 }
 
-const { handle, name, bio, products = 0, launches = 0, verification = 'unverified', verifiedDate, showVerification = true } = Astro.props;
-// No @handle text line (SCR-19/33 round 3): the name already links to
-// /maker/<handle>, so a handle line repeats the same identity twice.
+const { handle, name, bio, products = 0, launches = 0, verification = 'unverified', verifiedDate, showVerification = true, pictures = [] } = Astro.props;
+// The name links to /maker/<handle>/, so the handle is not repeated as a line of its own.
+// A zero is not a fact worth a place, so only real counts are told.
+const counts = [
+    launches > 0 && `${launches} launch${launches === 1 ? '' : 'es'}`,
+    products > 0 && `${products} in the library`,
+].filter(Boolean).join(', ');
 ---
 
 <article class="card maker-card spot-card">
-    <div class="maker-top">
-        <Avatar name={name} />
-        <div>
-            <h3><a href={`/maker/${handle}/`}>{name}</a></h3>
-            {showVerification && (
-            <div class="card-meta-row">
-                <VerifyBadge state={verification} date={(verification === 'verified' || verification === 'stale' || verification === 'expired') ? verifiedDate : undefined} />
-            </div>
-            )}
+    <span class="hole" aria-hidden="true"></span>
+    {pictures.length > 0 && (
+        <div class="maker-fan" aria-hidden="true">
+            {pictures.slice(0, 3).map((picture) => <span class="hanging-shot"><img src={picture} alt="" width="960" height="600" loading="lazy" decoding="async" /></span>)}
         </div>
-    </div>
-    {bio && <p class="maker-bio">{bio}</p>}
-    {/* Zero counts hide (SCR-33, the SCR-01 proof-strip pattern): a 0 shown
-        as coverage reads as a dead stat, repeated on every card. */}
-    {(products > 0 || launches > 0) && (
-    <div class="card-foot maker-stats">
-        {products > 0 && (
-        <span class="stat-pair"><span class="stat-num">{products}</span> <span class="stat-label">products</span></span>
-        )}
-        {launches > 0 && (
-        <span class="stat-pair"><span class="stat-num">{launches}</span> <span class="stat-label">launches</span></span>
-        )}
-    </div>
     )}
+    <h3><a href={`/maker/${handle}/`}>{name}</a></h3>
+    {bio && <p class="maker-bio">{bio}</p>}
+    <div class="card-foot">
+        {counts && <span>{counts}</span>}
+        {showVerification && <VerifyBadge state={verification} date={(verification === 'verified' || verification === 'stale' || verification === 'expired') ? verifiedDate : undefined} />}
+    </div>
 </article>
-
-<style>
-    /* Each num+label pair is a flex row with a real gap (AUDIT-1213 M2): a bare
-       whitespace node between inline spans read as fused ("0PRODUCTS"). */
-    .stat-pair {
-        display: inline-flex;
-        align-items: baseline;
-        gap: 0.45em;
-    }
-</style>

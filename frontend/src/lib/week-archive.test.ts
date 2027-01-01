@@ -122,7 +122,10 @@ describe('the week archive page source', () => {
     const rendersWeekArchiveChrome = (source: string): boolean => {
         const clean = stripAstroComments(source)
         return (
-            /<LaunchRow launch=\{launch\} rank=\{index \+ 1\} \/>/.test(clean) &&
+            // The first three hang and the rest are rows, as on the open week; the order is the board's own.
+            /board\.map\(\(launch, index\) => \(\{ rank: index \+ 1, launch \}\)\)/.test(clean) &&
+            /<WeekRows board=\{ranked\}[^>]*part="first"/.test(clean) &&
+            /<WeekRows board=\{ranked\}[^>]*part="rest"/.test(clean) &&
             /href=\{`\/launches\/winners\/\$\{week\}\/`\}/.test(clean) &&
             /href=\{`\/launches\/week\/\$\{prev\}\/`\}/.test(clean) &&
             /href=\{`\/launches\/week\/\$\{next\}\/`\}/.test(clean) &&

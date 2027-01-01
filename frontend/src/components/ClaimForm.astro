@@ -1,400 +1,226 @@
 ---
-/* ClaimForm: 4-step maker-claim flow (C2: DNS + file + meta only).
-   Step 1: pick profile handle + domain. Step 2: method tabs (copy reused
-   verbatim from /verify). Step 3: owner email. Step 4: place token, Verify now.
-   Calls POST /api/claim/start then POST /api/claim/check, polls status.
-   No style blocks: global utility classes only. */
+/* ClaimForm: show that a site is yours, in three steps. Who and where; how you will prove it; then
+   the exact thing to place, with a button to look for it. A person decides after that (manual review).
+   The ways and the words they check are in backend/src/utils/verify-checks.ts. */
 import RadioGroup from './RadioGroup.astro';
-import Tabs from './Tabs.astro';
 
-export interface Props {
-    initialHandle?: string;
-}
-
-const { initialHandle = '' } = Astro.props;
+const WAYS = [
+    { value: 'dns', title: 'A DNS record', description: 'Lasts longest. You need the place where you bought the domain.' },
+    { value: 'file', title: 'A small file', description: 'Easy when you can upload to your site.' },
+    { value: 'meta', title: 'One line in the page', description: 'Quickest when you can edit the front page.' },
+];
 ---
 
-<div class="claim-form" data-claim-root data-initial-handle={initialHandle}>
-    <ol class="cluster form-steps" data-claim-progress aria-label="Claim progress">
-        <li data-progress="1" aria-current="step">1 · Profile</li>
-        <li data-progress="2">2 · Method</li>
-        <li data-progress="3">3 · Owner email</li>
-        <li data-progress="4">4 · Verify</li>
+<div class="claim-form submit-sheet" data-claim-root>
+    <ol class="form-steps" aria-label="Steps">
+        <li data-progress="1" aria-current="step">You and your site</li>
+        <li data-progress="2">How to prove it</li>
+        <li data-progress="3">Place it, and we look</li>
     </ol>
 
-    <form id="claim-form" class="card" novalidate aria-label="Claim a maker profile">
-        <!-- Step 1: profile handle + domain -->
-        <fieldset class="form-step" data-step="1">
-            <legend>Which profile are you claiming?</legend>
+    <form novalidate data-claim-form>
+        <fieldset data-step="1">
+            <legend tabindex="-1">Whose site is it?</legend>
+            <p class="callout-line" data-claim-account hidden></p>
             <div class="form-group">
-                <label class="form-label" for="claim-handle">Maker handle</label>
-                <input class="form-input" id="claim-handle" name="makerHandle" type="text" required autocomplete="username" placeholder="e.g. ada" value={initialHandle} />
+                <label for="claim-handle">Your name on WhyKnot</label>
+                <input class="form-input" id="claim-handle" name="makerHandle" type="text" required maxlength="64" autocomplete="username" autocapitalize="off" spellcheck="false" aria-describedby="claim-handle-problem" />
+                <p class="sign-problem" id="claim-handle-problem"></p>
             </div>
             <div class="form-group">
-                <label class="form-label" for="claim-domain">Your domain</label>
-                <input class="form-input" id="claim-domain" name="domain" type="text" required inputmode="url" autocomplete="url" placeholder="e.g. example.com" />
-                <p class="method-note">The domain you control: the token must resolve there, not on whyknot.live.</p>
+                <label for="claim-domain">The address of your site</label>
+                <input class="form-input" id="claim-domain" name="domain" type="text" required maxlength="253" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" placeholder="example.com" aria-describedby="claim-domain-problem" />
+                <p class="sign-problem" id="claim-domain-problem"></p>
             </div>
-            <div class="cluster">
-                <button type="button" class="btn" data-next="2">Continue</button>
+            <div class="form-group">
+                <label for="claim-email">Your email</label>
+                <input class="form-input" id="claim-email" name="ownerEmail" type="email" required maxlength="254" inputmode="email" autocomplete="email" aria-describedby="claim-email-hint claim-email-problem" />
+                <p class="field-hint" id="claim-email-hint">The steps and our answer go here. It is never shown.</p>
+                <p class="sign-problem" id="claim-email-problem"></p>
             </div>
+            <div class="cluster"><button type="submit" class="btn btn-lg">Go on</button></div>
         </fieldset>
 
-        <!-- Step 2: method tabs (copy reused from /verify) -->
-        <fieldset class="form-step" data-step="2" hidden>
-            <legend>Pick a verification method</legend>
-            <Tabs
-                id="claim-methods"
-                tabs={[
-                    { id: 'dns', label: 'DNS record' },
-                    { id: 'file', label: 'HTML file' },
-                    { id: 'meta', label: 'Meta tag' },
-                ]}
-            />
-            <RadioGroup
-                name="method"
-                label="Verification method"
-                value="dns"
-                options={[
-                    { value: 'dns', title: 'DNS record', description: 'Strongest method: survives redeploys and covers the whole domain.' },
-                    { value: 'file', title: 'HTML file', description: 'Simple when you control hosting; breaks if the file is removed.' },
-                    { value: 'meta', title: 'Meta tag', description: 'Fastest when you edit markup; theme changes can remove it.' },
-                ]}
-            />
-            <div role="tabpanel" id="claim-methods-panel-dns" aria-labelledby="claim-methods-tab-dns">
-                <p>Add a TXT record at your DNS provider. Strongest method: survives redeploys and covers the whole domain.</p>
-                <div class="table-scroll">
-                    <table class="data-table">
-                        <tbody>
-                            <tr><td>Type</td><td><code>TXT</code></td></tr>
-                            <tr><td>Host</td><td><code>@</code></td></tr>
-                            <tr><td>Value</td><td><code data-token-slot="dns-value">whyknot-verify=YOUR_TOKEN</code></td></tr>
-                            <tr><td>Propagation</td><td>Minutes to 24 hours; check again once it has spread</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-            <div role="tabpanel" id="claim-methods-panel-file" aria-labelledby="claim-methods-tab-file" hidden>
-                <p>Upload a verification file to your site root. Simple when you control hosting; breaks if the file is removed.</p>
-                <div class="table-scroll">
-                    <table class="data-table">
-                        <tbody>
-                            <tr><td>Path</td><td><code data-token-slot="file-path">/whyknot-verify-YOUR_TOKEN.html</code></td></tr>
-                            <tr><td>Contents</td><td><code data-token-slot="file-value">whyknot-verify=YOUR_TOKEN</code></td></tr>
-                            <tr><td>Note</td><td>Redirects are not followed: the file must serve at the exact path</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-            <div role="tabpanel" id="claim-methods-panel-meta" aria-labelledby="claim-methods-tab-meta" hidden>
-                <p>Add a meta tag to your homepage <code>&lt;head&gt;</code>. Fastest when you edit markup; theme changes can remove it.</p>
-                <div class="table-scroll">
-                    <table class="data-table">
-                        <tbody>
-                            <tr><td>Tag</td><td><code data-token-slot="meta-tag">&lt;meta name="whyknot-verify" content="YOUR_TOKEN"&gt;</code></td></tr>
-                            <tr><td>Location</td><td>Homepage served to logged-out visitors (redirect targets count)</td></tr>
-                            <tr><td>Note</td><td>Keep it in place: removal eventually revokes the badge</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-            <div class="cluster" style="margin-top: var(--space-4)">
+        <fieldset data-step="2" hidden>
+            <legend tabindex="-1">Which way suits you?</legend>
+            <RadioGroup name="method" label="Ways to prove it" showLabel={false} value="dns" options={WAYS} />
+            <div class="cluster">
+                <button type="submit" class="btn btn-lg" data-claim-start>Show me what to place</button>
                 <button type="button" class="btn btn-ghost" data-prev="1">Back</button>
-                <button type="button" class="btn" data-next="3">Continue</button>
             </div>
         </fieldset>
 
-        <!-- Step 3: owner email -->
-        <fieldset class="form-step" data-step="3" hidden>
-            <legend>Where should we reach you?</legend>
-            <div class="form-group">
-                <label class="form-label" for="claim-email">Owner email</label>
-                <input class="form-input" id="claim-email" name="ownerEmail" type="email" required autocomplete="email" placeholder="you@yourdomain.com" />
-                <p class="method-note">We send the token and review updates here. A person reviews each claim.</p>
+        <fieldset data-step="3" hidden>
+            <legend tabindex="-1">Place this, then press the button</legend>
+            <div data-way="dns">
+                <p>Add a record where you manage the domain. It can take from minutes to a day to spread.</p>
+                <dl class="claim-copy"><div><dt>Type</dt><dd><code>TXT</code></dd></div><div><dt>Host</dt><dd><code>@</code></dd></div><div><dt>Value</dt><dd><code data-token-slot="dns-value"></code><button type="button" class="btn btn-ghost" data-copy>Copy</button></dd></div></dl>
             </div>
+            <div data-way="file" hidden>
+                <p>Put a file with this name at the front of your site, with this one line in it. It must open at that exact address.</p>
+                <dl class="claim-copy"><div><dt>Name</dt><dd><code data-token-slot="file-path"></code><button type="button" class="btn btn-ghost" data-copy>Copy</button></dd></div><div><dt>In it</dt><dd><code data-token-slot="file-value"></code><button type="button" class="btn btn-ghost" data-copy>Copy</button></dd></div></dl>
+            </div>
+            <div data-way="meta" hidden>
+                <p>Put this line into the <code>&lt;head&gt;</code> of your front page, and keep it there.</p>
+                <dl class="claim-copy"><div><dt>Line</dt><dd><code data-token-slot="meta-tag"></code><button type="button" class="btn btn-ghost" data-copy>Copy</button></dd></div></dl>
+            </div>
+            <p class="method-note" data-claim-mail></p>
             <div class="cluster">
-                <button type="button" class="btn btn-ghost" data-prev="2">Back</button>
-                <button type="submit" class="btn" id="claim-start-btn">Get my token</button>
+                <button type="submit" class="btn btn-lg" data-claim-check>I placed it, look now</button>
+                <button type="button" class="btn btn-ghost" data-prev="2">Another way</button>
             </div>
         </fieldset>
 
-        <!-- Step 4: place token + verify now -->
-        <fieldset class="form-step" data-step="4" hidden>
-            <legend>Place your token, then verify</legend>
-            <p>Your token: <code data-token-slot="token">YOUR_TOKEN</code></p>
-            <div data-claim-instructions>
-                <p class="method-note" data-instruction="dns">Add the TXT record above, wait for propagation, then press Verify now.</p>
-                <p class="method-note" data-instruction="file" hidden>Upload the file above to your site root, then press Verify now.</p>
-                <p class="method-note" data-instruction="meta" hidden>Add the meta tag above to your homepage, then press Verify now.</p>
-            </div>
-            <div class="cluster">
-                <button type="button" class="btn btn-ghost" data-prev="3">Back</button>
-                <button type="button" class="btn" id="claim-check-btn">Verify now</button>
-            </div>
-            <p class="method-note" id="claim-check-hint">Checks run live against your domain. DNS can take minutes to 24 hours. You can re-check any time.</p>
-        </fieldset>
-        <div class="form-success" id="claim-success" role="status" aria-live="polite">
-            <span id="claim-success-text">Claim started. Check your email for the token.</span>
-        </div>
-        <div class="form-error" id="claim-error" role="alert">
-            <span id="claim-error-text">Something went wrong. Please try again.</span>
-        </div>
+        <section data-step="4" hidden>
+            <h2 tabindex="-1">We found it</h2>
+            <p class="sign-lede">Now a person looks at it. We write to you with the answer. Keep the proof where it is: we look again from time to time.</p>
+            <div class="cluster"><a class="btn" href="/account/">Your page</a><a class="btn btn-ghost" href="/submit/">Send a launch</a></div>
+        </section>
+        <p class="sign-problem" role="alert" data-claim-say></p>
     </form>
 </div>
 
 <script>
-    import { getApiBaseUrl } from '../lib/api-base';
+    import { ask, sayTrouble } from '../lib/ask';
+    import { signInHref } from '../lib/back';
     import { readMakerSignIn } from '../lib/maker-session';
 
-    const root = document.querySelector('[data-claim-root]') as HTMLElement | null;
-    const form = document.getElementById('claim-form') as HTMLFormElement | null;
-    const handleInput = document.getElementById('claim-handle') as HTMLInputElement | null;
-    const domainInput = document.getElementById('claim-domain') as HTMLInputElement | null;
-    const emailInput = document.getElementById('claim-email') as HTMLInputElement | null;
-    const startBtn = document.getElementById('claim-start-btn') as HTMLButtonElement | null;
-    const checkBtn = document.getElementById('claim-check-btn') as HTMLButtonElement | null;
-    const successBox = document.getElementById('claim-success');
-    const successText = document.getElementById('claim-success-text');
-    const errorBox = document.getElementById('claim-error');
-    const errorText = document.getElementById('claim-error-text');
+    const root = document.querySelector<HTMLElement>('[data-claim-root]');
+    if (root) start(root);
 
-    let currentStep = 1;
-    let claimId: string | null = null;
-    let claimToken: string | null = null;
-    let apiBaseUrl: string | null = null;
+    function start(root: HTMLElement) {
+        const find = <T extends HTMLElement>(what: string) => root.querySelector(what) as T;
+        const input = (id: string) => document.getElementById(`claim-${id}`) as HTMLInputElement;
+        const say = (words: string, link?: [string, string]) => {
+            const where = find('[data-claim-say]');
+            where.textContent = words;
+            if (!link) return;
+            const way = document.createElement('a');
+            [way.textContent, way.href] = link;
+            where.append(' ', way);
+        };
+        const tag = (name: string, note: string, step: number) => {
+            const part = document.querySelector<HTMLElement>('[data-name-tag]');
+            if (!part) return;
+            part.dataset.step = String(step);
+            part.querySelector('[data-tag-name]')!.textContent = name;
+            part.querySelector('[data-tag-note]')!.textContent = note;
+        };
+        const handle = () => input('handle').value.trim().replace(/^@+/, '');
+        const domain = () => input('domain').value.trim().replace(/^https?:\/\//i, '').replace(/[/?#].*$/, '');
+        const way = () => find('[data-radiogroup]').dataset.value ?? 'dns';
+        let step = 1;
+        let claim: { id: string; token: string; for: string } | null = null;
 
-    try {
-        apiBaseUrl = getApiBaseUrl();
-    } catch (error) {
-        console.error('Claim configuration error:', error);
-        showError('Claiming is temporarily unavailable. Please try again later.');
-    }
-
-    function selectedMethod(): string {
-        const group = document.querySelector('[data-radiogroup][data-name="method"]');
-        return group?.getAttribute('data-value') ?? 'dns';
-    }
-
-    function goToStep(step: number) {
-        currentStep = step;
-        document.querySelectorAll('[data-step]').forEach((el) => {
-            (el as HTMLElement).hidden = el.getAttribute('data-step') !== String(step);
-        });
-        document.querySelectorAll('[data-progress]').forEach((el) => {
-            const n = Number(el.getAttribute('data-progress'));
-            if (n === step) el.setAttribute('aria-current', 'step');
-            else el.removeAttribute('aria-current');
-            // Passed steps carry the done treatment; going back un-marks them.
-            if (n < step) el.setAttribute('data-done', 'true');
-            else el.removeAttribute('data-done');
-        });
-        // Move focus into the new step — the activating Back/Continue button
-        // is inside the now-hidden fieldset.
-        const panel = document.querySelector(`[data-step="${step}"]`);
-        const first = panel?.querySelector('input, button');
-        if (first instanceof HTMLElement) first.focus();
-    }
-
-    function renderToken(token: string) {
-        claimToken = token;
-        const method = selectedMethod();
-        document.querySelectorAll('[data-token-slot]').forEach((el) => {
-            const slot = el.getAttribute('data-token-slot');
-            if (slot === 'dns-value' || slot === 'file-value') el.textContent = `whyknot-verify=${token}`;
-            else if (slot === 'file-path') el.textContent = `/whyknot-verify-${token}.html`;
-            else if (slot === 'meta-tag') el.textContent = `<meta name="whyknot-verify" content="${token}">`;
-            else if (slot === 'token') el.textContent = token;
-        });
-        document.querySelectorAll('[data-instruction]').forEach((el) => {
-            (el as HTMLElement).hidden = el.getAttribute('data-instruction') !== method;
-        });
-    }
-
-    function showSuccess(message: string) {
-        hideMessages();
-        if (successText) successText.textContent = message;
-        successBox?.classList.add('show');
-        successBox?.scrollIntoView?.({ block: 'nearest' });
-    }
-
-    function showError(message: string) {
-        hideMessages();
-        if (errorText) errorText.textContent = message;
-        revealError();
-    }
-
-    function revealError() {
-        errorBox?.classList.add('show');
-        errorBox?.scrollIntoView?.({ block: 'nearest' });
-    }
-
-    function hideMessages() {
-        successBox?.classList.remove('show');
-        errorBox?.classList.remove('show');
-    }
-
-    document.querySelectorAll('[data-next]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            const next = Number((btn as HTMLElement).getAttribute('data-next'));
-            if (currentStep === 1) {
-                if (!handleInput?.value.trim()) { showError('Enter your maker handle.'); return; }
-                if (!domainInput?.value.trim()) { showError('Enter the domain you control.'); return; }
+        function go(to: number, focus = true) {
+            step = to;
+            say('');
+            for (const part of root.querySelectorAll<HTMLElement>('[data-step]')) part.hidden = part.dataset.step !== String(to);
+            for (const mark of root.querySelectorAll<HTMLElement>('[data-progress]')) {
+                const n = Number(mark.dataset.progress);
+                mark.toggleAttribute('data-done', n < to);
+                if (n < to) mark.dataset.done = 'true';
+                if (n === to) mark.setAttribute('aria-current', 'step'); else mark.removeAttribute('aria-current');
             }
-            hideMessages();
-            goToStep(next);
-        });
-    });
+            tag(handle() ? `@${handle()}` : '@', domain() || 'Your site', to - 1);
+            if (focus) find(`[data-step="${to}"] :is(legend, h2)`).focus();
+        }
+        for (const back of root.querySelectorAll<HTMLElement>('[data-prev]')) back.addEventListener('click', () => go(Number(back.dataset.prev)));
+        for (const id of ['handle', 'domain']) input(id).addEventListener('input', () => tag(handle() ? `@${handle()}` : '@', domain() || 'Your site', 0));
 
-    document.querySelectorAll('[data-prev]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            hideMessages();
-            goToStep(Number((btn as HTMLElement).getAttribute('data-prev')));
-        });
-    });
-
-    const methodGroup = document.querySelector('[data-radiogroup][data-name="method"]');
-
-    function syncRadioToMethod(method: string) {
-        if (!methodGroup) return;
-        if (methodGroup.getAttribute('data-value') === method) return;
-        methodGroup.setAttribute('data-value', method);
-        methodGroup.querySelectorAll('[data-radio-option]').forEach((option) => {
-            const on = option.getAttribute('data-radio-value') === method;
-            option.setAttribute('aria-checked', String(on));
-            (option as HTMLElement).tabIndex = on ? 0 : -1;
-            option.classList.toggle('is-selected', on);
-        });
-        document.querySelectorAll('[data-instruction]').forEach((el) => {
-            (el as HTMLElement).hidden = el.getAttribute('data-instruction') !== method;
-        });
-    }
-
-    // Two-way sync: tab clicks drive the radio group (silently — the Tabs
-    // component owns panel visibility; no event re-dispatch, so no loop).
-    document.querySelector('[data-tabs="claim-methods"]')?.addEventListener('click', () => {
-        const active = document.querySelector('[data-tabs="claim-methods"] [data-tab][aria-selected="true"]');
-        const method = active?.id?.replace('claim-methods-tab-', '') ?? 'dns';
-        syncRadioToMethod(method);
-    });
-    methodGroup?.addEventListener('wk-radio-change', (event) => {
-        const detail = (event as CustomEvent).detail as { name?: string; value?: string } | undefined;
-        if (detail?.name && detail.name !== 'method') return;
-        const method = detail?.value ?? selectedMethod();
-        if (claimToken) renderToken(claimToken);
-        else {
-            document.querySelectorAll('[data-instruction]').forEach((el) => {
-                (el as HTMLElement).hidden = el.getAttribute('data-instruction') !== method;
+        /* A signed-in person is known already, and the claim then belongs to the account. */
+        const held = readMakerSignIn();
+        const wanted = new URLSearchParams(location.search).get('handle') ?? '';
+        input('handle').value = held?.handle || (/^[A-Za-z0-9_-]{1,64}$/.test(wanted) ? wanted : '');
+        if (held) {
+            input('handle').readOnly = true;
+            void ask<{ email: string }>('/api/me', { token: held.token }).then((me) => {
+                if (me.kind !== 'ok') return;
+                input('email').value = me.data.email;
+                input('email').readOnly = true;
             });
+        } else {
+            const note = find('[data-claim-account]');
+            const link = document.createElement('a');
+            link.href = signInHref('/maker/claim/', 'claim');
+            link.textContent = 'sign in first';
+            note.append('Have an account? Then ', link, ', so the site is yours on every device.');
+            note.hidden = false;
         }
-        const tab = document.getElementById(`claim-methods-tab-${method}`);
-        if (tab && tab.getAttribute('aria-selected') !== 'true') {
-            (tab as HTMLButtonElement).click();
-            const active = methodGroup?.querySelector(`[data-radio-value="${method}"]`);
-            if (active instanceof HTMLElement) active.focus();
-        }
-    });
+        go(1, false);
 
-    form?.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        if (currentStep < 3) {
-            const panel = document.querySelector('[data-step="' + currentStep + '"]');
-            panel?.querySelector<HTMLButtonElement>('[data-next]')?.click();
-            return;
-        }
-        if (currentStep !== 3 || startBtn?.disabled) return;
-        if (!apiBaseUrl) { showError('Claiming is temporarily unavailable.'); return; }
-        const makerHandle = handleInput?.value.trim() ?? '';
-        const domain = domainInput?.value.trim() ?? '';
-        const ownerEmail = emailInput?.value.trim() ?? '';
-        if (!makerHandle || !domain || !ownerEmail) { showError('Fill in your handle, domain, and owner email.'); return; }
-
-        if (startBtn) startBtn.disabled = true;
-        hideMessages();
-        const signIn = readMakerSignIn();
-        try {
-            const response = await fetch(`${apiBaseUrl}/api/claim/start`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    ...(signIn?.handle.toLowerCase() === makerHandle.toLowerCase() ? { Authorization: `Bearer ${signIn.token}` } : {}),
-                },
-                body: JSON.stringify({ makerHandle, domain, method: selectedMethod(), ownerEmail }),
-            });
-            const data = await response.json().catch(() => ({}));
-            if (!response.ok) {
-                if (response.status === 429) showError('Too many requests. Please try again later.');
-                else if (data.error === 'sign_in_required') showError('That handle has an account. Sign in with its email, then claim. If someone else holds it, contact us and we will check and sort it out.');
-                else if (response.status === 401) showError('Your sign-in expired. Sign in again, then claim.');
-                else if (response.status === 409 && data.error === 'already_claimed') showError('This maker profile has already been claimed.');
-                else if (response.status === 400 && data.error === 'invalid_domain') showError('That domain looks invalid. Use e.g. example.com.');
-                else if (response.status === 400 && data.error === 'blocked_domain') showError('Local or private domains cannot be claimed.');
-                else showError('Could not start your claim. Check the fields and try again.');
-                return;
+        function check(): boolean {
+            const faults: Array<[string, string]> = [];
+            if (!/^[A-Za-z0-9_-]{1,64}$/.test(handle())) faults.push(['handle', 'Use letters, numbers, - and _ only.']);
+            if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(domain())) faults.push(['domain', 'Write it like example.com.']);
+            if (!input('email').value.trim() || !input('email').checkValidity()) faults.push(['email', 'Write it like asha@example.com.']);
+            for (const id of ['handle', 'domain', 'email']) {
+                const words = faults.find(([name]) => name === id)?.[1] ?? '';
+                document.getElementById(`claim-${id}-problem`)!.textContent = words;
+                if (words) input(id).setAttribute('aria-invalid', 'true'); else input(id).removeAttribute('aria-invalid');
             }
-            claimId = data.claimId;
-            renderToken(data.token);
-            goToStep(4);
-            const emailStatus = data.emailSent === true
-                ? 'An instruction email was accepted for sending.'
-                : 'Email is unavailable. Copy the token shown here before leaving this page.';
-            showSuccess(`Token issued for @${makerHandle}. ${emailStatus} Place it via ${selectedMethod().toUpperCase()}, then press Verify now.`);
-        } catch (error) {
-            console.error('Claim start error:', error);
-            showError('Network error. Please check your connection and try again.');
-        } finally {
-            if (startBtn) startBtn.disabled = false;
+            if (faults.length > 0) input(faults[0][0]).focus();
+            return faults.length === 0;
         }
-    });
 
-    checkBtn?.addEventListener('click', async () => {
-        if (!apiBaseUrl) { showError('Claiming is temporarily unavailable.'); return; }
-        if (!claimId || !claimToken) { showError('Start your claim first to get a token.'); return; }
-        checkBtn.disabled = true;
-        hideMessages();
-        try {
-            const response = await fetch(`${apiBaseUrl}/api/claim/check`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ claimId, claimToken }),
-            });
-            const data = await response.json().catch(() => ({}));
-            if (!response.ok) {
-                if (response.status === 404) showError('Claim not found. Start again.');
-                else if (response.status === 403) showError('Claim token mismatch. Start again.');
-                else showError('Check failed. Please try again.');
-                return;
-            }
-            if (data.verified) {
-                showSuccess('Token verified. Your claim is now in the manual review queue.');
-                void pollStatus();
-            } else {
-                showError(`Token not found yet (${data.detail ?? 'no match'}). DNS can take a while. Keep the token in place and re-check.`);
-            }
-        } catch (error) {
-            console.error('Claim check error:', error);
-            showError('Network error. Please check your connection and try again.');
-        } finally {
-            checkBtn.disabled = false;
+        function paint(token: string) {
+            const slots: Record<string, string> = {
+                'dns-value': `whyknot-verify=${token}`, 'file-value': `whyknot-verify=${token}`,
+                'file-path': `/whyknot-verify-${token}.html`, 'meta-tag': `<meta name="whyknot-verify" content="${token}">`,
+            };
+            for (const slot of root.querySelectorAll<HTMLElement>('[data-token-slot]')) slot.textContent = slots[slot.dataset.tokenSlot!];
+            for (const part of root.querySelectorAll<HTMLElement>('[data-way]')) part.hidden = part.dataset.way !== way();
         }
-    });
 
-    async function pollStatus() {
-        if (!apiBaseUrl || !handleInput) return;
-        const makerHandle = handleInput.value.trim();
-        if (!makerHandle) return;
-        try {
-            const response = await fetch(`${apiBaseUrl}/api/claim/status?makerHandle=${encodeURIComponent(makerHandle)}`);
-            const data = await response.json().catch(() => ({}));
-            if (response.ok && data.claim && successText) {
-                const status = String(data.claim.status ?? '');
-                if (status === 'approved') successText.textContent = 'Claim approved. This profile is now maker-owned.';
-                else if (status === 'rejected' && errorText) {
-                    errorText.textContent = 'This claim was not approved. Contact us if you think that is a mistake.';
-                    revealError();
+        async function begin() {
+            const what = `${handle()} ${domain()} ${way()} ${input('email').value}`;
+            // Going back and on again without a change keeps the same proof.
+            if (claim?.for !== what) {
+                const answer = await ask<{ claimId: string; token: string; emailSent?: boolean }>('/api/claim/start', {
+                    method: 'POST', token: held?.token,
+                    body: { makerHandle: handle(), domain: domain(), method: way(), ownerEmail: input('email').value.trim() },
+                });
+                if (answer.kind !== 'ok') {
+                    const why = answer.kind === 'refused' ? answer.error : '';
+                    if (why === 'sign_in_required') return say(`@${handle()} has an account. If it is yours, `, ['sign in first.', signInHref('/maker/claim/', 'claim')]);
+                    if (why === 'unauthorized') return say('Your sign-in has ended.', ['Sign in again.', signInHref('/maker/claim/', 'claim')]);
+                    if (why === 'already_claimed') return say(`Somebody has shown already that @${handle()} is theirs. If that is wrong,`, ['write to us.', '/contact/']);
+                    if (why === 'invalid_domain' || why === 'blocked_domain') { go(1); document.getElementById('claim-domain-problem')!.textContent = 'We cannot look at that address from outside.'; input('domain').focus(); return; }
+                    return say(answer.kind === 'refused' && answer.status !== 429 ? 'That did not go through. Look at your name, address and email once more.' : sayTrouble(answer, 'What you typed is still here.'));
                 }
+                claim = { id: answer.data.claimId, token: answer.data.token, for: what };
+                find('[data-claim-mail]').textContent = answer.data.emailSent ? 'We mailed you these steps too.' : 'The mail did not leave, so copy this before you close the page.';
             }
-        } catch {
-            // Status polling is best-effort; the check result above is authoritative.
+            paint(claim!.token);
+            go(3);
         }
+
+        async function look() {
+            const answer = await ask<{ verified?: boolean }>('/api/claim/check', { method: 'POST', body: { claimId: claim!.id, claimToken: claim!.token }, timeoutMs: 30_000 });
+            if (answer.kind === 'ok' && answer.data.verified) return go(4);
+            if (answer.kind === 'ok') return say(way() === 'dns' ? 'Not there yet. A DNS record can take up to a day. Leave it in place and look again later.' : 'Not there yet. Check that it opens for a visitor who is not signed in, then look again.');
+            if (answer.kind === 'refused' && answer.status !== 429) { claim = null; go(2); return say('That proof is no longer known here. Choose a way again.'); }
+            say(sayTrouble(answer, 'Your proof stays valid.'));
+        }
+
+        find('[data-claim-form]').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            if (step === 1) { if (check()) go(2); return; }
+            const button = find<HTMLButtonElement>(step === 2 ? '[data-claim-start]' : '[data-claim-check]');
+            if (button.disabled) return;
+            const words = button.textContent;
+            button.disabled = true;
+            button.textContent = step === 2 ? 'One moment' : 'Looking';
+            say('');
+            await (step === 2 ? begin() : look());
+            button.disabled = false;
+            button.textContent = words;
+        });
+        for (const copy of root.querySelectorAll<HTMLButtonElement>('[data-copy]')) copy.addEventListener('click', async () => {
+            const words = copy.parentElement!.querySelector('code')!.textContent ?? '';
+            const done = await navigator.clipboard.writeText(words).then(() => true, () => false);
+            copy.textContent = done ? 'Copied' : 'Select it by hand';
+            setTimeout(() => { copy.textContent = 'Copy'; }, 2500);
+        });
     }
 </script>

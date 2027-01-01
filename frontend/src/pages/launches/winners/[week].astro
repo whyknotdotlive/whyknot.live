@@ -1,16 +1,14 @@
 ---
-/* /launches/winners/[week] — one week of the winners archive. Static paths
-   come straight from weeklyWinners() keys: no manual edits, new weeks appear
-   when the data does. */
+/* /launches/winners/[week]: the weekly wrap. The winner as a poster, then every other site of that week
+   as a strip. Paths come from weeklyWinners(), so a wrap exists once its week has closed. */
 import Layout from '../../../layouts/Layout.astro';
-import Breadcrumbs from '../../../components/Breadcrumbs.astro';
-import SectionHeader from '../../../components/SectionHeader.astro';
-import LaunchCard from '../../../components/LaunchCard.astro';
+import Poster from '../../../components/Poster.astro';
 import VotingRules from '../../../components/VotingRules.astro';
-import { getFlatLaunches, type FlatLaunch } from '../../../lib/content';
+import { formatDayRange, getFlatLaunches, getFlatSites, type FlatLaunch } from '../../../lib/content';
 import { weeklyWinners } from '../../../lib/launch-events';
 import { plural } from '../../../lib/launch-facts';
-import { archivedWeekBoard, launchedWeeks } from '../../../lib/launch-boards';
+import { archivedWeekBoard, isoWeekRange, launchedWeeks } from '../../../lib/launch-boards';
+import { hostOf, picturesByHost } from '../../../lib/hang';
 
 export async function getStaticPaths() {
     const launches = await getFlatLaunches();
@@ -32,39 +30,55 @@ const runnersUp = archivedWeekBoard(allLaunches, week).filter((launch) => launch
 // The archive board exists only for weeks with a live launch; a winners week whose
 // every entry is scheduled has a winner page but no board to link to.
 const hasArchiveBoard = launchedWeeks(allLaunches).includes(week);
+const pictures = picturesByHost(await getFlatSites());
+const pictureOf = (launch: FlatLaunch) => pictures.get(hostOf(launch.url));
+const { from, to } = isoWeekRange(week);
+const range = formatDayRange(from, to);
+const sites = runnersUp.length + 1;
+const votes = runnersUp.reduce((sum, launch) => sum + launch.votes, winner.votes);
 
-const title = `Winner ${week}: ${winner.name} | WhyKnot`;
-const description = `${winner.name} won the week of ${week} with ${plural(winner.votes, 'vote', 'votes')}.`;
+const title = `${winner.name} came first, ${range} | WhyKnot`;
+const description = `${winner.name} won the week of ${range} with ${plural(winner.votes, 'vote', 'votes')}.`;
 ---
 
-<Layout title={title} description={description} constrainContent>
-    <div class="container section">
-        <Breadcrumbs
-            trail={[
-                { label: 'Launches', href: '/launches' },
-                { label: 'Winners', href: '/launches/winners' },
-                { label: week },
-            ]}
+<Layout title={title} description={description}>
+    <div class="wrap">
+        <Poster
+            words={winner.name}
+            heading="h1"
+            over={`First place, ${range}`}
+            picture={pictureOf(winner)}
+            host={hostOf(winner.url) || winner.name}
+            place={1}
         />
-        <SectionHeader level={1} eyebrow={`Week ${week}`} title={winner.name} description={description} />
-        <p class="card-meta-row">
-            <span class="badge badge-pick">Winner · {week}</span>
-            <a class="card-tagline" href="/launches/winners/">All winners →</a>
-            {hasArchiveBoard && (
-                <a class="card-tagline" href={`/launches/week/${week}/`}>Full week board →</a>
-            )}
-        </p>
-        <div style="margin-top: var(--space-5)">
-            <LaunchCard launch={winner} />
+        <div class="wrap-facts">
+            <p>{winner.tagline}</p>
+            <p><b>{winner.votes.toLocaleString('en-US')}</b> {winner.votes === 1 ? 'vote' : 'votes'}</p>
+            <a href={`/launches/${winner.slug}/`}>Open its page</a>
         </div>
+
         {runnersUp.length > 0 && (
-            <section aria-labelledby="week-runners" style="margin-top: var(--space-8)">
-                <h2 id="week-runners">Also launched that week</h2>
-                <div class="card-grid" data-cols="2">
-                    {runnersUp.map((launch) => <LaunchCard launch={launch} />)}
-                </div>
-            </section>
+            <ol class="strips" start={2} aria-label="The other places">
+                {runnersUp.map((launch, index) => (
+                    <li class="strip">
+                        <em><span class="sr-only">Place </span>{index + 2}</em>
+                        <h2><a href={`/launches/${launch.slug}/`}>{launch.name}</a></h2>
+                        <p>{launch.tagline}</p>
+                        {pictureOf(launch) && <img src={pictureOf(launch)} alt="" width="960" height="600" loading="lazy" decoding="async" />}
+                        <strong>{plural(launch.votes, 'vote', 'votes')}</strong>
+                    </li>
+                ))}
+            </ol>
         )}
-        <VotingRules />
+
+        <div class="wrap-end container">
+            <p class="wrap-sum">{plural(sites, 'site', 'sites')}, {plural(votes, 'vote', 'votes')}, no paid places.</p>
+            <div class="cluster">
+                <a class="btn btn-lg" href="/launches/">This week</a>
+                {hasArchiveBoard && <a class="btn btn-ghost" href={`/launches/week/${week}/`}>The board as it closed</a>}
+                <a class="btn btn-ghost" href="/launches/winners/">All winners</a>
+            </div>
+            <VotingRules />
+        </div>
     </div>
 </Layout>

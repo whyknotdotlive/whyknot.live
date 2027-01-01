@@ -38,7 +38,6 @@ const domain = (() => {
 })();
 const longDay = (value: Date | string) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(value));
 const date = site.publishedAt instanceof Date ? site.publishedAt.toISOString().slice(0, 10) : String(site.publishedAt);
-const verifiedDateStr = site.verifiedAt ? (site.verifiedAt instanceof Date ? site.verifiedAt.toISOString().slice(0, 10) : String(site.verifiedAt).slice(0, 10)) : undefined;
 ---
 
 <article class="card site-card spot-card">
@@ -57,7 +56,7 @@ const verifiedDateStr = site.verifiedAt ? (site.verifiedAt instanceof Date ? sit
         <h3 data-fill="name">{site.name}</h3>
         <p class="card-tagline" data-fill="tagline">{site.tagline}</p>
         <div class="card-foot">
-            {(template || site.verified) && <span data-if="verified"><VerifyBadge state={site.verifyState ?? 'verified'} date={verifiedDateStr} /></span>}
+            {(template || site.verified) && <span data-if="verified"><VerifyBadge state={site.verifyState ?? 'verified'} date={site.verifiedAt ? longDay(site.verifiedAt) : undefined} /></span>}
             <time datetime={date} data-fill="added" data-fill-attr="datetime:addedIso">{longDay(site.publishedAt)}</time>
         </div>
     </a>

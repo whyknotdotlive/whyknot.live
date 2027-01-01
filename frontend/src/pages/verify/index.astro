@@ -1,88 +1,36 @@
 ---
-/* /verify — domain ownership, explained and demonstrated. Live checking ships
-   with maker accounts; the methods, formats, and states below are final. */
+/* /verify: what the owner check is, the three ways, and what each badge means. */
 import Layout from '../../layouts/Layout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
-import SectionHeader from '../../components/SectionHeader.astro';
-import Tabs from '../../components/Tabs.astro';
 import VerifyBadge from '../../components/VerifyBadge.astro';
 
-const title = 'Verify domain ownership | WhyKnot';
-const description = 'Prove you control a domain with DNS, file upload, or meta tag. Methods, states, expiry, and audit rules.';
+const WAYS = [
+    ['A DNS record', 'whyknot-verify=your-code', 'A TXT record at your domain. It lasts longest and covers the whole domain. It can take up to a day to spread.'],
+    ['A small file', '/whyknot-verify-your-code.html', 'With one line in it. It must open at that exact address, without a redirect.'],
+    ['One line in the page', '<meta name="whyknot-verify" content="your-code">', 'In the head of your front page, as every visitor gets it.'],
+];
+const STATES = [
+    ['verified', 'We found the proof, and a person agreed.'], ['pending', 'Somebody has begun. The proof or our look at it is still missing.'],
+    ['stale', 'It was there, and was gone at the last look.'], ['expired', 'It has been gone for too long.'],
+    ['failed', 'We looked and did not find it.'], ['unverified', 'Nobody has tried yet. That says nothing bad about the site.'],
+] as const;
 ---
 
-<Layout title={title} description={description} constrainContent>
+<Layout title="How we check who owns a site | WhyKnot" description="Three ways to prove that a site is yours: a DNS record, a small file or one line in the page. And what each badge means." constrainContent>
     <div class="container section">
-        <Breadcrumbs trail={[{ label: 'Verify' }]} />
-        <SectionHeader level={1}
-            eyebrow="Trust"
-            title="Verify domain ownership"
-            description="Three methods, one meaning: the profile owner controls the domain. Verification never implies revenue, quality, or endorsement."
-        />
-        <Tabs
-            id="verify-methods"
-            tabs={[
-                { id: 'dns', label: 'DNS record' },
-                { id: 'file', label: 'HTML file' },
-                { id: 'meta', label: 'Meta tag' },
-            ]}
-        />
-        <div role="tabpanel" id="verify-methods-panel-dns" aria-labelledby="verify-methods-tab-dns">
-            <p>Add a TXT record at your DNS provider. Strongest method: survives redeploys and covers the whole domain.</p>
-            <div class="table-scroll">
-                <table class="data-table">
-                    <tbody>
-                        <tr><td>Type</td><td><code>TXT</code></td></tr>
-                        <tr><td>Host</td><td><code>@</code></td></tr>
-                        <tr><td>Value</td><td><code>whyknot-verify=YOUR_TOKEN</code></td></tr>
-                        <tr><td>Propagation</td><td>Minutes to 24 hours; check again once it has spread</td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-        <div role="tabpanel" id="verify-methods-panel-file" aria-labelledby="verify-methods-tab-file" hidden>
-            <p>Upload a verification file to your site root. Simple when you control hosting; breaks if the file is removed.</p>
-            <div class="table-scroll">
-                <table class="data-table">
-                    <tbody>
-                        <tr><td>Path</td><td><code>/whyknot-verify-YOUR_TOKEN.html</code></td></tr>
-                        <tr><td>Contents</td><td><code>whyknot-verify=YOUR_TOKEN</code></td></tr>
-                        <tr><td>Note</td><td>Redirects are not followed: the file must serve at the exact path</td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-        <div role="tabpanel" id="verify-methods-panel-meta" aria-labelledby="verify-methods-tab-meta" hidden>
-            <p>Add a meta tag to your homepage <code>&lt;head&gt;</code>. Fastest when you edit markup; theme changes can remove it.</p>
-            <div class="table-scroll">
-                <table class="data-table">
-                    <tbody>
-                        <tr><td>Tag</td><td><code>&lt;meta name="whyknot-verify" content="YOUR_TOKEN"&gt;</code></td></tr>
-                        <tr><td>Location</td><td>Homepage served to logged-out visitors (redirect targets count)</td></tr>
-                        <tr><td>Note</td><td>Keep it in place: removal eventually revokes the badge</td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <h2 style="margin-top: var(--space-8)">States you'll see</h2>
-        <div class="cluster">
-            <VerifyBadge state="pending" />
-            <VerifyBadge state="verified" />
-            <VerifyBadge state="stale" />
-            <VerifyBadge state="expired" />
-            <VerifyBadge state="failed" />
-            <VerifyBadge state="unverified" />
-        </div>
-        <p class="method-note" style="margin-top: var(--space-4)">
-            A badge shows the result of a check at one point in time. Stale means the token
-            stopped resolving; expired means the grant lapsed.
-            <a href="/legal/methodology/">Full methodology</a>
-        </p>
-        <div class="cluster" style="margin-top: var(--space-5)">
-            <a class="btn" href="/maker/claim/">Claim your maker profile</a>
-            <a class="btn btn-ghost" href="/#waitlist">Join the loop</a>
-        </div>
-        <p class="card-tagline" style="margin-top: var(--space-4)">Maker claims reuse these three methods plus an owner email, with manual review.</p>
+        <Breadcrumbs trail={[{ label: 'Owner check' }]} />
+        <header class="section-head">
+            <h1>Is it really theirs?</h1>
+            <p>Only the owner of a site can put something on it. So we give you a code, you place it, and we look.</p>
+        </header>
+        <ol class="ways" role="list">
+            {WAYS.map(([name, code, words]) => <li class="card"><h2>{name}</h2><code>{code}</code><p>{words}</p></li>)}
+        </ol>
+        <p><a class="btn btn-lg" href="/maker/claim/">Show that a site is yours</a></p>
+        <section class="home-part facts" aria-labelledby="verify-states">
+            <h2 id="verify-states">What the badges say</h2>
+            <dl class="states">{STATES.map(([state, words]) => <div><dt><VerifyBadge state={state} /></dt><dd>{words}</dd></div>)}</dl>
+        </section>
+        <p class="method-note">A badge tells who controls the address. It says nothing about quality, money or whether we like the site. <a href="/legal/methodology/#method-verification">The rules</a></p>
     </div>
 </Layout>

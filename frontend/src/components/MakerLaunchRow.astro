@@ -1,7 +1,6 @@
 ---
-/* MakerLaunchRow — one launch on a maker profile, shaped after the
-   TrustMRR-style maker reference: when, badge + name, tagline, category /
-   domain / rank facts, then comments and the existing boost control. */
+/* MakerLaunchRow: an older, coming or archived launch on a maker's page. The same row as on the
+   board, with its week in place of a place. */
 import BoostButton from './BoostButton.astro';
 import SponsoredTag from './SponsoredTag.astro';
 import { badgeVariant, shownBadgeFor, type LaunchCardData } from '../lib/launch-badge';
@@ -18,9 +17,11 @@ export interface Props {
     site?: { category?: string; url?: string } | null;
     /** How many launches share this launch's ISO week (for "Rank N of M"). */
     weekTotal?: number;
+    /** The real picture of the site, when we hold one. */
+    picture?: string;
 }
 
-const { launch, site, weekTotal = 0 } = Astro.props;
+const { launch, site, weekTotal = 0, picture } = Astro.props;
 const shownBadge = shownBadgeFor(launch);
 const variant = shownBadge ? badgeVariant(shownBadge) : '';
 const scheduled = launch.status === 'scheduled';
@@ -42,14 +43,11 @@ const rankLabel = !archived && launch.rank && weekTotal >= launch.rank
     : undefined;
 ---
 
-<li class="maker-launch-row">
-    <div class="maker-launch-when">
-        <b>{whenLabel}</b>
-        <time datetime={published.toISOString()}>{dayLabel}</time>
-    </div>
-    <div class="maker-launch-main">
-        <div class="maker-launch-top">
-            <h3><a href={`/launches/${launch.slug}/`}>{launch.name}</a></h3>
+<li class:list={['launch-row', 'launch-row--unranked', { 'launch-row--bare': !picture }]}>
+    {picture && <span class="hanging-shot" aria-hidden="true"><img src={picture} alt="" width="960" height="600" loading="lazy" decoding="async" /></span>}
+    <div class="launch-row-main">
+        <div class="card-meta-row">
+            <span>{whenLabel}, <time datetime={published.toISOString()}>{dayLabel}</time></span>
             {scheduled ? (
                 <span class="badge badge-info">Scheduled</span>
             ) : archived ? (
@@ -62,6 +60,7 @@ const rankLabel = !archived && launch.rank && weekTotal >= launch.rank
                 <span class="badge">{shownBadge}</span>
             ) : null}
         </div>
+        <h3><a href={`/launches/${launch.slug}/`}>{launch.name}</a></h3>
         <p class="card-tagline">{launch.tagline}</p>
         {(category || domain || rankLabel) && (
             <p class="maker-launch-meta">
@@ -73,10 +72,10 @@ const rankLabel = !archived && launch.rank && weekTotal >= launch.rank
             </p>
         )}
     </div>
-    <div class="maker-launch-stats">
+    <div class="launch-row-stats">
+        <BoostButton boosts={launch.votes} slug={launch.slug} launchDay={launch.publishedAt} />
         <a class="launch-comments" href={`/launches/${launch.slug}/#comments`}>
             {launch.comments} comment{launch.comments === 1 ? '' : 's'}
         </a>
-        <BoostButton boosts={launch.votes} slug={launch.slug} launchDay={launch.publishedAt} />
     </div>
 </li>

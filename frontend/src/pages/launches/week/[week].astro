@@ -8,13 +8,13 @@
    unrouted — honest 404s, never enumerated fiction. */
 import Layout from '../../../layouts/Layout.astro';
 import Breadcrumbs from '../../../components/Breadcrumbs.astro';
-import SectionHeader from '../../../components/SectionHeader.astro';
 import LaunchBoardTabs from '../../../components/LaunchBoardTabs.astro';
-import LaunchRow from '../../../components/LaunchRow.astro';
+import WeekRows from '../../../components/WeekRows.astro';
 import VotingRules from '../../../components/VotingRules.astro';
 import EmptyState from '../../../components/EmptyState.astro';
-import { formatDayRange, getFlatLaunches, weekKey, type FlatLaunch } from '../../../lib/content';
+import { formatDayRange, getFlatLaunches, getFlatSites, weekKey, type FlatLaunch } from '../../../lib/content';
 import { archivedWeekBoard, archiveWeekPaths, boardCounts, boardRows, isoWeekRange, type LaunchBoardKey } from '../../../lib/launch-boards';
+import { hostOf, picturesByHost } from '../../../lib/hang';
 
 export async function getStaticPaths() {
     const launches = await getFlatLaunches();
@@ -57,56 +57,51 @@ const rangeText = formatDayRange(range.from, range.to);
 const DAY_MS = 24 * 60 * 60 * 1000;
 const expectedPrevWeek = weekKey(new Date(range.from.valueOf() - DAY_MS));
 const expectedNextWeek = weekKey(new Date(range.from.valueOf() + 7 * DAY_MS));
-const prevGapNote = prev && prev !== expectedPrevWeek ? `${expectedPrevWeek} had no board — no launches that week.` : null;
-const nextGapNote = next && next !== expectedNextWeek ? `${expectedNextWeek} had no board — no launches that week.` : null;
+const prevGapNote = prev && prev !== expectedPrevWeek ? 'The week before had no launches, so it has no board.' : null;
+const nextGapNote = next && next !== expectedNextWeek ? 'The week after had no launches, so it has no board.' : null;
+
+const pictures = picturesByHost(await getFlatSites());
+const pictureOf = (launch: FlatLaunch) => pictures.get(hostOf(launch.url));
+// The board keeps the order it was given (lib/launch-boards.ts); only the numbers are added here.
+const ranked = board.map((launch, index) => ({ rank: index + 1, launch }));
 
 const title = `Week ${weekNo}, ${isoYear} launches | WhyKnot`;
 const description =
     board.length > 0
-        ? `Every launch from ISO week ${week} (${rangeText}), ranked by votes.`
-        : `Nothing is scheduled in ISO week ${week} (${rangeText}) yet.`;
+        ? `Every site that opened ${rangeText}, ranked by votes.`
+        : `No site has asked for ${rangeText} yet.`;
 ---
 
 <Layout title={title} description={description} constrainContent>
-    <div class="container section">
-        <Breadcrumbs trail={[{ label: 'Launches', href: '/launches/' }, { label: 'This week', href: '/launches/week/' }, { label: week }]} />
-        <SectionHeader level={1} eyebrow={`Launch board \u00b7 ${week} \u00b7 ${rangeText}`} title={`Week ${weekNo}, ${isoYear}`} />
-        <LaunchBoardTabs current={null} counts={counts} archiveLabel={`Archive · ${week}`} />
-        <div style="margin-top: var(--space-5)">
-            {board.length > 0 ? (
-                <>
-                    {winner && (
-                        <p class="card-meta-row">
-                            <a href={`/launches/winners/${week}/`}>Winner: {winner.name} →</a>
-                        </p>
-                    )}
-                    <ol class="launch-rows">
-                        {board.map((launch, index) => (
-                            <LaunchRow launch={launch} rank={index + 1} />
-                        ))}
-                    </ol>
-                    <VotingRules />
-                </>
-            ) : (
-                <EmptyState
-                    title="Nothing scheduled yet"
-                    body={`No launches are scheduled for ${rangeText} yet. If you are planning a launch, that week is open.`}
-                    actionHref="/submit/"
-                    actionLabel="Submit a launch"
-                    punSeed="week-future"
-                />
-            )}
-        </div>
-        {(prev || next) && (
-            <nav class="week-archive-nav" aria-label="Week archive">
-                {prev && <a href={`/launches/week/${prev}/`} aria-label={`Previous week ${prev}`}>← {prev}</a>}
-                {next && <a href={`/launches/week/${next}/`} aria-label={`Next week ${next}`}>{next} →</a>}
+    <div class="container section board">
+        <Breadcrumbs trail={[{ label: 'This week', href: '/launches/' }, { label: rangeText }]} />
+        <header class="board-head">
+            <div>
+                <h1>{rangeText}</h1>
+                <p class="board-when">Week {weekNo} of {isoYear}. {winner ? 'Voting has closed.' : board.length > 0 ? 'Most votes first.' : 'Still free.'}</p>
+            </div>
+            <nav class="board-weeks" aria-label="Week archive">
+                {prev && <a href={`/launches/week/${prev}/`} aria-label={`Previous week ${prev}`}>Week before</a>}
+                {next && <a href={`/launches/week/${next}/`} aria-label={`Next week ${next}`}>Week after</a>}
             </nav>
+        </header>
+        {board.length > 0 ? (
+            <>
+                <WeekRows board={ranked} pictureOf={pictureOf} part="first" heading="h2" />
+                {winner && <p class="week-poster"><a class="btn" href={`/launches/winners/${week}/`}>See {winner.name} as a poster</a></p>}
+                {ranked.length > 3 && <WeekRows board={ranked} pictureOf={pictureOf} part="rest" />}
+                <VotingRules />
+            </>
+        ) : (
+            <EmptyState
+                title="Nothing scheduled yet"
+                body={`No site has asked for ${rangeText}. Yours could be the first.`}
+                actionHref="/submit/"
+                actionLabel="Submit a site"
+                punSeed="week-future"
+            />
         )}
-        {(prevGapNote || nextGapNote) && (
-            <p class="method-note" style="margin-top: var(--space-3)">
-                {[prevGapNote, nextGapNote].filter(Boolean).join(' ')}
-            </p>
-        )}
+        {(prevGapNote || nextGapNote) && <p class="method-note">{[prevGapNote, nextGapNote].filter(Boolean).join(' ')}</p>}
+        <div class="home-part"><LaunchBoardTabs current={null} counts={counts} archiveLabel={rangeText} /></div>
     </div>
 </Layout>

@@ -72,13 +72,13 @@ const { makerHandle, pollMs = 15000, initialState = 'unverified', initialDate, d
 
     function claimLabel(status: string | null, dateText?: string, dom?: string): string {
         if (status === 'approved') {
-            return dom && dateText ? `Domain ${dom} · approved ${dateText}` : dom ? `Domain ${dom} · approved` : 'Maker-owned: claim approved.';
+            return dom && dateText ? `Domain ${dom} · approved ${dateText}` : dom ? `Domain ${dom} · approved` : 'This page belongs to its maker.';
         }
-        if (status === 'rejected') return 'Claim not approved.';
-        if (status === 'verified') return 'Token verified: in manual review.';
-        if (status === 'pending') return 'Claim pending: place the token, then verify.';
-        if (status === 'failed') return 'Token not resolving: re-check after placing it.';
-        return 'Unclaimed: editor-maintained.';
+        if (status === 'rejected') return 'Our reader could not confirm this.';
+        if (status === 'verified') return 'Proof found. A person looks at it now.';
+        if (status === 'pending') return 'Waiting for proof that this page is theirs.';
+        if (status === 'failed') return 'The proof was not found at the last look.';
+        return 'Nobody has shown yet that this page is theirs.';
     }
 
     function fmtDate(value: unknown): string | undefined {

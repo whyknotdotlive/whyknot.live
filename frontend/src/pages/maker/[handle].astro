@@ -1,21 +1,19 @@
 ---
-/* /maker/[handle] — public maker identity: bio, links, launches, products,
-   verification. Analytics and settings live behind accounts (later phase).
-   Layout follows the TrustMRR-style maker reference (fact grid, launch rows,
-   compact product list) in WhyKnot's tokens. */
+/* /maker/[handle]: a maker's tag on the cord, and what they hung on it: launches with their real
+   pictures, then their sites in the library. */
 import Layout from '../../layouts/Layout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
-import Avatar from '../../components/Avatar.astro';
+import NameTag from '../../components/NameTag.astro';
+import Cord from '../../components/Cord.astro';
+import HangingSite from '../../components/HangingSite.astro';
+import SiteCard from '../../components/SiteCard.astro';
 import ClaimStatus from '../../components/ClaimStatus.astro';
-import SponsoredTag from '../../components/SponsoredTag.astro';
 import MakerLaunchRow from '../../components/MakerLaunchRow.astro';
-import MakerProductRow from '../../components/MakerProductRow.astro';
-import EmptyState from '../../components/EmptyState.astro';
-import TimeStamp from '../../components/TimeStamp.astro';
 import { formatDate, getFlatMakers, getFlatLaunches, getFlatSites, launchesForMaker } from '../../lib/content';
 import { sitesForMaker } from '../../lib/maker-index';
 import { makerFacts } from '../../lib/maker-facts';
 import { weekKey } from '../../lib/launch-events';
+import { hostOf, inLibrary, picturesByHost } from '../../lib/hang';
 
 export async function getStaticPaths() {
     const makers = await getFlatMakers();
@@ -43,7 +41,15 @@ const siteSlugs = new Set(mine.map((launch) => launch.siteSlug).filter((slug) =>
 // Neither invents a listing, and a duplicate is one card.
 const byDomain = sitesForMaker(maker.domain, sites);
 const byLaunch = sites.filter((site) => siteSlugs.has(site.slug) && !byDomain.some((row) => row.slug === site.slug));
-const products = [...byDomain, ...byLaunch];
+const products = [...byDomain, ...byLaunch].filter(inLibrary);
+const pictures = picturesByHost(sites);
+const pictureOf = (launch: { url?: string }) => pictures.get(hostOf(launch.url));
+// The newest three hang; older ones, and any that are not on the board, are rows.
+const hung = mineNewest.filter((launch) => launch.status === 'live').slice(0, 3);
+const rows = mineNewest.filter((launch) => !hung.includes(launch));
+const most = Math.max(0, ...hung.map((launch) => launch.votes));
+const count = (n: number, one: string, many: string) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
+const NETWORKS: Record<string, string> = { website: 'Website', twitter: 'X', github: 'GitHub', linkedin: 'LinkedIn' };
 
 const title = `${maker.name} (@${maker.slug}) | WhyKnot Maker`;
 const description = `${maker.name}: ${maker.bio}`;
@@ -54,114 +60,78 @@ const claimLine =
     claimState === 'verified'
         ? maker.domain && claimDate
             ? `Domain ${maker.domain} · approved ${claimDate}`
-            : maker.domain ? `Domain ${maker.domain} · approved` : 'Maker-owned: claim approved.'
+            : maker.domain ? `Domain ${maker.domain} · approved` : 'This page belongs to its maker.'
         : claimState === 'pending'
-          ? 'Claim pending: place the token, then verify.'
+          ? 'Waiting for proof that this page is theirs.'
           : claimState === 'failed'
-            ? 'Token not resolving: re-check after placing it.'
-            : 'Unclaimed: editor-maintained.';
+            ? 'The proof was not found at the last look.'
+            : 'Nobody has shown yet that this page is theirs.';
 ---
 
 <Layout title={title} description={description} constrainContent>
-    <div class="container section">
-        <Breadcrumbs trail={[{ label: 'Makers', href: '/makers/' }, { label: maker.name }]} />
-        <header class="maker-hero" data-reveal>
-            <Avatar name={maker.name} size="xl" />
-            <div class="maker-id">
-                <div class="maker-name-row">
+    <div class="section">
+        <div class="container">
+            <Breadcrumbs trail={[{ label: 'Makers', href: '/makers/' }, { label: maker.name }]} />
+            <header class="you-head maker-head">
+                <div>
                     <h1>{maker.name}</h1>
-                    {/* One chip, owned by ClaimStatus: SSR state+date here, live updates in place. */}
-                    <ClaimStatus makerHandle={maker.slug} initialState={maker.verifyState ?? (maker.verified ? 'verified' : 'unverified')} initialDate={maker.verifiedAt ? formatDate(maker.verifiedAt) : undefined} domain={maker.domain} />
+                    <p class="profile-tagline">{maker.bio}</p>
+                    <p class="maker-about">
+                        {[
+                            maker.location,
+                            mine.length > 0 && count(mine.length, 'launch', 'launches'),
+                            facts.upvotes > 0 && count(facts.upvotes, 'vote', 'votes'),
+                            facts.bestRank !== null && `best place ${facts.bestRank}`,
+                            // A page made by a claim has no join day we know.
+                            maker.origin !== 'claim' && facts.launchesSub.startsWith('Since') && `here s${facts.launchesSub.slice(1)}`,
+                        ].filter(Boolean).join(', ')}
+                    </p>
+                    {linkEntries.length > 0 && (
+                        <div class="cluster maker-links">
+                            {linkEntries.map(([network, href]) => <a class="btn btn-ghost" href={href} rel="noopener">{NETWORKS[network] ?? network}</a>)}
+                        </div>
+                    )}
+                    {/* One chip, owned by ClaimStatus: state and day from the build, then kept up to date. */}
+                    <div class="maker-proof">
+                        <ClaimStatus makerHandle={maker.slug} initialState={maker.verifyState ?? (maker.verified ? 'verified' : 'unverified')} initialDate={maker.verifiedAt ? formatDate(maker.verifiedAt) : undefined} domain={maker.domain} />
+                        <span data-claim-label={maker.slug}>{claimLine}</span>
+                        <a data-claim-link={maker.slug} href={`/maker/claim/?handle=${maker.slug}`} hidden={claimState !== 'unverified'}>This is me</a>
+                    </div>
                 </div>
-                <div class="maker-meta">
-                    <span>@{maker.slug}</span>
-                    {maker.location && <><span class="meta-sep" aria-hidden="true">·</span><span>{maker.location}</span></>}
-                    {/* A claim-created profile has no join date we know: the approval day is shown in
-                        the domain line below, so repeating it as "Joined" would state twice
-                        what we only know once. */}
-                    {maker.origin !== 'claim' && <><span class="meta-sep" aria-hidden="true">·</span><span>Joined <TimeStamp date={maker.joinedAt} /></span></>}
+                <NameTag name={`@${maker.slug}`} note={claimState === 'verified' && maker.domain ? maker.domain : 'Maker'} step={claimState === 'verified' ? 3 : 2} />
+            </header>
+        </div>
+
+        <section class="home-part" aria-labelledby="maker-launches">
+            <div class="container part-head"><h2 id="maker-launches">{mine.length > 0 ? 'Hung on the cord' : 'Nothing hung yet'}</h2></div>
+            {hung.length > 0 && (
+                <div class="container hang">
+                    <Cord d="M0 12 C300 70 520 74 640 74 S980 70 1280 12" h={120} size={16} />
+                    <ul class="hang-row" data-count={hung.length} role="list">
+                        {hung.map((launch, index) => <HangingSite launch={launch} most={most} picture={pictureOf(launch)} lead={index === 0} />)}
+                    </ul>
                 </div>
-            </div>
-        </header>
-        <p class="profile-tagline maker-bio-line" data-reveal style="--reveal-delay: 80ms">{maker.bio}</p>
-        <p class="claim-line maker-claim-line" data-reveal style="--reveal-delay: 120ms"><span data-claim-label={maker.slug}>{claimLine}</span><a class="claim-link" data-claim-link={maker.slug} href={`/maker/claim/?handle=${maker.slug}`} hidden={claimState !== 'unverified'}>Claim this profile →</a></p>
-        {linkEntries.length > 0 && (
-            <div class="cluster maker-links" data-reveal style="--reveal-delay: 160ms">
-                {linkEntries.map(([network, href]) => (
-                    <a class="btn btn-ghost" href={href}>{network}</a>
-                ))}
-            </div>
-        )}
-
-        <section class="maker-facts" aria-label="Maker facts" data-reveal style="--reveal-delay: 140ms">
-            <div class="maker-fact">
-                <span class="maker-fact-label">Launches</span>
-                <span class="maker-fact-value">{facts.launches}</span>
-                <span class="maker-fact-sub">{facts.launchesSub}</span>
-            </div>
-            <div class="maker-fact">
-                <span class="maker-fact-label">Best rank</span>
-                <span class="maker-fact-value">{facts.bestRankLabel}</span>
-                <span class="maker-fact-sub">{facts.bestRankSub}</span>
-            </div>
-            <div class="maker-fact">
-                <span class="maker-fact-label">Upvotes</span>
-                <span class="maker-fact-value">{facts.upvotes.toLocaleString('en-US')}</span>
-                <span class="maker-fact-sub">{facts.upvotesSub}</span>
-            </div>
-            <div class="maker-fact">
-                <span class="maker-fact-label">Verified claims</span>
-                <span class="maker-fact-value">{facts.verifiedClaims}</span>
-                <span class="maker-fact-sub">{facts.claimsSub}</span>
-            </div>
-        </section>
-
-        <section aria-labelledby="maker-launches" data-reveal style="margin-top: var(--space-12)">
-            <div class="maker-section-head">
-                <h2 id="maker-launches">Launches</h2>
-                <p class="maker-section-note">{mine.length > 0 ? `${mine.length} recorded, newest first.` : 'None recorded yet.'}</p>
-            </div>
-            {mine.length > 0 ? (
-                <ol class="maker-launch-list">
-                    {mineNewest.map((launch) => (
+            )}
+            {rows.length > 0 && (
+                <ol class="container launch-rows maker-launch-list" role="list">
+                    {rows.map((launch) => (
                         <MakerLaunchRow
                             launch={launch}
+                            picture={pictureOf(launch)}
                             site={launch.siteSlug ? siteBySlug.get(launch.siteSlug) : undefined}
                             weekTotal={weekCounts.get(weekKey(launch.publishedAt)) ?? 0}
                         />
                     ))}
                 </ol>
-            ) : (
-                <EmptyState title="No launches recorded" body={`${maker.name} has not deployed a public launch on WhyKnot.`} note="Trajectories begin from origin zero." punSeed={`${maker.name}-launches`} />
             )}
+            {mine.length === 0 && <p class="container maker-quiet">{maker.name} has not opened a launch here. When they do, it hangs in this place.</p>}
         </section>
 
-        <section aria-labelledby="maker-products" data-reveal style="margin-top: var(--space-12)">
-            <div class="maker-section-head">
-                <h2 id="maker-products">Products</h2>
-                <p class="maker-section-note">Linked by verified domain or launch record.</p>
-            </div>
-            {products.length > 0 ? (
-                <ul class="maker-product-list">
-                    {products.map((site) => (
-                        <MakerProductRow site={site} />
-                    ))}
-                </ul>
-            ) : (
-                <EmptyState title="No linked products" body="Products appear once their domains are verified in the library." note="Awaiting verified domain linking." punSeed={`${maker.name}-products`} />
-            )}
-        </section>
-
-        {/* Sponsored aside after Products (BoostSlot pattern, open-slot state: neutral
-            SponsoredTag + sponsor CTA, outside both grids, never ranked). No data-ad-slot
-            here: that attribute stays single-owned by BoostSlot.astro (C3 guard) until a
-            sold-state wiring unit adopts the component for this page. */}
-        <aside class="card spot-card sponsor-aside maker-sponsor-aside" aria-label="Sponsored placement (does not affect rank)" data-reveal="fade" style="margin-top: var(--space-10)">
-            <div class="card-meta-row">
-                <SponsoredTag showWhy />
-            </div>
-            <h3><a href="/sponsor/">Sponsorship details</a></h3>
-            <p class="card-tagline">Sponsored slots are not on sale. Sponsorship cannot change scores, ranks or badges.</p>
-        </aside>
+        {products.length > 0 && (
+            <section class="container home-part" aria-labelledby="maker-products">
+                <div class="part-head"><h2 id="maker-products">In the library</h2></div>
+                <div class="library-grid">{products.map((site) => <div><SiteCard site={site} /></div>)}</div>
+            </section>
+        )}
     </div>
 </Layout>
