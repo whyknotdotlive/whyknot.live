@@ -163,6 +163,19 @@ export function clearMakerSignIn(storage: SessionStorage | null = browserStorage
     }
 }
 
+/** The name a listing in this browser was sent in under, as a suggestion for a new account. */
+export function handleFromKeys(keys: readonly string[]): string {
+    for (const key of keys) {
+        try {
+            const held = JSON.parse(atob((key.split('.')[1] ?? '').replace(/-/g, '+').replace(/_/g, '/'))) as { makerHandle?: unknown };
+            if (typeof held.makerHandle === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(held.makerHandle)) return held.makerHandle;
+        } catch {
+            // Not one of ours, or damaged: the person types a name.
+        }
+    }
+    return '';
+}
+
 /** Every listing key this browser holds: how a maker with listings shows the handle is theirs. */
 export function listListingKeys(storage: SessionStorage | null = browserStorage()): string[] {
     const keys: string[] = [];

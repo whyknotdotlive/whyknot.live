@@ -48,11 +48,32 @@ const requestSchema = z.object({
     email: z.string().trim().email().max(EMAIL_MAX_LENGTH),
     makerHandle: z.string().trim().min(1).max(64).regex(MAKER_HANDLE_RE, 'invalid_handle').optional(),
     listingKeys: z.array(z.string().max(2048)).max(MAX_LISTING_KEYS).default([]),
+    // The mail may be opened in another browser, so the way back travels in the link.
+    back: z.string().max(300).optional().catch(undefined),
+    for: z.enum(PURPOSES).optional().catch(undefined),
 })
 
 const verifySchema = z.object({
     token: z.string().trim().regex(MAGIC_TOKEN_RE, 'invalid_token'),
+    /** The name a new person chose after opening the link. */
+    makerHandle: z.string().trim().transform((value) => value.replace(/^@+/, '')).pipe(z.string().regex(MAKER_HANDLE_RE)).optional(),
 })
+/** Names one link may try, so a link cannot be used to search for free ones without end. */
+export const HANDLE_TRIES = 10
+
+/** What the person was doing. Only these words travel, and only to choose a sentence on the page. */
+const PURPOSES = ['vote', 'comment', 'review', 'claim', 'submit'] as const
+
+/** An address on our own site to go back to: one leading slash, no host, never the sign-in itself. */
+export function safeBack(value: string | undefined): string | null {
+    if (!value || value.length > 300 || !/^\/(?![/\\])[^\u0000-\u001f\\]*$/.test(value)) return null
+    try {
+        const url = new URL(value, 'https://here.invalid')
+        return url.host === 'here.invalid' && !url.pathname.startsWith('/account/signin') ? url.pathname + url.search + url.hash : null
+    } catch {
+        return null
+    }
+}
 
 export type MakerDoc = {
     makerId: string
@@ -67,12 +88,16 @@ export type MakerDoc = {
 export type MakerChallengeDoc = {
     tokenHash: string
     email: string
-    handle: string
-    normalizedHandle: string
+    /** Null until a new person has chosen one: the link asks for it before it is used up. */
+    handle: string | null
+    normalizedHandle: string | null
     proofs: ListingProof[]
     expiresAt: Date
     usedAt: Date | null
     createdAt: Date
+    tries?: number
+    /** Set on a link that does something else than signing in (routes/me.ts). */
+    purpose?: string
 }
 
 export interface MakerAuthCollection {
@@ -233,21 +258,20 @@ export function createMakerAuthRouter(deps: MakerAuthDeps = {}): Hono {
             const challenges = db.collection(MAKER_CHALLENGES_COLLECTION)
 
             const existingByEmail = await makers.findOne({ email })
-            const handle = String(existingByEmail?.handle ?? requestedHandle ?? '')
+            const handle = String(existingByEmail?.handle ?? requestedHandle ?? '') || null
             const proofs: ListingProof[] = []
             // Every address gets the same answer and one mail. What differs is inside the mail,
             // which only the owner of the address reads.
             let notice: MakerSignInNotice | null = null
 
             if (!existingByEmail) {
-                if (!requestedHandle) {
-                    notice = 'handle_required'
-                } else {
-                    const secret = resolveSecret()
-                    for (const key of parsed.data.listingKeys) {
-                        const session = await verifyMakerProof(key, secret)
-                        if (session) proofs.push(session)
-                    }
+                const secret = resolveSecret()
+                for (const key of parsed.data.listingKeys) {
+                    const session = await verifyMakerProof(key, secret)
+                    if (session) proofs.push(session)
+                }
+                // Without a name the link still goes out, and asks for one when it is opened.
+                if (handle) {
                     const taken = await makers.findOne({ normalizedHandle: makerHandleKey(handle) })
                     if (taken || !(await mayRegisterHandle(db, { handle, email, proofs }))) {
                         notice = 'handle_taken'
@@ -258,7 +282,7 @@ export function createMakerAuthRouter(deps: MakerAuthDeps = {}): Hono {
                 const sent = await sendNotice(email, notice)
                 return c.json({ ok: true, emailSent: sent.ok })
             }
-            const normalizedHandle = makerHandleKey(handle)
+            const normalizedHandle = handle ? makerHandleKey(handle) : null
 
             const rawToken = crypto.randomBytes(32).toString('hex')
             const tokenHash = hashMagicToken(rawToken)
@@ -274,12 +298,20 @@ export function createMakerAuthRouter(deps: MakerAuthDeps = {}): Hono {
                 expiresAt,
                 usedAt: null,
                 createdAt: issuedAt,
+                ...(handle ? {} : { tries: 0 }),
             }
 
             await challenges.insertOne(challenge)
 
-            const verifyUrl = `${getSiteBase()}/account/signin#token=${rawToken}&handle=${encodeURIComponent(handle)}`
-            const emailResult = await sendMagicLink(email, verifyUrl, handle)
+            const back = safeBack(parsed.data.back)
+            const fragment = new URLSearchParams({
+                token: rawToken,
+                ...(handle ? { handle } : {}),
+                ...(back ? { back } : {}),
+                ...(parsed.data.for ? { for: parsed.data.for } : {}),
+            })
+            const verifyUrl = `${getSiteBase()}/account/signin#${fragment}`
+            const emailResult = await sendMagicLink(email, verifyUrl, handle ?? '')
 
             apiLogger.info('Maker magic link requested', {
                 normalizedHandle,
@@ -320,7 +352,7 @@ export function createMakerAuthRouter(deps: MakerAuthDeps = {}): Hono {
             const challenges = db.collection(MAKER_CHALLENGES_COLLECTION)
             const challenge = await challenges.findOne({ tokenHash })
 
-            if (!challenge) {
+            if (!challenge || challenge.purpose) {
                 return c.json({ ok: false, error: 'invalid_or_expired_token' }, 401)
             }
             if (challenge.usedAt !== null && challenge.usedAt !== undefined) {
@@ -333,6 +365,26 @@ export function createMakerAuthRouter(deps: MakerAuthDeps = {}): Hono {
                 return c.json({ ok: false, error: 'invalid_or_expired_token' }, 401)
             }
 
+            const email = normalizeMakerEmail(String(challenge.email ?? ''))
+            const makers = db.collection(MAKERS_COLLECTION)
+            let maker = await makers.findOne({ email })
+            const proofs = Array.isArray(challenge.proofs) ? (challenge.proofs as ListingProof[]) : []
+            const open = challenge.handle === null
+            // A link that carries no name asks for one first, and stays good until the name is free.
+            if (open && !maker) {
+                const chosen = parsed.data.makerHandle
+                if (!chosen) return c.json({ ok: false, error: 'handle_needed' }, 409)
+                const tried = await challenges.updateOne(
+                    { tokenHash, usedAt: null, tries: { $lt: HANDLE_TRIES } },
+                    { $inc: { tries: 1 } }
+                )
+                if (tried.modifiedCount !== 1) return c.json({ ok: false, error: 'invalid_or_expired_token' }, 401)
+                if (await makers.findOne({ normalizedHandle: makerHandleKey(chosen) }) ||
+                    !(await mayRegisterHandle(db, { handle: chosen, email, proofs }))) {
+                    return c.json({ ok: false, error: 'handle_taken' }, 409)
+                }
+            }
+
             // Atomically consume the single-use challenge so concurrent replays cannot both mint.
             const consumed = await challenges.updateOne(
                 { tokenHash, usedAt: null },
@@ -342,25 +394,22 @@ export function createMakerAuthRouter(deps: MakerAuthDeps = {}): Hono {
                 return c.json({ ok: false, error: 'invalid_or_expired_token' }, 401)
             }
 
-            const email = normalizeMakerEmail(String(challenge.email ?? ''))
-            const handle = String(challenge.handle ?? '').trim()
+            const handle = String((open ? maker?.handle ?? parsed.data.makerHandle : challenge.handle) ?? '').trim()
             const normalizedHandle = makerHandleKey(String(challenge.normalizedHandle ?? handle))
             if (!email || !handle || !normalizedHandle) {
                 return c.json({ ok: false, error: 'invalid_or_expired_token' }, 401)
             }
 
-            const makers = db.collection(MAKERS_COLLECTION)
-            let maker = await makers.findOne({ email })
-
+            const isNew = !maker
             if (maker) {
                 if (String(maker.normalizedHandle ?? '') !== normalizedHandle) {
                     return c.json({ ok: false, error: 'handle_taken' }, 409)
                 }
             } else {
                 // Asked again now: a claim may have been approved since the link was sent.
-                const proofs = Array.isArray(challenge.proofs) ? (challenge.proofs as ListingProof[]) : []
                 const conflict = await makers.findOne({ normalizedHandle })
                 if (conflict || !(await mayRegisterHandle(db, { handle, email, proofs }))) {
+                    if (open) await challenges.updateOne({ tokenHash }, { $set: { usedAt: null } })
                     return c.json({ ok: false, error: 'handle_taken' }, 409)
                 }
                 const newMaker: MakerDoc = {
@@ -377,6 +426,8 @@ export function createMakerAuthRouter(deps: MakerAuthDeps = {}): Hono {
                     maker = newMaker
                 } catch (err) {
                     if (isDuplicateKeyError(err)) {
+                        // Somebody took the name in the same moment: the person may choose another.
+                        if (open) await challenges.updateOne({ tokenHash }, { $set: { usedAt: null } })
                         return c.json({ ok: false, error: 'handle_taken' }, 409)
                     }
                     throw err
@@ -397,6 +448,7 @@ export function createMakerAuthRouter(deps: MakerAuthDeps = {}): Hono {
             return c.json({
                 ok: true,
                 token,
+                isNew,
                 maker: {
                     makerId,
                     makerHandle,

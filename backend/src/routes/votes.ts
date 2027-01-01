@@ -57,7 +57,7 @@ async function defaultDb(): Promise<VotesDb> {
 }
 
 /** The day a launch goes live, as the public board dates it (`launchFromPublic` in the frontend). */
-function launchDayOf(launch: Row): Date {
+export function launchDayOf(launch: Row): Date {
     const slot = typeof launch.slotDate === 'string' && launch.slotDate ? `${launch.slotDate}T00:00:00Z` : null
     return new Date((slot ?? launch.createdAt) as string)
 }

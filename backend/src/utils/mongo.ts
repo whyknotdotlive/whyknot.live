@@ -104,7 +104,7 @@ const unique = { unique: true, background: true }
 
 // Every index gets its own attempt. Required means a missing fence can lose money,
 // repeat a letter, or double-count an identity, an address, a slug or a vote.
-const INDEX_SPECS: IndexSpec[] = [
+export const INDEX_SPECS: readonly IndexSpec[] = [
     { collection: 'waitlist', keys: { email: 1 }, options: unique, required: true },
     { collection: 'entitlements', keys: { email: 1 }, options: unique, required: true },
     { collection: 'payment_orders', keys: { orderId: 1 }, options: unique, required: true },
@@ -272,7 +272,7 @@ export async function guardSubmissions(db: Db): Promise<void> {
     })
 }
 
-async function ensureIndexes(db: Db, only: IndexSpec[] = INDEX_SPECS): Promise<void> {
+async function ensureIndexes(db: Db, only: readonly IndexSpec[] = INDEX_SPECS): Promise<void> {
     lastIndexAttempt = Date.now()
     const work = only.map(async (spec) => {
         const created = await createOneIndex(db, spec)

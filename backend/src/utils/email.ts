@@ -249,8 +249,9 @@ export async function sendMakerMagicLinkEmail(
     verifyUrl: string,
     handle: string,
 ): Promise<NewsletterEmailResult> {
-    const text = `Sign in to WhyKnot as @${handle}\n\nOpen this single-use link within 15 minutes to complete sign-in:\n${verifyUrl}\n\nIf you did not request this link, you can ignore this email.`
-    const html = `<html lang="en"><body><h1>Sign in to WhyKnot</h1><p>Sign in as <strong>@${escapeHtml(handle)}</strong> using this single-use link (valid for 15 minutes):</p><p><a href="${escapeHtml(verifyUrl)}">Sign in to WhyKnot</a></p><p>If you did not request this link, ignore this email.</p></body></html>`
+    const who = handle ? ` as @${handle}` : ''
+    const text = `Sign in to WhyKnot${who}\n\nOpen this single-use link within 15 minutes to complete sign-in:\n${verifyUrl}\n\nIf you did not request this link, you can ignore this email.`
+    const html = `<html lang="en"><body><h1>Sign in to WhyKnot</h1><p>Sign in${handle ? ` as <strong>@${escapeHtml(handle)}</strong>` : ''} using this single-use link (valid for 15 minutes):</p><p><a href="${escapeHtml(verifyUrl)}">Sign in to WhyKnot</a></p><p>If you did not request this link, ignore this email.</p></body></html>`
     const result = await sendNewsletterEmail({
         to: email,
         subject: 'Your WhyKnot sign-in link',
@@ -267,18 +268,31 @@ export async function sendMakerMagicLinkEmail(
     return result
 }
 
-export type MakerSignInNotice = 'handle_required' | 'handle_taken'
+/** The link that deletes an account. A stored sign-in alone must not be able to do it. */
+export async function sendAccountDeletionEmail(email: string, url: string, handle: string): Promise<NewsletterEmailResult> {
+    const line = `Somebody signed in as @${handle} asked to delete this WhyKnot account. If it was you, open this link within 15 minutes. The page asks once more.`
+    const calm = 'If it was not you, do nothing: the account stays. Then sign out on every device, on your account page.'
+    return sendNewsletterEmail({
+        to: email,
+        subject: 'Delete your WhyKnot account?',
+        html: `<html lang="en"><body><p>${escapeHtml(line)}</p><p><a href="${escapeHtml(url)}">Open the page that deletes it</a></p><p>${escapeHtml(calm)}</p></body></html>`,
+        text: `${line}\n\n${url}\n\n${calm}`,
+        tags: [
+            { name: 'category', value: 'maker-auth' },
+            { name: 'type', value: 'delete-account' },
+        ],
+    })
+}
+
+export type MakerSignInNotice = 'handle_taken'
 
 /** The mail an address gets when it cannot have a link. The request's own answer never says why. */
 export async function sendMakerSignInNotice(
     email: string,
-    notice: MakerSignInNotice,
+    _notice: MakerSignInNotice,
 ): Promise<NewsletterEmailResult> {
     const claimUrl = `${getSiteBase()}/maker/claim`
-    const signInUrl = `${getSiteBase()}/account/signin`
-    const line = notice === 'handle_required'
-        ? `This address has no maker account yet. Open ${signInUrl} and enter your handle too.`
-        : `That handle is already in use, so we cannot send a sign-in link. If it is yours, reply to this email and we will check and sort it out. If nobody has an account under it yet, you can also claim your domain at ${claimUrl}.`
+    const line = `That handle is already in use, so we cannot send a sign-in link. If it is yours, reply to this email and we will check and sort it out. If nobody has an account under it yet, you can also claim your domain at ${claimUrl}.`
     return sendNewsletterEmail({
         to: email,
         subject: 'Your WhyKnot sign-in',

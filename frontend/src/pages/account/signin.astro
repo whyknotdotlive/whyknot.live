@@ -1,156 +1,278 @@
 ---
-/* /account/signin — the page the comment box, the review gate and the boost note point to, and
-   the page the sign-in email opens (`backend/src/routes/maker-auth.ts`). */
+/* /account/signin: one email, one link, one name. Every vote, comment and review button leads here
+   with ?for= and ?back=, and the mail from backend/src/routes/maker-auth.ts opens it with the link
+   in the part after #, which no server sees. Each step is one sheet; the tag beside it fills in. */
 import Layout from '../../layouts/Layout.astro';
-import Breadcrumbs from '../../components/Breadcrumbs.astro';
-import SectionHeader from '../../components/SectionHeader.astro';
-import FormField from '../../components/FormField.astro';
+import NameTag from '../../components/NameTag.astro';
 import { isSellerComplete } from '../../lib/seller';
-
-const title = 'Sign in | WhyKnot';
-const description = 'Makers sign in by email to boost, review and comment.';
-const canonical = 'https://www.whyknot.live/account/signin/';
 ---
 
-<Layout title={title} description={description} canonical={canonical} noindex constrainContent>
-    <div class="container section stage-center">
-        <Breadcrumbs trail={[{ label: 'Launches', href: '/launches/' }, { label: 'Sign in' }]} />
-        <SectionHeader level={1}
-            eyebrow="Makers"
-            title="Sign in"
-            description="A link by email. No password."
-        />
+<Layout
+    title="Sign in | WhyKnot"
+    description="One link by email. No password."
+    canonical="https://www.whyknot.live/account/signin/"
+    noindex
+    constrainContent
+>
+    <div class="container section sign-stage" data-sign>
+        <div class="sign-words">
+            <section data-step="ask">
+                <h1 tabindex="-1" data-ask-title>Sign in with a link</h1>
+                <p class="sign-lede" data-ask-lede>Type your email. We send a link that signs you in. There is no password.</p>
+                <form novalidate data-ask-form>
+                    <label for="signin-email">Your email</label>
+                    <input class="form-input" type="email" id="signin-email" name="email" required maxlength="254" autocomplete="username" inputmode="email" enterkeyhint="send" autocapitalize="off" spellcheck="false" aria-describedby="signin-problem" />
+                    <p class="sign-problem" id="signin-problem" role="alert" data-ask-problem></p>
+                    <button type="submit" class="btn btn-lg" data-ask-send>Send me the link</button>
+                </form>
+                <p class="method-note">New here? The same link makes your account.</p>
+            </section>
 
-        <div class="confirm-panel" data-signin-panel role="status" aria-live="polite" hidden>
-            <h2 class="confirm-title" data-signin-title></h2>
-            <p class="confirm-body" data-signin-body></p>
-            <button type="button" class="btn" data-signin-open hidden>Sign in</button>
-            <button type="button" class="btn btn-ghost" data-signin-out hidden>Sign out</button>
-            <button type="button" class="btn btn-ghost" data-signin-out-all hidden>Sign out on every device</button>
+            <section data-step="sent" hidden>
+                <h1 tabindex="-1">Look in your mail</h1>
+                <p class="sign-lede">We wrote to <strong data-sent-to></strong>. The link works once, for 15 minutes.</p>
+                <p class="method-note">No mail after two minutes? Look in spam, or send it again.</p>
+                <div class="cluster">
+                    <button type="button" class="btn" data-again disabled>Send again</button>
+                    <button type="button" class="btn btn-ghost" data-other>Use another address</button>
+                </div>
+                <p class="method-note" role="status" data-sent-say></p>
+            </section>
+
+            <section data-step="name" hidden>
+                <h1 tabindex="-1">What shall we call you?</h1>
+                <p class="sign-lede">This name stands beside your votes, your words and your launches. It cannot be changed later.</p>
+                <form novalidate data-name-form>
+                    <label for="signin-name">Your name here</label>
+                    <input class="form-input" type="text" id="signin-name" name="handle" required maxlength="64" autocomplete="nickname" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-describedby="signin-name-hint signin-name-problem" />
+                    <p class="field-hint" id="signin-name-hint">Letters, numbers, - and _</p>
+                    <p class="sign-problem" id="signin-name-problem" role="alert" data-name-problem></p>
+                    <button type="submit" class="btn btn-lg" data-name-go>Take this name</button>
+                </form>
+            </section>
+
+            {/* A press uses the link up, not the page: mail programs open links to look at them. */}
+            <section data-step="open" hidden>
+                <h1 tabindex="-1">Is this you?</h1>
+                <p class="sign-lede">Your link is for <strong data-open-name></strong>.</p>
+                <button type="button" class="btn btn-lg" data-open-go>Yes, sign me in</button>
+                <p class="sign-problem" role="alert" data-open-problem></p>
+            </section>
+
+            <section data-step="in" hidden>
+                <h1 tabindex="-1" data-in-title>You are in</h1>
+                <p class="sign-lede" data-in-lede></p>
+                <div class="cluster" data-in-ways></div>
+                <p class="method-note" role="status" data-in-say></p>
+            </section>
+
+            {isSellerComplete() && <p class="method-note">Paid for something? <a href="/cancel-or-refund/">Cancel or get a refund</a>. No sign-in needed.</p>}
+            <noscript><p class="method-note">Signing in needs JavaScript. Switch it on and open this page again.</p></noscript>
         </div>
-
-        <form class="confirm-panel" data-signin-form hidden>
-            <FormField label="Email" inputId="signin-email" required>
-                <input type="email" id="signin-email" name="email" required maxlength="254" autocomplete="email" />
-            </FormField>
-            <FormField label="Maker handle" inputId="signin-handle" hint="Needed for the first sign-in: the handle you submit under.">
-                <input type="text" id="signin-handle" name="handle" maxlength="64" autocomplete="username" aria-describedby="signin-handle-hint" />
-            </FormField>
-            <button type="submit" class="btn" data-signin-send>Send link</button>
-        </form>
-
-        {isSellerComplete() && <p class="confirm-note">Paid for something? <a href="/cancel-or-refund/">Cancel or get a refund</a>. No sign-in needed.</p>}
-        <noscript>
-            <p class="confirm-note">Signing in needs JavaScript. Enable it and open this page again.</p>
-        </noscript>
+        <NameTag name="@" note="Your tag" />
     </div>
 </Layout>
 
 <script>
+    import { ask, sayTrouble } from '../../lib/ask';
     import { getApiBaseUrl } from '../../lib/api-base';
-    import { clearMakerSignIn, listListingKeys, readMakerSignIn } from '../../lib/maker-session';
-    import {
-        LINK_COPY,
-        VERIFY_FAILED_COPY,
-        readSignInHandle,
-        readSignInToken,
-        requestSignInLink,
-        signOutEverywhere,
-        persistentLinkAttempt,
-    } from '../../lib/maker-sign-in';
+    import { purposeOf, safeBack } from '../../lib/back';
+    import { clearMakerSignIn, handleFromKeys, listListingKeys, readMakerSignIn } from '../../lib/maker-session';
+    import { LINK_COPY, VERIFY_FAILED_COPY, persistentLinkAttempt, readSignInHandle, readSignInToken, requestSignInLink } from '../../lib/maker-sign-in';
 
-    const panel = document.querySelector<HTMLElement>('[data-signin-panel]');
-    const titleEl = document.querySelector<HTMLElement>('[data-signin-title]');
-    const bodyEl = document.querySelector<HTMLElement>('[data-signin-body]');
-    const openButton = document.querySelector<HTMLButtonElement>('[data-signin-open]');
-    const outButton = document.querySelector<HTMLButtonElement>('[data-signin-out]');
-    const form = document.querySelector<HTMLFormElement>('[data-signin-form]');
-    const send = document.querySelector<HTMLButtonElement>('[data-signin-send]');
-    const outAllButton = document.querySelector<HTMLButtonElement>('[data-signin-out-all]');
-    const apiBase = getApiBaseUrl();
-    const tryLink = persistentLinkAttempt({ apiBase });
+    const stage = document.querySelector<HTMLElement>('[data-sign]');
+    if (stage) start(stage);
 
-    function show(state: string, title: string, body: string, actions: { open?: boolean; out?: boolean } = {}) {
-        if (!panel || !titleEl || !bodyEl || !openButton || !outButton) return;
-        panel.dataset.state = state;
-        titleEl.textContent = title;
-        bodyEl.textContent = body;
-        openButton.hidden = !actions.open;
-        outButton.hidden = !actions.out;
-        if (outAllButton) outAllButton.hidden = !actions.out;
-        panel.hidden = false;
-    }
+    function start(stage: HTMLElement) {
+        const find = <T extends HTMLElement>(mark: string) => stage.querySelector(`[${mark}]`) as T;
+        const apiBase = getApiBaseUrl();
+        const tryLink = persistentLinkAttempt({ apiBase });
+        const fragment = new URLSearchParams(location.hash.slice(1));
+        const query = new URLSearchParams(location.search);
+        const back = safeBack(fragment.get('back') ?? query.get('back'));
+        const purpose = purposeOf(fragment.get('for') ?? query.get('for'));
+        const email = find<HTMLInputElement>('data-ask-form').querySelector('input') as HTMLInputElement;
+        const name = find<HTMLInputElement>('data-name-form').querySelector('input') as HTMLInputElement;
+        const tag = find('data-name-tag');
+        let link = readSignInToken(location.hash);
+        const linkName = readSignInHandle(location.hash);
+        // The link leaves the address bar and the history at once. The way back stays.
+        if (link) history.replaceState(null, '', location.pathname);
 
-    function showSignedIn(handle: string) {
-        if (form) form.hidden = true;
-        show('confirmed', `Signed in as @${handle}`, 'Boosts, reviews and comments from this browser carry your handle.', { out: true });
-    }
-
-    let token = readSignInToken(window.location.hash);
-    const linkHandle = readSignInHandle(window.location.hash);
-    // The link is spent once: drop it from the address bar and the history.
-    if (token) history.replaceState(null, '', window.location.pathname);
-
-    const held = readMakerSignIn();
-    if (token) {
-        show('confirming', 'Finish signing in', linkHandle ? `Sign in as @${linkHandle}.` : 'Your link is ready.', { open: true });
-    } else if (held) {
-        showSignedIn(held.handle);
-    } else if (form) {
-        form.hidden = false;
-    }
-
-    // A press, not the page load, spends the link: mail scanners open links.
-    openButton?.addEventListener('click', async () => {
-        if (!token || openButton.disabled) return;
-        openButton.disabled = true;
-        const outcome = await tryLink(token);
-        openButton.disabled = false;
-        if (outcome.kind === 'signed_in') {
-            token = null;
-            showSignedIn(outcome.signIn.handle);
-            return;
+        const DEPTH: Record<string, string> = { ask: '0', sent: '1', open: '2', name: '2', in: '3' };
+        function write(words: string, note: string) {
+            find('data-tag-name').textContent = words;
+            find('data-tag-note').textContent = note;
         }
-        if (outcome.kind === 'refused') {
-            token = null;
-            show('invalid', 'This link is no longer valid', 'Ask for a new one below.');
-            if (form) form.hidden = false;
-            return;
+        function show(step: string, focus = true) {
+            for (const part of stage.querySelectorAll<HTMLElement>('.sign-words > [data-step]')) part.hidden = part.dataset.step !== step;
+            tag.dataset.step = DEPTH[step];
+            if (focus) stage.querySelector<HTMLElement>(`.sign-words > [data-step="${step}"] h1`)?.focus();
         }
-        show('server_error', VERIFY_FAILED_COPY.title, VERIFY_FAILED_COPY.body, { open: true });
-        if (form) form.hidden = false;
-    });
-
-    outButton?.addEventListener('click', () => {
-        clearMakerSignIn();
-        if (panel) panel.hidden = true;
-        if (form) form.hidden = false;
-    });
-
-    outAllButton?.addEventListener('click', async () => {
-        const current = readMakerSignIn();
-        outAllButton.disabled = true;
-        const done = current ? await signOutEverywhere(current.token, { apiBase }) : true;
-        outAllButton.disabled = false;
-        if (!done) {
-            show('server_error', 'Not signed out everywhere', 'The service did not answer. Try again in a moment.', { out: true });
-            return;
+        async function busy(button: HTMLButtonElement, words: string, work: () => Promise<void>) {
+            const before = button.textContent;
+            button.disabled = true;
+            button.textContent = words;
+            await work();
+            button.disabled = false;
+            button.textContent = before;
         }
-        clearMakerSignIn();
-        if (panel) panel.hidden = true;
-        if (form) form.hidden = false;
-    });
 
-    form?.addEventListener('submit', async (event) => {
-        event.preventDefault();
-        if (!send) return;
-        const data = new FormData(form);
-        send.disabled = true;
-        const state = await requestSignInLink(
-            { email: String(data.get('email') ?? ''), makerHandle: String(data.get('handle') ?? ''), listingKeys: listListingKeys() },
-            { apiBase },
-        );
-        send.disabled = false;
-        show(state === 'sent' ? 'confirmed' : 'invalid', LINK_COPY[state].title, LINK_COPY[state].body);
-    });
+        const ASKS: Record<string, [string, string]> = {
+            vote: ['Sign in to vote', 'One person, one vote. That is why we need to know it is you.'],
+            comment: ['Sign in to say something', 'Your words stand under your name.'],
+            review: ['Sign in to write a review', 'Reviews stand under a name, so readers know who speaks.'],
+            claim: ['Sign in to claim your site', 'So the listing is yours on every device.'],
+            submit: ['Sign in to send your site', 'So you find it again on every device.'],
+        };
+        if (purpose) [find('data-ask-title').textContent, find('data-ask-lede').textContent] = [ASKS[purpose][0], `${ASKS[purpose][1]} We send a link, there is no password.`];
+
+        /* ---- 1: the address ---- */
+        let sentTo = '';
+        let waiting = 0;
+        function problem(where: string, field: HTMLInputElement | null, words: string) {
+            find(where).textContent = words;
+            if (!field) return;
+            field.toggleAttribute('aria-invalid', false);
+            if (words) { field.setAttribute('aria-invalid', 'true'); field.focus(); }
+        }
+        function countDown() {
+            const again = find<HTMLButtonElement>('data-again');
+            clearInterval(waiting);
+            const until = Date.now() + 60_000;
+            const tick = () => {
+                const left = Math.ceil((until - Date.now()) / 1000);
+                again.disabled = left > 0;
+                again.textContent = left > 0 ? `Send again in ${left} s` : 'Send again';
+                if (left <= 0) clearInterval(waiting);
+            };
+            tick();
+            waiting = window.setInterval(tick, 1000);
+        }
+        async function send(to: string): Promise<string> {
+            const state = await requestSignInLink({ email: to, listingKeys: listListingKeys(), back, purpose }, { apiBase });
+            if (state !== 'sent') return `${LINK_COPY[state].title}. ${LINK_COPY[state].body}`;
+            sentTo = to;
+            find('data-sent-to').textContent = to;
+            write(to, 'Link on its way');
+            countDown();
+            return '';
+        }
+        find('data-ask-form').addEventListener('submit', (event) => {
+            event.preventDefault();
+            const to = email.value.trim();
+            if (!to || !email.checkValidity()) {
+                problem('data-ask-problem', email, LINK_COPY.invalid.body);
+                return;
+            }
+            problem('data-ask-problem', null, '');
+            email.removeAttribute('aria-invalid');
+            void busy(find<HTMLButtonElement>('data-ask-send'), 'Sending', async () => {
+                const trouble = await send(to);
+                if (trouble) problem('data-ask-problem', email, trouble);
+                else show('sent');
+            });
+        });
+        find('data-again').addEventListener('click', async () => {
+            find<HTMLButtonElement>('data-again').disabled = true;
+            const trouble = await send(sentTo);
+            find('data-sent-say').textContent = trouble || 'Sent again. Only the newest mail matters now.';
+            if (trouble) find<HTMLButtonElement>('data-again').disabled = false;
+        });
+        find('data-other').addEventListener('click', () => {
+            write('@', 'Your tag');
+            show('ask', false);
+            email.focus();
+            email.select();
+        });
+
+        /* ---- 2: the link, and a name for somebody new ---- */
+        function signedIn(handle: string, isNew: boolean) {
+            link = null;
+            write(`@${handle}`, 'Tied');
+            find('data-in-title').textContent = isNew ? 'Welcome' : 'You are in';
+            find('data-in-lede').textContent = `Signed in as @${handle}. ${back ? 'Go on where you were.' : isNew ? 'What brings you here?' : 'Other devices stay as they are.'}`;
+            const ways: Array<[string, string]> = back
+                ? [[back, { vote: 'Back to your vote', comment: 'Back to the talk', review: 'Back to your review', claim: 'Back to your claim', submit: 'Back to your site' }[purpose ?? 'vote'] ?? 'Back to where you were']]
+                : isNew ? [['/launches/', 'I want to find good sites'], ['/submit/', 'I made something']] : [['/launches/', 'See this week']];
+            if (back && !purpose) ways[0][1] = 'Back to where you were';
+            ways.push(['/account/', 'Your page']);
+            find('data-in-ways').replaceChildren(...ways.map(([href, label], index) => {
+                const way = document.createElement('a');
+                way.href = href;
+                way.textContent = label;
+                way.className = index === ways.length - 1 ? 'btn btn-ghost' : 'btn';
+                return way;
+            }));
+            show('in');
+        }
+        function ended(words: string) {
+            link = null;
+            write('@', 'Your tag');
+            show('ask', false);
+            problem('data-ask-problem', null, words);
+            email.focus();
+        }
+        async function use(handle = '') {
+            if (!link) return;
+            const say = (words: string) => handle ? problem('data-name-problem', name, words) : problem('data-open-problem', null, words);
+            say('');
+            const outcome = await tryLink(link, handle);
+            if (outcome.kind === 'signed_in') return signedIn(outcome.signIn.handle, outcome.isNew === true);
+            if (outcome.kind === 'handle_needed') {
+                name.value = handleFromKeys(listListingKeys());
+                write(`@${name.value}`, 'Write your name');
+                show('name', false);
+                name.focus();
+            } else if (outcome.kind === 'handle_taken') {
+                if (linkName) ended(`@${linkName} was taken in the meantime. Ask for a new link and choose another name.`);
+                else say(`@${handle} is taken. Try another.`);
+            } else if (outcome.kind === 'refused') ended('That link is used or too old. Ask for a new one.');
+            else say(`${VERIFY_FAILED_COPY.title}. ${VERIFY_FAILED_COPY.body}`);
+        }
+        find('data-open-go').addEventListener('click', (event) => void busy(event.currentTarget as HTMLButtonElement, 'One moment', () => use()));
+
+        let looking = 0;
+        const clean = () => name.value.trim().replace(/^@+/, '');
+        name.addEventListener('input', () => {
+            write(`@${clean()}`, 'Write your name');
+            clearTimeout(looking);
+            find('data-name-problem').textContent = '';
+            name.removeAttribute('aria-invalid');
+            const wanted = clean();
+            if (!/^[A-Za-z0-9_-]{1,64}$/.test(wanted)) return;
+            looking = window.setTimeout(async () => {
+                const held = await ask<{ account?: boolean }>(`/api/submit/handle/${encodeURIComponent(wanted)}`);
+                if (clean() === wanted && held.kind === 'ok' && held.data.account) find('data-name-problem').textContent = `@${wanted} is taken. Try another.`;
+            }, 400);
+        });
+        find('data-name-form').addEventListener('submit', (event) => {
+            event.preventDefault();
+            const wanted = clean();
+            if (!/^[A-Za-z0-9_-]{1,64}$/.test(wanted)) {
+                problem('data-name-problem', name, 'Use letters, numbers, - and _ only.');
+                return;
+            }
+            void busy(find<HTMLButtonElement>('data-name-go'), 'Tying', () => use(wanted));
+        });
+
+        /* ---- where this visit begins ---- */
+        const held = readMakerSignIn();
+        if (link) {
+            find('data-open-name').textContent = linkName ? `@${linkName}` : 'a new account';
+            write(linkName ? `@${linkName}` : '@', 'Almost there');
+            show('open', false);
+        } else if (held) {
+            signedIn(held.handle, false);
+            // What lies in this browser may have ended elsewhere, so the server is asked once.
+            void ask('/api/me', { token: held.token }).then((answer) => {
+                if (answer.kind === 'refused' && answer.status === 401) {
+                    clearMakerSignIn();
+                    ended('Your sign-in has ended. Ask for a new link.');
+                } else if (answer.kind !== 'ok') {
+                    find('data-in-say').textContent = sayTrouble(answer, 'You may still be signed in.');
+                }
+            });
+        }
+    }
 </script>

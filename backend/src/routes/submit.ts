@@ -98,6 +98,23 @@ export function extractBearerToken(header: string | undefined | null): string | 
     return match ? match[1].trim() : null
 }
 
+/**
+ * The listing key for this listing, or the sign-in of the account it belongs to. A name nobody
+ * proved does not make a listing somebody's.
+ */
+async function listingOwner(
+    db: SubmitDb,
+    token: string | null,
+    secret: string,
+    doc: Record<string, unknown>
+): Promise<MakerSession | null> {
+    const account = token ? await verifyMakerAuthSession(token, secret) : null
+    if (!account || !(await isSessionCurrent(db, account))) return null
+    const own = doc.submittedBy === account.makerId ||
+        (doc.handleUnproven === undefined && makerHandleKey(String(doc.makerHandle ?? '')) === makerHandleKey(account.makerHandle))
+    return own ? { slug: String(doc.slug), makerHandle: String(doc.makerHandle) } : null
+}
+
 export type PatchAuthorization =
     | { ok: true; session: MakerSession }
     | { ok: false; status: 401 | 403; error: 'unauthorized' | 'forbidden' }
@@ -535,7 +552,9 @@ export function createSubmitRouter(deps: SubmitDeps = {}): Hono {
             // that session gets the story.
             const visibility = submissionVisibility(
                 { slug: String(doc.slug), makerHandle: String(doc.makerHandle), status: String(doc.status) },
-                session && (await isListingKeyVoid(db, doc)) ? null : session
+                session
+                    ? ((await isListingKeyVoid(db, doc)) ? null : session)
+                    : await listingOwner(db, token, secret, doc)
             )
             if (!visibility.visible) {
                 return c.json({ error: 'not_found' }, 404)
@@ -587,8 +606,8 @@ export function createSubmitRouter(deps: SubmitDeps = {}): Hono {
         // Authenticate BEFORE any database work: an unauthenticated caller gets a
         // 401 without the request ever reaching Mongo.
         const token = extractBearerToken(c.req.header('Authorization'))
-        const session = token ? await verifyMakerSession(token, secret) : null
-        if (!token || !session) {
+        const listingKey = token ? await verifyMakerSession(token, secret) : null
+        if (!token || (!listingKey && !(await verifyMakerAuthSession(token, secret)))) {
             apiLogger.warn('Submission patch without a valid maker session', { ip, slug })
             return c.json({ error: 'unauthorized' }, 401)
         }
@@ -600,6 +619,8 @@ export function createSubmitRouter(deps: SubmitDeps = {}): Hono {
             if (!doc) {
                 return c.json({ error: 'not_found' }, 404)
             }
+            const session = listingKey ?? await listingOwner(db, token, secret, doc)
+            if (!session) return c.json({ error: 'forbidden' }, 403)
             const authz = authorizeSubmissionPatch({
                 token,
                 session,
@@ -609,7 +630,7 @@ export function createSubmitRouter(deps: SubmitDeps = {}): Hono {
                 apiLogger.warn('Submission patch by a non-owner maker session', { ip, slug })
                 return c.json({ error: authz.error }, authz.status)
             }
-            if (await isListingKeyVoid(db, doc)) {
+            if (listingKey && await isListingKeyVoid(db, doc)) {
                 apiLogger.warn('Submission patch with a key from before the handle moved', { ip, slug })
                 return c.json({ error: 'forbidden' }, 403)
             }

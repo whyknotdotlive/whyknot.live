@@ -14,13 +14,13 @@ export type LinkState = 'sent' | 'not_sent' | 'invalid' | 'wait' | 'failed';
 
 export const LINK_COPY: Record<LinkState, SignInCopy> = {
     sent: {
-        title: 'Check your email',
-        body: 'If you can sign in, the mail holds a link that works once for 15 minutes. If not, it says why.',
+        title: 'Look in your mail',
+        body: 'The link works once, for 15 minutes. No mail after two minutes? Look in spam, or send it again.',
     },
     not_sent: { title: 'The email did not leave', body: 'Sign-in mail is not going out right now. Try again later.' },
-    invalid: { title: 'Check the form', body: 'A valid email, and a handle of letters, numbers, - or _.' },
+    invalid: { title: 'That is not an email address', body: 'It needs a name, an @ and a domain, like asha@example.com.' },
     wait: { title: 'Wait a little', body: 'Only a few links can be sent. Try again later.' },
-    failed: { title: 'Nothing was sent', body: 'The service did not answer. Try again in a moment.' },
+    failed: { title: 'Nothing was sent', body: 'We are not answering right now. Your address is still in the field.' },
 };
 
 /** The link may already be spent by the time a server error comes back, so no promise either way. */
@@ -45,20 +45,21 @@ async function post(path: string, payload: unknown, deps: SignInDeps) {
         error?: unknown;
         emailSent?: unknown;
         token?: unknown;
+        isNew?: unknown;
         maker?: { makerHandle?: unknown };
     };
     return { status: res.status, data };
 }
 
 export async function requestSignInLink(
-    input: { email: string; makerHandle: string; listingKeys: string[] },
+    input: { email: string; makerHandle?: string; listingKeys: string[]; back?: string | null; purpose?: string | null },
     deps: SignInDeps,
 ): Promise<LinkState> {
-    const makerHandle = input.makerHandle.trim().replace(/^@+/, '');
+    const makerHandle = (input.makerHandle ?? '').trim().replace(/^@+/, '');
     try {
         const { status, data } = await post(
             '/api/auth/maker/request',
-            { email: input.email.trim(), listingKeys: input.listingKeys, ...(makerHandle ? { makerHandle } : {}) },
+            { email: input.email.trim(), listingKeys: input.listingKeys, ...(makerHandle ? { makerHandle } : {}), ...(input.back ? { back: input.back } : {}), ...(input.purpose ? { for: input.purpose } : {}) },
             deps,
         );
         if (data.ok === true) return data.emailSent === true ? 'sent' : 'not_sent';
@@ -75,15 +76,20 @@ export function readSignInToken(hash: string): string | null {
     return token.length > 0 ? token : null;
 }
 
-export type VerifyOutcome = { kind: 'signed_in'; signIn: MakerSignIn } | { kind: 'refused' | 'failed' };
+export type VerifyOutcome =
+    | { kind: 'signed_in'; signIn: MakerSignIn; isNew?: true }
+    /** A new person's link asks for a name and stays good until one is free. */
+    | { kind: 'handle_needed' | 'handle_taken' }
+    | { kind: 'refused' | 'failed' };
 
-export async function verifySignInLink(token: string, deps: SignInDeps): Promise<VerifyOutcome> {
+export async function verifySignInLink(token: string, deps: SignInDeps, makerHandle = ''): Promise<VerifyOutcome> {
     try {
-        const { status, data } = await post('/api/auth/maker/verify', { token }, deps);
+        const { status, data } = await post('/api/auth/maker/verify', { token, ...(makerHandle ? { makerHandle } : {}) }, deps);
         if (data.ok === true && typeof data.token === 'string') {
             const handle = typeof data.maker?.makerHandle === 'string' ? data.maker.makerHandle : '';
-            return { kind: 'signed_in', signIn: { token: data.token, handle } };
+            return { kind: 'signed_in', signIn: { token: data.token, handle }, ...(data.isNew === true ? { isNew: true as const } : {}) };
         }
+        if (data.error === 'handle_needed' || data.error === 'handle_taken') return { kind: data.error };
         return { kind: status === 400 || status === 401 || status === 409 ? 'refused' : 'failed' };
     } catch {
         return { kind: 'failed' };
@@ -92,19 +98,19 @@ export async function verifySignInLink(token: string, deps: SignInDeps): Promise
 
 /** One page, one link: never retry the exchange just because the local write failed. */
 export function persistentLinkAttempt(deps: SignInDeps, storage?: SessionStorage | null) {
-    let received: { link: string; signIn: MakerSignIn } | null = null;
-    return async (link: string): Promise<VerifyOutcome> => {
+    let received: { link: string; signIn: MakerSignIn; isNew?: true } | null = null;
+    return async (link: string, makerHandle = ''): Promise<VerifyOutcome> => {
         if (received?.link !== link) received = null;
         if (!received) {
             if (!canStoreMakerSignIn(storage)) return { kind: 'failed' };
-            const outcome = await verifySignInLink(link, deps);
+            const outcome = await verifySignInLink(link, deps, makerHandle);
             if (outcome.kind !== 'signed_in') return outcome;
-            received = { link, signIn: outcome.signIn };
+            received = { link, signIn: outcome.signIn, ...(outcome.isNew ? { isNew: true as const } : {}) };
         }
         if (!saveMakerSignIn(received.signIn, storage)) return { kind: 'failed' };
-        const signIn = received.signIn;
+        const { signIn, isNew } = received;
         received = null;
-        return { kind: 'signed_in', signIn };
+        return { kind: 'signed_in', signIn, ...(isNew ? { isNew } : {}) };
     };
 }
 

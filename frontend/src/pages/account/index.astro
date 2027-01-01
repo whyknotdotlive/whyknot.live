@@ -1,0 +1,289 @@
+---
+/* /account: your tag on the cord, then what is yours: launches with the one next step, votes, and the
+   account itself. The page is the same for everybody until the sign-in in this browser fills it. */
+import Layout from '../../layouts/Layout.astro';
+import NameTag from '../../components/NameTag.astro';
+import Modal from '../../components/Modal.astro';
+const TABS = [['launches', 'My launches'], ['votes', 'My votes'], ['account', 'Account']];
+---
+
+<Layout title="Your page | WhyKnot" description="Your launches, your votes and your account." canonical="https://www.whyknot.live/account/" noindex constrainContent>
+    <div class="container section you" data-you>
+        <header class="you-head">
+            <div>
+                <h1 tabindex="-1" data-you-title>Your page</h1>
+                <p class="sign-lede" role="status" data-you-say>One moment.</p>
+                <a class="btn btn-lg" href="/account/signin/?back=%2Faccount%2F" data-you-signin hidden>Sign in</a>
+                <button type="button" class="btn btn-lg" data-you-delete hidden>Delete my account</button>
+            </div>
+            <NameTag name="@" note="Your tag" step={2} />
+        </header>
+
+        <div data-you-in hidden>
+            <nav class="you-tabs" aria-label="Your pages">
+                {TABS.map(([id, label]) => <a class="swing-tag" href={`?tab=${id}`} data-tab={id}>{label}</a>)}
+            </nav>
+
+            <section data-panel="launches" aria-labelledby="you-launches" hidden>
+                <h2 id="you-launches" class="sr-only">My launches</h2>
+                <ul class="you-list" role="list" data-launches></ul>
+                <p class="you-empty" data-launches-say role="status">Reading your launches.</p>
+                <a class="btn" href="/submit/">Submit a site</a>
+            </section>
+
+            <section data-panel="votes" aria-labelledby="you-votes" hidden>
+                <h2 id="you-votes" class="sr-only">My votes</h2>
+                <ul class="you-list" role="list" data-votes></ul>
+                <p class="you-empty" data-votes-say role="status">Reading your votes.</p>
+                <a class="btn" href="/launches/">This week</a>
+            </section>
+
+            <section data-panel="account" aria-labelledby="you-account" hidden>
+                <h2 id="you-account" class="sr-only">Account</h2>
+                <dl class="you-rows">
+                    <div><dt>Name</dt><dd data-me-handle></dd><dd class="field-hint">It stands beside your votes and words, and stays as it is.</dd></div>
+                    <div><dt>Email</dt><dd data-me-email></dd><dd class="field-hint">Only for signing in and for mail you asked for. Nobody else sees it.</dd></div>
+                    <div>
+                        <dt>Sign out</dt>
+                        <dd class="cluster"><button type="button" class="btn btn-ghost" data-out>On this browser</button><button type="button" class="btn btn-ghost" data-out-all>On every device</button></dd>
+                    </div>
+                    <div>
+                        <dt>Your data</dt>
+                        <dd class="cluster"><button type="button" class="btn btn-ghost" data-copy-data>Download a copy</button><button type="button" class="btn btn-ghost" data-modal-open="delete-account">Delete my account</button></dd>
+                    </div>
+                </dl>
+                <p class="method-note" role="status" data-account-say></p>
+            </section>
+        </div>
+
+        <template id="you-launch">
+            <li class="you-row">
+                <a class="hanging-shot" tabindex="-1" aria-hidden="true" data-pic><span class="shot-name" data-host></span></a>
+                <div class="you-words"><h3><a data-name></a></h3><p data-words></p></div>
+                <strong class="you-where" data-where></strong>
+                <div class="cluster"><a class="btn" data-go></a><a class="btn btn-ghost" data-change hidden>Change it</a></div>
+            </li>
+        </template>
+    </div>
+
+    <Modal id="delete-account" title="Delete your account?">
+        <p><strong>Goes:</strong> your sign-in, email, votes in an open week, reviews, claims, watches and letters. Your comments say “Deleted by its writer.”</p>
+        <p><strong>Stays:</strong> launches that were public, as “a former maker”; results of finished weeks; proof of payments, which the law asks us to keep. Nobody can take your name.</p>
+        <form novalidate data-delete-form>
+            <label for="delete-name">Type your name to go on</label>
+            <input class="form-input" type="text" id="delete-name" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="delete-say" />
+            <p class="sign-problem" id="delete-say" role="alert"></p>
+            <div class="cluster"><button type="submit" class="btn">Send me the link</button><button type="button" class="btn btn-ghost" data-modal-close>Keep my account</button></div>
+        </form>
+    </Modal>
+</Layout>
+
+<script>
+    import { ask, sayTrouble } from '../../lib/ask';
+    import { nextStep, type OwnLaunch } from '../../lib/account';
+    import { getApiBaseUrl } from '../../lib/api-base';
+    import { hostOf } from '../../lib/hang';
+    import { MAKER_SESSION_KEY_PREFIX, clearMakerSignIn, readMakerSignIn } from '../../lib/maker-session';
+    import { signOutEverywhere } from '../../lib/maker-sign-in';
+
+    const page = document.querySelector<HTMLElement>('[data-you]');
+    if (page) void start(page);
+
+    async function start(page: HTMLElement) {
+        const find = <T extends HTMLElement = HTMLElement>(mark: string) => document.querySelector(`[${mark}]`) as T;
+        const say = (mark: string, words: string) => { find(mark).textContent = words; };
+        const write = (name: string, note: string, step: number) => {
+            say('data-tag-name', name); say('data-tag-note', note); find('data-name-tag').dataset.step = String(step);
+        };
+        const signedOut = (words: string) => {
+            find('data-you-in').hidden = true;
+            say('data-you-title', 'Your page');
+            say('data-you-say', words);
+            write('@', 'Your tag', 0);
+            find('data-you-signin').hidden = false;
+        };
+
+        /* The link from the mail. It is used by a press, and it alone is enough. */
+        const erase = new URLSearchParams(location.hash.slice(1)).get('delete');
+        if (erase) {
+            history.replaceState(null, '', location.pathname);
+            say('data-you-title', 'Delete your account?');
+            say('data-you-say', 'This cannot be undone.');
+            write('@', 'Last look', 1);
+            const button = find<HTMLButtonElement>('data-you-delete');
+            button.hidden = false;
+            button.addEventListener('click', async () => {
+                button.disabled = true;
+                say('data-you-say', 'Deleting. Please leave this page open.');
+                const done = await ask('/api/me/delete', { method: 'POST', body: { token: erase }, timeoutMs: 30_000 });
+                button.disabled = false;
+                if (done.kind === 'ok') {
+                    clearMakerSignIn();
+                    for (const key of Object.keys(localStorage)) if (key.startsWith(MAKER_SESSION_KEY_PREFIX)) localStorage.removeItem(key);
+                    button.hidden = true;
+                    say('data-you-title', 'Your account is gone');
+                    say('data-you-say', 'Thank you for the time you spent here.');
+                    write('', '', 0);
+                } else if (done.kind === 'refused' && done.error === 'plan_running') {
+                    button.hidden = true;
+                    say('data-you-say', 'You have a running plan. Cancel it first, then ask for a new link.');
+                } else if (done.kind === 'refused' && done.status !== 429) {
+                    button.hidden = true;
+                    say('data-you-say', 'That link is used or too old. Nothing was deleted by it now.');
+                } else say('data-you-say', sayTrouble(done, 'It may be half done. Press again to finish.'));
+            });
+            return;
+        }
+
+        const held = readMakerSignIn();
+        if (!held) return signedOut('Sign in to see your launches, your votes and your account.');
+        const { token } = held;
+
+        /* Tabs are addresses, so Back and a reload keep the place. */
+        const tabs = [...page.querySelectorAll<HTMLAnchorElement>('[data-tab]')];
+        const loaded = new Set<string>();
+        const open = (id: string) => {
+            for (const tab of tabs) tab.toggleAttribute('aria-current', false);
+            tabs.find((tab) => tab.dataset.tab === id)?.setAttribute('aria-current', 'page');
+            for (const panel of page.querySelectorAll<HTMLElement>('[data-panel]')) panel.hidden = panel.dataset.panel !== id;
+            if (!loaded.has(id)) { loaded.add(id); void load[id]?.(); }
+        };
+        const wanted = () => tabs.find((tab) => tab.dataset.tab === new URLSearchParams(location.search).get('tab'))?.dataset.tab ?? 'launches';
+        for (const tab of tabs) tab.addEventListener('click', (event) => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+            event.preventDefault();
+            history.pushState(null, '', tab.href);
+            open(wanted());
+        });
+        addEventListener('popstate', () => open(wanted()));
+
+        const apiBase = getApiBaseUrl();
+        function row(one: { name: string; url?: string; href: string; words: string; where: string }) {
+            const part = (document.getElementById('you-launch') as HTMLTemplateElement).content.firstElementChild!.cloneNode(true) as HTMLElement;
+            const at = <T extends HTMLElement>(mark: string) => part.querySelector(`[${mark}]`) as T;
+            const host = hostOf(one.url);
+            at('data-host').textContent = host || one.name;
+            at<HTMLAnchorElement>('data-pic').href = one.href;
+            if (host) {
+                // Our own picture of the site when there is one; its address stands there otherwise.
+                const picture = new Image(960, 600);
+                picture.alt = '';
+                picture.addEventListener('load', () => at('data-pic').replaceChildren(picture));
+                picture.src = `${apiBase}/pages/pictures/${encodeURIComponent(host)}`;
+            }
+            const name = at<HTMLAnchorElement>('data-name');
+            name.textContent = one.name;
+            name.href = one.href;
+            at('data-words').textContent = one.words;
+            at('data-where').textContent = one.where;
+            return { part, at };
+        }
+
+        const load: Record<string, () => Promise<void>> = {
+            async launches() {
+                const answer = await ask<{ launches: OwnLaunch[] }>('/api/me/launches', { token });
+                if (answer.kind !== 'ok') {
+                    loaded.delete('launches');
+                    say('data-launches-say', sayTrouble(answer, 'Open this tab again to try once more.'));
+                    return;
+                }
+                const rows = answer.data.launches;
+                say('data-launches-say', rows.length === 0 ? 'Nothing here yet. Your first site hangs here once you send it.' : '');
+                find('data-launches').replaceChildren(...rows.map((launch) => {
+                    const step = nextStep(launch);
+                    const { part, at } = row({ name: launch.name, url: launch.url, href: step.label === 'Open your page' ? step.href : `/launch-status/?slug=${encodeURIComponent(launch.slug)}`, words: step.words, where: step.where });
+                    const go = at<HTMLAnchorElement>('data-go');
+                    go.textContent = step.label;
+                    go.href = step.href;
+                    if (launch.status === 'approved') at<HTMLAnchorElement>('data-name').href = `/launches/${encodeURIComponent(launch.slug)}/`;
+                    if (step.change) { at('data-change').hidden = false; at<HTMLAnchorElement>('data-change').href = step.change; }
+                    return part;
+                }));
+            },
+            async votes() {
+                const [mine, all] = await Promise.all([
+                    ask<{ slugs: string[] }>('/api/votes/mine', { token }),
+                    ask<{ launches: Array<{ slug: string; name: string; tagline: string; url: string; votes: number }> }>('/api/launches?limit=60'),
+                ]);
+                if (mine.kind !== 'ok') {
+                    loaded.delete('votes');
+                    say('data-votes-say', sayTrouble(mine, 'Your votes still count. Open this tab again to see them.'));
+                    return;
+                }
+                const known = new Map((all.kind === 'ok' ? all.data.launches : []).map((launch) => [launch.slug, launch]));
+                say('data-votes-say', mine.data.slugs.length === 0 ? 'You have not voted yet.' : '');
+                find('data-votes').replaceChildren(...mine.data.slugs.map((slug) => {
+                    const launch = known.get(slug);
+                    const { part, at } = row({
+                        name: launch?.name ?? slug, url: launch?.url, href: `/launches/${encodeURIComponent(slug)}/`,
+                        words: launch?.tagline ?? '', where: launch ? `${launch.votes.toLocaleString('en-US')} vote${launch.votes === 1 ? '' : 's'}` : '',
+                    });
+                    at('data-go').remove();
+                    return part;
+                }));
+            },
+        };
+
+        write(`@${held.handle}`, 'Tied', 3);
+        say('data-you-title', 'Your page');
+        say('data-you-say', `Signed in as @${held.handle}.`);
+        find('data-you-in').hidden = false;
+        open(wanted());
+
+        const me = await ask<{ handle: string; email: string }>('/api/me', { token });
+        if (me.kind === 'refused' && me.status === 401) {
+            clearMakerSignIn();
+            return signedOut('Your sign-in has ended. Sign in again to go on.');
+        }
+        say('data-me-handle', `@${held.handle}`);
+        if (me.kind === 'ok') say('data-me-email', me.data.email);
+        else { say('data-me-email', 'Does not load right now.'); say('data-you-say', sayTrouble(me)); }
+
+        find('data-out').addEventListener('click', () => {
+            clearMakerSignIn();
+            signedOut('Signed out on this browser. Other devices stay signed in.');
+            find('data-you-title').focus();
+        });
+        find('data-out-all').addEventListener('click', async (event) => {
+            const button = event.currentTarget as HTMLButtonElement;
+            button.disabled = true;
+            const done = await signOutEverywhere(token, { apiBase });
+            button.disabled = false;
+            if (!done) return say('data-account-say', 'You are still signed in everywhere. We are not answering right now.');
+            clearMakerSignIn();
+            signedOut('Signed out on every device.');
+            find('data-you-title').focus();
+        });
+        find('data-copy-data').addEventListener('click', async (event) => {
+            const button = event.currentTarget as HTMLButtonElement;
+            button.disabled = true;
+            const file = await ask('/api/me/export', { token, timeoutMs: 30_000 });
+            button.disabled = false;
+            if (file.kind !== 'ok') return say('data-account-say', sayTrouble(file, 'Nothing was downloaded.'));
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(new Blob([JSON.stringify(file.data, null, 2)], { type: 'application/json' }));
+            link.download = 'whyknot-my-data.json';
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+            say('data-account-say', 'Downloaded as whyknot-my-data.json.');
+        });
+        find('data-delete-form').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const field = document.getElementById('delete-name') as HTMLInputElement;
+            const told = document.getElementById('delete-say')!;
+            const button = (event.currentTarget as HTMLElement).querySelector('button')!;
+            if (field.value.trim().replace(/^@+/, '').toLowerCase() !== held.handle.toLowerCase()) {
+                told.textContent = `That is not your name here. Yours is @${held.handle}.`;
+                field.focus();
+                return;
+            }
+            button.disabled = true;
+            const asked = await ask<{ emailSent?: boolean }>('/api/me/delete/ask', { method: 'POST', body: { handle: field.value.trim() }, token });
+            button.disabled = false;
+            told.textContent = asked.kind === 'ok'
+                ? asked.data.emailSent ? 'Look in your mail. The link there works for 15 minutes. Nothing is deleted before you open it.' : 'The mail did not leave. Nothing was deleted. Try again later.'
+                : asked.kind === 'refused' && asked.error === 'plan_running' ? 'You have a running plan. Cancel it first, or money would go on leaving.'
+                    : sayTrouble(asked, 'Nothing was deleted.');
+        });
+    }
+</script>

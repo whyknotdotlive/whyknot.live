@@ -10,6 +10,7 @@ import {
     verifySignInLink,
 } from './maker-sign-in';
 import {
+    handleFromKeys,
     listListingKeys,
     readAnyMakerSession,
     readMakerSignIn,
@@ -39,6 +40,22 @@ const answering = (status: number, body: unknown) => ({
 const ask = { email: 'a@example.com', makerHandle: '@jay', listingKeys: [] };
 
 describe('maker sign-in', () => {
+    it('asks a new person for a name without spending the link, and passes the name on', async () => {
+        assert.deepStrictEqual(await verifySignInLink('t', answering(409, { ok: false, error: 'handle_needed' })), { kind: 'handle_needed' });
+        assert.deepStrictEqual(await verifySignInLink('t', answering(409, { ok: false, error: 'handle_taken' }), 'ben'), { kind: 'handle_taken' });
+        const sent: string[] = [];
+        const fetchImpl = (async (_url: string, init: RequestInit) => { sent.push(String(init.body)); return new Response(JSON.stringify({ ok: true, token: 'x', isNew: true, maker: { makerHandle: 'nina' } })); }) as unknown as typeof fetch;
+        const done = await verifySignInLink('t', { apiBase: 'https://api.example', fetchImpl }, 'nina');
+        assert.deepStrictEqual(done, { kind: 'signed_in', signIn: { token: 'x', handle: 'nina' }, isNew: true });
+        assert.deepStrictEqual(JSON.parse(sent[0]), { token: 't', makerHandle: 'nina' });
+    });
+
+    it('suggests the name a listing in this browser was sent in under', () => {
+        const key = `h.${Buffer.from(JSON.stringify({ makerHandle: 'nina' })).toString('base64url')}.s`;
+        assert.strictEqual(handleFromKeys(['damaged', key]), 'nina');
+        assert.strictEqual(handleFromKeys([]), '');
+    });
+
     it('says sent only when the server says the email left', async () => {
         assert.strictEqual(await requestSignInLink(ask, answering(200, { ok: true, emailSent: true })), 'sent');
         assert.strictEqual(await requestSignInLink(ask, answering(200, { ok: true, emailSent: false })), 'not_sent');

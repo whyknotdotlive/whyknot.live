@@ -48,6 +48,7 @@ const { boosts, slug, boosted = false, launchDay } = Astro.props;
     import { clearMakerSignIn, readMakerSignIn } from '../lib/maker-session';
     import { voteState } from '../lib/vote-rules';
     import { LIVE_EVENT } from '../lib/live';
+    import { signInHref } from '../lib/back';
 
     const apiBase = ((import.meta as unknown as { env?: Record<string, string> }).env?.PUBLIC_API_BASE_URL ?? '').trim();
 
@@ -66,7 +67,7 @@ const { boosts, slug, boosted = false, launchDay } = Astro.props;
     function askToSignIn(button: HTMLElement, lead: string): void {
         say(button, `${lead} `);
         const link = document.createElement('a');
-        link.href = '/account/signin/';
+        link.href = signInHref(location.pathname, 'vote');
         link.textContent = 'Sign in';
         noteFor(button)?.append(link);
     }

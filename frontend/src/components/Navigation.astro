@@ -64,7 +64,7 @@ const isActive = (item: NavItem) => !MORE.some((other) => isCurrent(other.href))
             </div>
         </div>
         <div class="nav-acts">
-            <a href="/search/" class="nav-icon" aria-label="Search" aria-current={under('/search/') ? 'page' : undefined}><Icon name="search" size="md" /></a>
+            <a href="/search/" class="nav-icon" aria-label="Search" aria-current={under('/search/') ? 'page' : undefined}><Icon name="search" size="lg" /></a>
             <ThemeToggle />
             <a href="/account/signin/" class="nav-you" data-nav-you>Sign in</a>
             <a href="/submit/" class="btn nav-submit">Submit a site</a>
@@ -91,6 +91,7 @@ const isActive = (item: NavItem) => !MORE.some((other) => isCurrent(other.href))
     import { bootProductNav } from '../lib/widgets/navigation';
     import { bootDropdowns } from '../lib/widgets/dropdown';
     import { readMakerSignIn } from '../lib/maker-session';
+    import { signInHref } from '../lib/back';
     bootProductNav();
     bootDropdowns();
 
@@ -99,6 +100,12 @@ const isActive = (item: NavItem) => !MORE.some((other) => isCurrent(other.href))
     if (who) {
         document.querySelectorAll<HTMLElement>('[data-nav-you]').forEach((link) => {
             link.textContent = who.handle ? `@${who.handle}` : 'You';
+            link.setAttribute('href', '/account/');
+        });
+    } else {
+        document.querySelectorAll<HTMLElement>('[data-nav-you], [data-comment-signin], [data-review-signin]').forEach((link) => {
+            const purpose = link.hasAttribute('data-comment-signin') ? 'comment' : link.hasAttribute('data-review-signin') ? 'review' : undefined;
+            link.setAttribute('href', signInHref(location.pathname, purpose));
         });
     }
 </script>

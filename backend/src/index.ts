@@ -32,6 +32,7 @@ import statsRouter from './routes/stats'
 import reviewsRouter from './routes/reviews'
 import watchesRouter from './routes/watches'
 import makerAuthRouter from './routes/maker-auth'
+import meRouter from './routes/me'
 import { mailRouter, internalMailRouter } from './routes/mail'
 import livePagesRouter from './routes/live-pages'
 import adminLibraryRouter from './routes/admin-library'
@@ -126,6 +127,7 @@ app.route('/api', statsRouter)
 app.route('/api', reviewsRouter)
 app.route('/api', watchesRouter)
 app.route('/api', makerAuthRouter)
+app.route('/api', meRouter)
 app.route('/api', mailRouter)
 app.route('/api', adminLibraryRouter)
 app.route('/api', adminTextsRouter)
