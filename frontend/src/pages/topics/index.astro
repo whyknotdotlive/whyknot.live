@@ -1,47 +1,33 @@
 ---
-/* /topics — every topic with live site counts (computed, not stored). */
+/* /topics: every topic with the sites that are really in it, counted when the page is built. */
 import Layout from '../../layouts/Layout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
-import SectionHeader from '../../components/SectionHeader.astro';
+import CollectionCard from '../../components/CollectionCard.astro';
 import { getFlatSites, getFlatTopics, slugify } from '../../lib/content';
+import { inLibrary } from '../../lib/hang';
 
-const title = 'Topics | WhyKnot';
-const description = 'Browse the discovery library by topic: design, development, AI, productivity, and more.';
-
-const sites = await getFlatSites();
-const topics = await getFlatTopics();
-const withCounts = topics.map((topic) => ({
-    ...topic,
-    live: sites.filter((site) => slugify(site.category) === topic.slug).length,
-}));
+const sites = (await getFlatSites()).filter(inLibrary);
+const topics = (await getFlatTopics())
+    .map((topic) => ({ ...topic, inIt: sites.filter((site) => slugify(site.category) === topic.slug) }))
+    // Full shelves first; an empty one still says what will stand there.
+    .sort((a, b) => b.inIt.length - a.inIt.length || a.name.localeCompare(b.name));
 ---
 
-<Layout title={title} description={description} noindex={withCounts.every((topic) => !sites.some((site) => slugify(site.category) === topic.slug))} constrainContent>
+<Layout title="Topics | WhyKnot" description="The library by topic, with the sites in each." noindex={topics.every((topic) => topic.inIt.length === 0)} constrainContent>
     <div class="container section">
-        <Breadcrumbs trail={[{ label: 'Topics' }]} />
-        <SectionHeader level={1} eyebrow="Browse" title="Topics" description={description} />
-        <div class="card-grid" data-cols="2">
-            {withCounts.map((topic) => (
-                <article class="card">
-                    <a class="collection-card-link" href={`/topics/${topic.slug}/`}>
-                        <span class="collection-count"><span class="collection-num">{topic.live}</span><span>site{topic.live === 1 ? '' : 's'}</span></span>
-                        <h3>{topic.name}</h3>
-                        <p class="card-tagline">{topic.description}</p>
-                        <span aria-hidden="true">→</span>
-                    </a>
-                </article>
+        <Breadcrumbs trail={[{ label: 'Library', href: '/discover/' }, { label: 'Topics' }]} />
+        <header class="shelf-head"><h1>By topic</h1></header>
+        <div class="bundles">
+            {topics.map((topic) => (
+                <CollectionCard
+                    slug={topic.slug}
+                    href={`/topics/${topic.slug}/`}
+                    name={topic.name}
+                    description={topic.description}
+                    count={topic.inIt.length}
+                    pictures={topic.inIt.map((site) => site.screenshot).filter((picture): picture is string => Boolean(picture))}
+                />
             ))}
         </div>
     </div>
 </Layout>
-
-<style>
-    /* Number and word travel as one flex unit with a real gap (AUDIT-1213 M2):
-       a bare text-node space read as fused under the uppercase label. Page-scoped
-       so CollectionCard's shared .collection-count stays a plain text node. */
-    .collection-count {
-        display: inline-flex;
-        align-items: baseline;
-        gap: 0.5em;
-    }
-</style>

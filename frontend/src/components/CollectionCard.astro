@@ -1,19 +1,25 @@
 ---
-/* CollectionCard — curated-set unit for directory + homepage rails. */
+/* CollectionCard: a set of sites or a topic. Its real sites stand fanned behind the name. */
 export interface Props {
     slug: string;
     name: string;
     description: string;
     count: number;
+    pictures?: string[];
+    /** Where it leads, when it is not a collection. */
+    href?: string;
 }
 
-const { slug, name, description, count } = Astro.props;
+const { slug, name, description, count, pictures = [], href = `/collections/${slug}/` } = Astro.props;
 ---
 
 <article class="card collection-card spot-card">
-    <a class="collection-card-link" href={`/collections/${slug}/`} aria-label={`${name} collection (${count} sites)`}>
-        <span class="collection-count">{count} sites</span>
-        <h3>{name}</h3>
-        <p class="card-tagline">{description}</p>
-    </a>
+    {pictures.length > 0 && (
+        <div class="maker-fan" aria-hidden="true">
+            {pictures.slice(0, 3).map((picture) => <span class="hanging-shot"><img src={picture} alt="" width="960" height="600" loading="lazy" decoding="async" /></span>)}
+        </div>
+    )}
+    <h2><a href={href}>{name}</a></h2>
+    <p>{description}</p>
+    <strong>{count} site{count === 1 ? '' : 's'}</strong>
 </article>

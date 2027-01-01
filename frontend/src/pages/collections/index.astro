@@ -1,41 +1,34 @@
 ---
-/* /collections — curated sets with a point of view. */
+/* /collections: sets somebody tied together, each with its first sites fanned behind the name. */
 import Layout from '../../layouts/Layout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
-import SectionHeader from '../../components/SectionHeader.astro';
 import CollectionCard from '../../components/CollectionCard.astro';
 import EmptyState from '../../components/EmptyState.astro';
-import { getFlatCollections } from '../../lib/content';
+import { getFlatCollections, getFlatSites } from '../../lib/content';
 
-const title = 'Curated collections | WhyKnot';
-const description = 'Hand-built collections of exceptional websites, grouped around one point of view.';
 const collections = await getFlatCollections();
+const bySlug = new Map((await getFlatSites()).map((site) => [site.slug, site]));
+const picturesOf = (slugs: readonly string[]) => slugs.map((slug) => bySlug.get(slug)?.screenshot).filter((picture): picture is string => Boolean(picture));
 ---
 
-<Layout title={title} description={description} noindex={collections.length === 0} constrainContent>
+<Layout title="Collections | WhyKnot" description="Sites that belong together, chosen by a person." noindex={collections.length === 0} constrainContent>
     <div class="container section">
-        <Breadcrumbs trail={[{ label: 'Collections' }]} />
-        <SectionHeader level={1} eyebrow="Curated" title="Collections" description={description} />
+        <Breadcrumbs trail={[{ label: 'Library', href: '/discover/' }, { label: 'Collections' }]} />
+        <header class="shelf-head"><h1>Tied together</h1><p>Sites that belong together, chosen by a person.</p></header>
         {collections.length > 0 ? (
-            <div class="card-grid" data-cols="3">
+            <div class="bundles">
                 {collections.map((collection) => (
                     <CollectionCard
                         slug={collection.slug}
                         name={collection.name}
                         description={collection.description}
                         count={collection.siteSlugs.length || collection.count}
+                        pictures={picturesOf(collection.siteSlugs)}
                     />
                 ))}
             </div>
         ) : (
-            <EmptyState standard
-                title="No collections yet"
-                body="Collections are built from listed sites. They open with the first curated entry."
-                actionHref="/submit/"
-                actionLabel="Suggest the first site"
-                note="a collection needs a first page."
-                punSeed="collections-empty"
-            />
+            <EmptyState title="No collections yet" body="The first one comes once enough sites belong together." actionHref="/discover/" actionLabel="Open the library" punSeed="collections-empty" />
         )}
     </div>
 </Layout>

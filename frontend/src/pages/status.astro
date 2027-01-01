@@ -1,14 +1,14 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import SectionHeader from '../components/SectionHeader.astro';
+import Cord from '../components/Cord.astro';
 ---
 <Layout title="Status | WhyKnot" description="Check whether the WhyKnot API is reachable from this browser." constrainContent>
     <article class="section stage-center">
-        <SectionHeader level={1} eyebrow="Service status" title="Check the connection."
-            description="A point-in-time check from this browser. Not a historical uptime report." />
-        <p id="service-status" role="status">Not checked. Run a check to test API reachability.</p>
-        <button type="button" class="btn" id="check-service">Check now</button>
-        <p class="method-note">A response confirms only that the health endpoint is reachable. It does not prove payments, email or every database operation work.</p>
+        <h1>Are we up?</h1>
+        <div class="up-line" data-up="unknown" aria-hidden="true"><Cord d="M0 30 C260 70 420 10 640 34 S1040 62 1280 28" h={80} size={18} /></div>
+        <p class="sign-lede" id="service-status" role="status">Press the button and your browser asks our server.</p>
+        <button type="button" class="btn btn-lg" id="check-service">Ask now</button>
+        <p class="method-note">It tells whether we answer you at this moment. It is no record of the past, and no test of mail or payments.</p>
         <noscript><p>JavaScript is needed for this check. <a href="/contact/">Contact support</a> to report an issue.</p></noscript>
         <p><a href="/feedback/">Email us about a problem</a></p>
     </article>
@@ -17,10 +17,11 @@ import SectionHeader from '../components/SectionHeader.astro';
     import { getApiBaseUrl } from '../lib/api-base';
     const button = document.getElementById('check-service');
     const status = document.getElementById('service-status');
+    const line = document.querySelector('[data-up]');
     if (button instanceof HTMLButtonElement && status) {
         button.addEventListener('click', async () => {
             button.disabled = true;
-            status.textContent = 'Checking API reachability…';
+            status.textContent = 'Asking.';
             try {
                 const response = await fetch(`${getApiBaseUrl()}/health`, {
                     cache: 'no-store', signal: AbortSignal.timeout(10000),
@@ -29,10 +30,12 @@ import SectionHeader from '../components/SectionHeader.astro';
                 const healthy = response.ok && typeof body === 'object' && body !== null
                     && 'status' in body && body.status === 'healthy';
                 status.textContent = healthy
-                    ? `API responded at ${new Date().toLocaleTimeString()}. Other services were not checked.`
-                    : 'The API did not report a healthy response. Try again or contact support.';
+                    ? `Yes. We answered you at ${new Date().toLocaleTimeString()}.`
+                    : 'We answer, but something is wrong on our side. Try again in a while.';
+                line?.setAttribute('data-up', healthy ? 'yes' : 'no');
             } catch {
-                status.textContent = 'The API could not be reached from this browser. This may be a service or connection issue.';
+                status.textContent = navigator.onLine === false ? 'You are offline, so we cannot tell.' : 'No answer. It is us, or the way between us.';
+                line?.setAttribute('data-up', 'no');
             } finally {
                 button.disabled = false;
             }

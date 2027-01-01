@@ -1,16 +1,9 @@
 ---
-/* /launches/<slug> for a listing the build does not know yet.
-   The site is static (astro.config.mjs, output: 'static'), but a submission's
-   slug is minted the moment it is queued (routes/submit.ts:241-252), before any
-   build sees it. The Render rewrite in public/_redirects sends every unbuilt
-   slug here; this shell reads the slug from the URL and asks the API for the
-   public view. Same shape as /screener/report/[id].astro (pages/screener/
-   report/[id].astro:9-14,94), which solved the identical problem.
-   Noindex: this is a status page, not the launch page. The built page replaces
-   it the moment the listing is approved and the site rebuilds. */
+/* /launch-status/?slug=: where one launch stands while the build does not know it. The maker's tag
+   stands beside the words. The state comes from the API's answer alone (lib/launch-status.ts). */
 import Layout from '../../layouts/Layout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
-import KnotSkeleton from '../../components/KnotSkeleton.astro';
+import NameTag from '../../components/NameTag.astro';
 import BundleFallback from '../../components/BundleFallback.astro';
 import { badgeVariant, ERROR } from '../../lib/launch-status';
 
@@ -22,38 +15,38 @@ const description = 'Where this listing sits in review.';
     <div class="container section">
         <Breadcrumbs trail={[{ label: 'Launches', href: '/launches/' }, { label: 'Status' }]} />
 
-        <section class="card" id="listing-root" aria-live="polite">
-            <span class="badge" id="listing-eyebrow" hidden></span>
-            <h1 id="listing-headline">Launch status</h1>
-            <p class="card-tagline" id="listing-loading">
-                Reading this listing&rsquo;s status.
-            </p>
-            <div id="listing-skeleton">
-                <KnotSkeleton variant="lines" punSeed="listing-loading" />
-            </div>
-            <noscript><style>#listing-skeleton{display:none}#listing-loading{display:none}</style><p class="card-tagline">This page needs JavaScript. <a href="/contact/">Contact us</a>.</p></noscript>
-            <BundleFallback
-                flag="wkListingAlive"
-                hideIds={['listing-skeleton', 'listing-loading']}
-                showIds={['listing-eyebrow', 'listing-body']}
-                texts={{
-                    'listing-eyebrow': ERROR.eyebrow,
-                    'listing-headline': ERROR.headline,
-                    'listing-status': ERROR.body,
-                }}
-                attrs={{ 'listing-eyebrow': { 'data-variant': badgeVariant('unknown') } }}
-            />
+        <section class="sign-stage" id="listing-root">
+            <div class="sign-words" aria-live="polite">
+                <span class="badge" id="listing-eyebrow" hidden></span>
+                <h1 id="listing-headline">One moment</h1>
+                <p class="sign-lede" id="listing-loading">We look up where this launch stands.</p>
+                <div id="listing-skeleton" hidden></div>
+                <noscript><style>#listing-loading{display:none}</style><p class="sign-lede">This page needs JavaScript. <a href="/contact/">Write to us</a> and we tell you.</p></noscript>
+                <BundleFallback
+                    flag="wkListingAlive"
+                    hideIds={['listing-skeleton', 'listing-loading']}
+                    showIds={['listing-eyebrow', 'listing-body']}
+                    texts={{
+                        'listing-eyebrow': ERROR.eyebrow,
+                        'listing-headline': ERROR.headline,
+                        'listing-status': ERROR.body,
+                    }}
+                    attrs={{ 'listing-eyebrow': { 'data-variant': badgeVariant('unknown') } }}
+                />
 
-            <div id="listing-body" hidden>
-                <p class="card-tagline" id="listing-name" hidden></p>
-                <p class="profile-tagline" id="listing-tagline" hidden></p>
-                <p class="card-tagline" id="listing-status"></p>
-            </div>
+                <div id="listing-body" hidden>
+                    <p class="sign-lede" id="listing-status"></p>
+                </div>
 
-            <div class="cluster" id="listing-actions">
-                <a class="btn btn-ghost" href="/submit/">Submit a launch</a>
-                <a class="btn" href="/launches/">See the board</a>
-                <a class="btn btn-ghost" id="listing-edit" href="/edit/" hidden>Edit your listing</a>
+                <div class="cluster" id="listing-actions">
+                    <a class="btn" id="listing-edit" href="/edit/" hidden>Change it</a>
+                    <a class="btn btn-ghost" id="listing-signin" href="/account/signin/" hidden>It is mine, sign in</a>
+                    <a class="btn btn-ghost" href="/launches/">See this week</a>
+                </div>
+            </div>
+            <div>
+                <NameTag name="A launch" note="On its way" step={1} />
+                <p class="sr-only"><span id="listing-name" hidden></span> <span id="listing-tagline" hidden></span></p>
             </div>
         </section>
     </div>
@@ -61,8 +54,10 @@ const description = 'Where this listing sits in review.';
 
 <script>
     import { getApiBaseUrl } from '../../lib/api-base';
-    import { badgeVariant, ERROR, fetchListing, readListingSlug } from '../../lib/launch-status';
-    import { readMakerSession } from '../../lib/maker-session';
+    import { badgeVariant, ERROR, fetchListing } from '../../lib/launch-status';
+    import { readMakerSession, readMakerSignIn } from '../../lib/maker-session';
+    import { readSlug } from '../../lib/runtime-address';
+    import { signInHref } from '../../lib/back';
 
     // Alive before anything else runs: if this bundle executes, the inline
     // BundleFallback sees the flag at DOMContentLoaded+3000ms and stays silent.
@@ -93,12 +88,12 @@ const description = 'Where this listing sits in review.';
 
     async function load() {
         try {
-            const slug = readListingSlug(window.location.pathname);
+            const slug = readSlug(window.location);
             if (!slug) {
                 show({
-                    eyebrow: 'No listing',
-                    headline: 'Choose a listing to see its status',
-                    body: 'This address names no listing. Open it from the link you were given.',
+                    eyebrow: 'No launch named',
+                    headline: 'Which one?',
+                    body: 'This address names no launch. Open it from the link in your mail, or from your page.',
                 });
                 return;
             }
@@ -106,7 +101,8 @@ const description = 'Where this listing sits in review.';
             // Read once, before the fetch: a storage-access throw lands in the catch
             // below (show(ERROR)) instead of stranding the skeleton, and the edit
             // link further down reuses this value instead of reading storage again.
-            const makerSession = readMakerSession(slug);
+            // The key from sending it in, or the sign-in of the maker it belongs to.
+            const makerSession = readMakerSession(slug) ?? readMakerSignIn()?.token ?? null;
             const outcome = await fetchListing(slug, {
                 apiBase: getApiBaseUrl(),
                 // A pitch in progress is only readable by the maker holding this listing's key, so the
@@ -116,12 +112,23 @@ const description = 'Where this listing sits in review.';
             if (outcome.state !== 'ok') {
                 // A missing or unreachable listing still gets an honest, neutral badge.
                 show(outcome.copy, 'unknown');
+                const signIn = document.getElementById('listing-signin') as HTMLAnchorElement | null;
+                if (signIn && outcome.state === 'not_found' && !readMakerSignIn()) {
+                    signIn.href = signInHref(`/launch-status/?slug=${encodeURIComponent(slug)}`);
+                    signIn.hidden = false;
+                }
                 return;
             }
 
             // The badge tone follows the listing's own status (queued, approved, ...), never the
             // transport result: passing 'ok' here painted every approved listing as a warning.
             show(outcome.copy, outcome.listingState);
+            const tag = document.querySelector<HTMLElement>('[data-name-tag]');
+            if (tag) {
+                tag.dataset.step = outcome.listingState === 'approved' ? '3' : '2';
+                tag.querySelector('[data-tag-name]')!.textContent = outcome.listing.name || 'A launch';
+                tag.querySelector('[data-tag-note]')!.textContent = outcome.listing.tagline;
+            }
             if (name && outcome.listing.name) {
                 name.textContent = outcome.listing.name;
                 name.hidden = false;
@@ -130,9 +137,8 @@ const description = 'Where this listing sits in review.';
                 tagline.textContent = outcome.listing.tagline;
                 tagline.hidden = false;
             }
-            // The maker key lives only in the browser that submitted the listing, so the
-            // edit link appears only there. Anyone else reads the status, not the form.
-            if (editLink && makerSession) {
+            // Only while it still waits, and only for somebody we may know as its maker.
+            if (editLink && makerSession && (outcome.listingState === 'queued' || outcome.listingState === 'changes_requested')) {
                 editLink.setAttribute('href', `/edit/?slug=${encodeURIComponent(slug)}`);
                 editLink.hidden = false;
             }
@@ -146,8 +152,7 @@ const description = 'Where this listing sits in review.';
 </script>
 
 <style>
-    /* SCR-34: the status badge is a chip — in the flex-column card it stretched
-       the full width as a solid bar. */
+    /* The state is a small label; it must not stretch across a column. */
     #listing-eyebrow {
         align-self: flex-start;
     }

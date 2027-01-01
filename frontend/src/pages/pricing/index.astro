@@ -4,9 +4,9 @@
    The trust rule is stated twice because it matters twice. */
 import Layout from '../../layouts/Layout.astro';
 import AccordionItem from '../../components/AccordionItem.astro';
-import EmptyState from '../../components/EmptyState.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import CheckoutButton from '../../components/CheckoutButton.astro';
+import Cord from '../../components/Cord.astro';
 import SectionHeader from '../../components/SectionHeader.astro';
 import { SPONSOR_LINK, WHO_CAN_BUY, checkoutNote, isCheckoutOpen, planCta, type PaidPlan } from '../../lib/checkout';
 import { priceOf } from '../../lib/sale-words';
@@ -21,12 +21,19 @@ const availability = checkoutNote(checkoutOpen);
 const title = 'Pricing | WhyKnot';
 const description = 'Free discovery and public reports. Claim your site with domain ownership verification.';
 
-const FREE = ['Browse and search the library', 'Submit a site or launch', 'Claim your site with a domain check'];
+const FREE = [
+    ['Look around', 'The whole library, every week, every letter.'],
+    ['Vote and talk', 'One vote for each site, and questions to its maker.'],
+    ['Launch your site', 'A person reads it, and it hangs for a week.'],
+    ['Show it is yours', 'Prove it once, and the badge is on your page.'],
+    ['Check your site', 'Speed, access, safety and search, with the evidence.'],
+    ['Take a badge', 'For your own site, if you like.'],
+];
 
 const CLOSED_FAQS = [
-    ['Can I pay for anything today?', 'No. No plan or sponsored slot is on sale, and this site takes no new payments.'],
+    ['Can I pay for anything today?', 'No. No plan and no sponsored place is on sale, and this site takes no new payments.'],
     ['I paid earlier. What now?', 'Write to support@whyknot.live with your payment ID.'],
-    ['Will paying ever improve a score?', 'No. Money buys no score, rank or badge.'],
+    ['Will something cost money later?', 'Places for sponsors, always labelled. What is free on this page stays free to use.'],
 ];
 const TIERS = [
     {
@@ -72,47 +79,30 @@ const FAQS = [
 
 <Layout title={title} description={checkoutOpen ? description : 'WhyKnot is free to use. No paid plans are on sale.'} constrainContent>
     {!checkoutOpen ? (
-    <div class="container section left-head">
-        <Breadcrumbs trail={[{ label: 'Pricing' }]} />
-        <SectionHeader level={1}
-            eyebrow="Pricing"
-            title="Free to explore. Fair to build on."
-            aside="Nothing is on sale today."
-        />
-        <div class="card-grid" data-cols="2">
-            <article class="card spot-card">
-                <div class="card-meta-row">
-                    <h3 style="margin: 0">Explorer</h3>
-                </div>
-                <p><strong style="font-size: var(--text-2xl)">Free</strong></p>
-                <ul>
-                    {FREE.map((feature) => <li>{feature}</li>)}
-                </ul>
-                <div class="card-foot">
-                    <a class="btn" href="/discover/">Start discovering</a>
-                </div>
-            </article>
-            <EmptyState
-                title="No paid plans yet"
-                body="Paid plans are not open. There is nothing to buy and nothing to cancel."
-                actionHref="/#waitlist"
-                actionLabel="Join the loop"
-                note="good things take a few more knots."
-                punSeed="pricing-closed"
-            />
+    <div class="section price-page">
+        <div class="container">
+            <Breadcrumbs trail={[{ label: 'Prices' }]} />
+            <h1><span class="sr-only">Everything here is </span><span class="click">Free.</span></h1>
+            <p class="price-lede">All of it. Nothing is on sale today, so there is nothing to buy and nothing to cancel.</p>
         </div>
-
-        <h2 style="margin-top: var(--space-8)">Questions</h2>
-        {CLOSED_FAQS.map((faq, index) => (
-            <AccordionItem title={faq[0]} id={`pricing-faq-${index + 1}`}>
-                <p>{faq[1]}</p>
-            </AccordionItem>
-        ))}
-
-        <p class="method-note" style="margin-top: var(--space-8)">
-            Money never buys a score, a rank, or a badge.
-            <a href="/legal/methodology/">The money rules</a>
-        </p>
+        <div class="price-line">
+            <Cord d="M0 30 C200 88 440 10 640 42 S1080 96 1280 24" h={110} size={15} />
+            <ul class="container price-tags" role="list">
+                {FREE.map(([name, words]) => <li><span class="hole" aria-hidden="true"></span><h2>{name}</h2><p>{words}</p></li>)}
+            </ul>
+        </div>
+        <section class="container home-part facts" aria-labelledby="price-never">
+            <h2 id="price-never">What money can never buy here</h2>
+            <p>Money never buys a score, a rank, or a badge. A vote counts the same for everybody. <a href="/legal/methodology/#method-paid">The money rules</a></p>
+        </section>
+        <section class="container home-part" aria-labelledby="price-questions">
+            <h2 id="price-questions">Questions</h2>
+            {CLOSED_FAQS.map((faq, index) => (
+                <AccordionItem title={faq[0]} id={`pricing-faq-${index + 1}`}>
+                    <p>{faq[1]}</p>
+                </AccordionItem>
+            ))}
+        </section>
     </div>
     ) : (
     <>

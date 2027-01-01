@@ -57,7 +57,7 @@ describe('describeListing', () => {
             slotDate: '2027-01-12',
         })
         assert.strictEqual(state, 'queued')
-        assert.match(copy.body, /2027-01-12/)
+        assert.match(copy.body, /Tuesday 12 January 2027/, 'a day people can read, not a stored date')
         assert.doesNotMatch(copy.headline.toLowerCase(), /live/)
     })
 

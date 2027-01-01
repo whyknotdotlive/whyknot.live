@@ -110,11 +110,11 @@ export function cleanReferrer(url: string): string {
     }
 }
 
-/** The 404 page's card marks an unknown address that kept its real URL. */
+/** The lost page marks an unknown address that kept its real URL. */
 export function isNotFoundPage(doc?: PageMarkers | null): boolean {
     if (!doc) return false;
     try {
-        return Boolean(doc.querySelector?.('.not-found')) || doc.title === 'Page Not Found | WhyKnot';
+        return Boolean(doc.querySelector?.('.not-found')) || doc.title === 'Nothing tied here | WhyKnot';
     } catch {
         return false;
     }

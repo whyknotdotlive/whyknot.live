@@ -1,0 +1,18 @@
+---
+/* A shelf of sites under one heading: a kind, a collection, every verified site, the whole library.
+   The same picture grid as the library, so a shelf is a smaller library and not another design. */
+import SiteCard, { type SiteCardData } from './SiteCard.astro';
+import EmptyState from './EmptyState.astro';
+
+interface Props { title: string; line?: string; sites: SiteCardData[]; emptyTitle?: string; emptyBody?: string }
+const { title, line, sites, emptyTitle = 'Nothing here yet', emptyBody = 'A person reads every site before it stands on a shelf.' } = Astro.props;
+---
+<header class="shelf-head">
+    <h1>{title}</h1>
+    {(line || sites.length > 0) && <p>{line}{sites.length > 0 && <strong>{`${sites.length} site${sites.length === 1 ? '' : 's'}`}</strong>}</p>}
+</header>
+{sites.length > 0 ? (
+    <div class="library-grid">{sites.map((site) => <div><SiteCard site={site} /></div>)}</div>
+) : (
+    <EmptyState title={emptyTitle} body={emptyBody} actionHref="/discover/" actionLabel="Open the library" punSeed={title} />
+)}

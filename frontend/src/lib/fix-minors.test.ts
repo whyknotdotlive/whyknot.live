@@ -69,7 +69,8 @@ const hasPanelSizedKnot = (aboutSrc: string, emptySrc: string, blogSrc: string):
     const empty = stripAstroComments(emptySrc)
     const blog = stripAstroComments(blogSrc)
     return (
-        /<HeroKnot size="md"/.test(about) &&
+        // The about page tells its story along the cord and ends in the knot itself.
+        /<div class="told-knot" aria-hidden="true"><Knot \/>/.test(about) &&
         /knotSize/.test(empty) &&
         /<HeroKnot size=\{knotSize\}/.test(empty) &&
         /knotSize="md"/.test(blog)
@@ -112,7 +113,8 @@ const revealsEditRecoveryActions = (src: string): boolean => {
 }
 
 const hasTopicCardAffordance = (src: string): boolean =>
-    /collection-card-link[\s\S]*?aria-hidden="true">→</.test(stripAstroComments(src))
+    // The whole card is the link now (CollectionCard), with its real sites behind the name.
+    /<CollectionCard[\s\S]*?href=\{`\/topics\/\$\{topic\.slug\}\/`\}/.test(stripAstroComments(src))
 
 const rendersWinnerFullWidth = (src: string): boolean => {
     const clean = stripAstroComments(src)

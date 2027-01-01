@@ -2,9 +2,7 @@
 /* /verified — every verified profile in one directory. */
 import Layout from '../../layouts/Layout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
-import SectionHeader from '../../components/SectionHeader.astro';
-import SiteCard from '../../components/SiteCard.astro';
-import EmptyState from '../../components/EmptyState.astro';
+import SiteShelf from '../../components/SiteShelf.astro';
 import { getFlatSites } from '../../lib/content';
 import { isCurrentlyVerified } from '../../lib/claim-merge';
 
@@ -19,27 +17,13 @@ const sites = (await getFlatSites()).filter((site) => isCurrentlyVerified(site))
 <Layout title={title} description={description} noindex={sites.length === 0} constrainContent>
     <div class="container section">
         <Breadcrumbs trail={[{ label: 'Verified' }]} />
-        <SectionHeader level={1}
-            eyebrow="Trust"
-            title="Verified profiles"
-            description={description}
+        <SiteShelf
+            title="Owner confirmed"
+            line="Their owners have shown that the address is theirs. It says nothing more than that."
+            sites={sites}
+            emptyTitle="Nobody yet"
+            emptyBody="A site stands here once its owner has proved it and a person has agreed."
         />
-        {sites.length > 0 ? (
-            <div class="card-grid" data-cols="3">
-                {sites.map((site) => <SiteCard site={site} />)}
-            </div>
-        ) : (
-            <EmptyState
-                title="No verified profiles yet"
-                body="Verification opens with maker accounts. This directory fills as owners prove control."
-                actionHref="/verify/"
-                actionLabel="How verification works"
-                note="Verified badges appear only after domain control is confirmed."
-                punSeed="verified-empty"
-            />
-        )}
-        <p class="method-note" style="margin-top: var(--space-8)">
-            Domain verification is not revenue verification. <a href="/legal/methodology/">How verification works</a>
-        </p>
+        <p class="method-note"><a href="/verify/">How we check</a>, and <a href="/maker/claim/">how to show that a site is yours</a>.</p>
     </div>
 </Layout>

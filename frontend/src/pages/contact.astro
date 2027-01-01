@@ -3,46 +3,33 @@
    so nothing here may look as if it were sent. */
 import Layout from '../layouts/Layout.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
-import SectionHeader from '../components/SectionHeader.astro';
-
-const title = 'Contact | WhyKnot';
-const description = 'Who runs WhyKnot and where to write.';
 
 const MAILBOXES = [
-    ['Questions and help', 'support@whyknot.live'],
-    ['Legal', 'legal@whyknot.live'],
-    ['Press', 'hello@whyknot.live'],
+    ['Something does not work, or a payment', 'support@whyknot.live'],
+    ['An idea, a site, the press', 'hello@whyknot.live'],
+    ['Anything legal', 'legal@whyknot.live'],
 ];
 ---
 
-<Layout title={title} description={description} constrainContent>
+<Layout title="Contact | WhyKnot" description="Who runs WhyKnot and where to write." constrainContent>
     <div class="container section left-head">
         <Breadcrumbs trail={[{ label: 'Contact' }]} />
-        <SectionHeader level={1}
-            title="Write to us"
-            description="WhyKnot is run by Resquest by Jay Patel, India."
-        />
-        <div class="card-grid" data-cols="3">
-            {MAILBOXES.map(([label, address]) => (
-                <article class="card spot-card">
-                    <h3 style="margin: 0">{label}</h3>
-                    <p style="margin: var(--space-3) 0 0; overflow-wrap: anywhere">
-                        <a href={`mailto:${address}`}>{address}</a>
-                    </p>
-                </article>
-            ))}
-        </div>
-        <h2>Help us understand the issue</h2>
-        <p>Include the page address, what happened and what was expected. For a payment question, include the order reference. Never send passwords, payment card details or verification tokens.</p>
-        <h2>Looking for something specific?</h2>
-        <ul>
-            <li><a href="/feedback/">Email us about a problem or an idea</a></li>
-            <li><a href="/maker/claim/">Claim a maker profile</a></li>
-            <li><a href="/legal/methodology/">Understand screening and ranking</a></li>
-            <li><a href="/status/">Check service availability</a></li>
+        <h1>Write to us</h1>
+        <ul class="mailboxes" role="list">
+            {MAILBOXES.map(([label, address]) => <li><span>{label}</span><a href={`mailto:${address}`}>{address}</a></li>)}
         </ul>
-        <p class="method-note" style="margin-top: var(--space-8)">
-            How to get your money back: <a href="/refunds/">Refunds</a>
-        </p>
+        <section class="home-part facts" aria-labelledby="contact-help">
+            <h2 id="contact-help">So we can help at once</h2>
+            <div>
+                <p>Tell us the address of the page, what you did, and what happened instead. For a payment, add its ID. Never send a password, a card number or a sign-in link.</p>
+                <ul>
+                    <li><a href="/feedback/">Email us about a problem or an idea</a></li>
+                    <li><a href="/maker/claim/">Show that a site is yours</a></li>
+                    <li><a href="/status/">See whether we are up</a></li>
+                    <li><a href="/refunds/">Get your money back</a></li>
+                </ul>
+            </div>
+        </section>
+        <p class="method-note">WhyKnot is run by Resquest by Jay Patel, India.</p>
     </div>
 </Layout>

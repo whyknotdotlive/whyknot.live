@@ -135,7 +135,6 @@ describe('M12: short pages centre their block (shared stage-center seam)', () =>
             ['status.astro', /class="section stage-center"/],
             ['payment/success.astro', /class="container section stage-center"/],
             ['payment/failure.astro', /class="container section stage-center stage-center--bounded"/],
-            ['about.astro', /class="section stage-center"/],
             ['careers.astro', /class="section stage-center"/],
             ['contact.astro', /class="container section left-head"/],
             ['feedback.astro', /class="section stage-center"/],

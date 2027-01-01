@@ -1,22 +1,36 @@
 ---
-import Layout from "../layouts/Layout.astro";
-import HeroKnot from "../components/HeroKnot.astro";
+/* The lost page: two loose ends, a field to search, and ways on. Old links to a report or a waiting
+   launch land here where the host has no rule for them, and are sent on (lib/runtime-address.ts). */
+import Layout from '../layouts/Layout.astro';
+import Cord from '../components/Cord.astro';
 ---
 
-<Layout title="Page Not Found | WhyKnot" description="The requested page does not exist or has moved." noindex constrainContent>
-	<section class="section container">
-		<div class="card not-found">
-			<HeroKnot size="md" static tone="default" caption="http 404" punSeed="404" />
-			<h1 class="error-title">Page Not Found</h1>
-			<p class="card-tagline">
-				The requested page does not exist or has moved.
-			</p>
-			<p class="hand-note">Start from one of these pages.</p>
-			<div class="cluster">
-				<a class="btn" href="/">Home</a>
-				<a class="btn btn-ghost" href="/discover/">Discovery Library</a>
-				<a class="btn btn-ghost" href="/search/">Search Index</a>
-			</div>
-		</div>
-	</section>
+<Layout title="Nothing tied here | WhyKnot" description="This page does not exist, or has moved." noindex>
+    <section class="lost not-found" aria-labelledby="lost-title">
+        <div class="lost-ends" aria-hidden="true">
+            <Cord d="M0 70 C140 20 300 40 420 96 S540 210 506 232" h={260} size={26} />
+            <Cord d="M1280 44 C1120 10 960 60 880 128 S790 236 826 248" h={260} size={26} class="lost-right" />
+        </div>
+        <div class="container lost-words">
+            <h1 id="lost-title">Nothing is tied here</h1>
+            <p>The address may be mistyped, or the page is gone.</p>
+            <form class="scan-bar" action="/search/" method="get" role="search">
+                <label class="sr-only" for="lost-search">Search</label>
+                <input id="lost-search" type="search" name="q" placeholder="What were you looking for?" autocomplete="off" required />
+                <button type="submit" class="btn">Search</button>
+            </form>
+            <div class="cluster">
+                <a class="btn" href="/launches/">This week</a>
+                <a class="btn btn-ghost" href="/discover/">The library</a>
+                <a class="btn btn-ghost" href="/contact/">Tell us what is missing</a>
+            </div>
+        </div>
+    </section>
 </Layout>
+
+<script>
+    import { forwardFor } from '../lib/runtime-address';
+
+    const meant = forwardFor(window.location.pathname);
+    if (meant) window.location.replace(meant);
+</script>

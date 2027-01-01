@@ -1,14 +1,12 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import SectionHeader from '../components/SectionHeader.astro';
 import KnotSkeleton from '../components/KnotSkeleton.astro';
 import ErrorState from '../components/ErrorState.astro';
 import BundleFallback from '../components/BundleFallback.astro';
 ---
 <Layout title="Stats | WhyKnot" description="The numbers WhyKnot can count honestly: launches, sites, votes and verified claims." constrainContent>
     <article class="section">
-        <SectionHeader level={1} eyebrow="By the numbers" title="What we can count."
-            description="Five figures, each read from our own database when this page loads. No estimate and no third-party numbers." />
+        <h1>What we can count</h1>
 
         <p id="stats-readat" class="method-note" role="status">Reading the numbers…</p>
 
@@ -23,7 +21,7 @@ import BundleFallback from '../components/BundleFallback.astro';
             <div class="stat-cell">
                 <span class="stat-value" data-stat="sites">—</span>
                 <span class="stat-label">Sites in the library</span>
-                <span class="stat-note">Screened and listed in the directory.</span>
+                <span class="stat-note">Read by a person and listed.</span>
             </div>
             <div class="stat-cell">
                 <span class="stat-value" data-stat="votes">—</span>
@@ -183,17 +181,18 @@ import BundleFallback from '../components/BundleFallback.astro';
         display: flex;
         flex-direction: column;
         gap: var(--space-1);
-        padding: var(--space-4);
-        border: 1px solid var(--color-border);
-        border-radius: var(--radius-md);
+        padding: var(--space-6) var(--space-5);
+        border-radius: var(--radius-lg);
         background: var(--color-surface);
+        box-shadow: var(--shadow-sm);
     }
 
-    /* Numbers are mono, and they are the one loud thing on the page (taste core rule 7). */
+    /* The numbers are the one loud thing on the page. */
     .stat-value {
-        font-family: var(--font-mono);
-        font-size: var(--text-2xl);
-        font-weight: 600;
+        font-family: var(--font-display);
+        font-size: clamp(2rem, 4.4vw, 3.4rem);
+        font-weight: 800;
+        letter-spacing: -0.06em;
         line-height: 1;
         color: var(--color-text);
         font-variant-numeric: tabular-nums;
@@ -206,7 +205,7 @@ import BundleFallback from '../components/BundleFallback.astro';
     }
 
     .stat-note {
-        font-size: var(--text-xs);
+        font-size: var(--text-sm);
         color: var(--color-text-muted);
     }
 

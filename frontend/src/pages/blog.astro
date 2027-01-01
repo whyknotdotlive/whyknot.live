@@ -1,15 +1,13 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import SectionHeader from '../components/SectionHeader.astro';
 import EmptyState from '../components/EmptyState.astro';
 ---
 <Layout title="Journal | WhyKnot" description="Notes on independent discovery, site screening and the making of WhyKnot." constrainContent>
     <section class="section">
-        <SectionHeader level={1} eyebrow="Journal" title="Notes from the directory."
-            description="Independent discovery, technical screening and the decisions behind WhyKnot." />
-        <EmptyState title="No articles published yet" body="Published writing will appear here. Until then, the methodology explains how the directory works."
-            actionHref="/legal/methodology/" actionLabel="Read the methodology" knotSize="md">
-            <p slot="foot"><a href="/newsletter/#subscribe">Subscribe to the newsletter</a> or <a href="/rss.xml">follow the RSS feed</a>.</p>
+        <h1>Journal</h1>
+        <EmptyState title="Nothing written yet" body="Until then, the rules tell how everything here works."
+            actionHref="/legal/methodology/" actionLabel="Read the rules" knotSize="md">
+            <p slot="foot"><a href="/newsletter/#subscribe">Get the letter</a> or <a href="/rss.xml">follow the feed</a>.</p>
         </EmptyState>
     </section>
 </Layout>

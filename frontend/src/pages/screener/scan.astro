@@ -1,45 +1,25 @@
 ---
+/* /screener/scan/?url=: the check itself. One request does all the work, so the page shows one honest
+   line and the time it takes, not a row of pretended steps. The cord pulls tight when it is done. */
 import Layout from '../../layouts/Layout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
-
-const title = 'Scanning | WhyKnot Screener';
-const description = 'Running a live technical audit of your website.';
-
-const steps = [
-    { id: 'fetch', name: 'Fetch Document', desc: 'Timing the server response and measuring payload weight.' },
-    { id: 'tech', name: 'Fingerprint Stack', desc: 'Reading script assets and meta tags for framework signals.' },
-    { id: 'audit', name: 'Run Audits', desc: 'Evaluating accessibility, security headers, and SEO metadata.' },
-    { id: 'report', name: 'Build Report', desc: 'Calculating the composite score and remediation findings.' },
-];
+import NameTag from '../../components/NameTag.astro';
 ---
 
-<Layout title={title} description={description}>
-    <div class="screener-wrap">
-        <Breadcrumbs trail={[{ label: 'Home', href: '/' }, { label: 'Screener', href: '/screener/' }, { label: 'Scan' }]} />
-
+<Layout title="Checking | WhyKnot" description="Looking at one page the way a stranger's browser does." noindex constrainContent>
+    <div class="container section">
+        <Breadcrumbs trail={[{ label: 'Check a site', href: '/screener/' }, { label: 'Checking' }]} />
         <section class="scan-shell stage-center" aria-labelledby="scan-title">
-            <h1 id="scan-title" class="scan-title">Auditing your site</h1>
-            <p class="scan-subtitle" id="scan-target"></p>
-
-            <ol class="scan-steps" id="scan-steps">
-                {steps.map((s) => (
-                    <li class="scan-step" data-step={s.id}>
-                        <span class="scan-step-dot" aria-hidden="true"></span>
-                        <div class="scan-step-body">
-                            <span class="scan-step-name">{s.name}</span>
-                            <span class="scan-step-desc">{s.desc}</span>
-                        </div>
-                        <span class="scan-step-status" data-status>Waiting</span>
-                    </li>
-                ))}
-            </ol>
-
-            <p class="scan-log" id="scan-log" aria-live="polite">Starting the scan.</p>
-
-            <div class="scan-error" id="scan-error" role="alert" hidden>
-                <p class="scan-error-title">The scan could not complete.</p>
-                <p class="scan-error-msg" id="scan-error-msg"></p>
-                <a href="/screener/" class="btn btn-secondary scan-error-back">Try another link</a>
+            <div class="sign-stage">
+                <div class="sign-words">
+                    <h1 id="scan-title" tabindex="-1">Looking at it now</h1>
+                    <p class="sign-lede" id="scan-log" role="status">Opening the page. This takes a few seconds.</p>
+                    <div id="scan-error" role="alert" hidden>
+                        <p class="sign-lede" id="scan-error-msg"></p>
+                        <div class="cluster"><button type="button" class="btn" id="scan-again">Try again</button><a href="/screener/" class="btn btn-ghost">Another address</a></div>
+                    </div>
+                </div>
+                <NameTag name="" note="One page, nothing more" step={1} />
             </div>
         </section>
     </div>
@@ -47,16 +27,17 @@ const steps = [
 
 <script>
     import { getApiBaseUrl } from '../../lib/api-base';
+    import { reportHref } from '../../lib/runtime-address';
 
     const params = new URLSearchParams(window.location.search);
     let targetUrl = params.get('url') ?? '';
     targetUrl = targetUrl.trim();
 
-    const targetEl = document.getElementById('scan-target');
+    const titleEl = document.getElementById('scan-title');
+    const tag = document.querySelector<HTMLElement>('[data-name-tag]');
     const logEl = document.getElementById('scan-log');
     const errorEl = document.getElementById('scan-error');
     const errorMsgEl = document.getElementById('scan-error-msg');
-    const stepEls = Array.from(document.querySelectorAll<HTMLElement>('[data-step]'));
 
     function normalizeInput(raw: string): string {
         let value = raw.trim();
@@ -67,21 +48,6 @@ const steps = [
         return value;
     }
 
-    function setStep(activeId: string) {
-        let reachedActive = false;
-        for (const el of stepEls) {
-            const status = el.querySelector('[data-status]');
-            if (el.dataset.step === activeId) {
-                reachedActive = true;
-                el.classList.add('is-active');
-                if (status) status.textContent = 'Running';
-            } else if (!reachedActive) {
-                el.classList.add('is-done');
-                if (status) status.textContent = 'Done';
-            }
-        }
-    }
-
     function log(message: string) {
         if (logEl) logEl.textContent = message;
     }
@@ -90,11 +56,11 @@ const steps = [
         if (logEl) logEl.hidden = true;
         if (errorMsgEl) errorMsgEl.textContent = message;
         if (errorEl) errorEl.hidden = false;
-        for (const el of stepEls) {
-            el.classList.remove('is-active');
-            const status = el.querySelector('[data-status]');
-            if (status && status.textContent === 'Running') status.textContent = 'Failed';
+        if (titleEl) {
+            titleEl.textContent = 'That did not work';
+            titleEl.focus();
         }
+        if (tag) tag.dataset.step = '0';
     }
 
     async function run() {
@@ -103,38 +69,37 @@ const steps = [
             window.location.href = '/screener/';
             return;
         }
-        if (targetEl) targetEl.textContent = targetUrl;
+        const name = tag?.querySelector('[data-tag-name]');
+        if (name) name.textContent = targetUrl.replace(/^https?:\/\//i, '').replace(/\/$/, '');
 
         let apiBase = '';
         try {
             apiBase = getApiBaseUrl();
         } catch {
-            fail('The Screener is temporarily unavailable. Please try again later.');
+            fail('We are not answering right now. Try again in a moment.');
             return;
         }
 
         try {
-            setStep('fetch');
-            log('Fetching the page and measuring response time.');
-
             const res = await fetch(`${apiBase}/api/screener/scan`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ url: targetUrl }),
+                signal: AbortSignal.timeout(45_000),
             });
 
             const data = await res.json().catch(() => null);
 
             if (!res.ok || !data || !data.ok || !data.audit) {
-                const message = (data && data.message) || 'The site could not be reached or analyzed.';
+                const message = (data && data.message) || (res.status === 429 ? 'Too many checks from here. Wait a minute, then try again.' : 'We could not open that page. Check the address, or whether it lets visitors in.');
                 fail(message);
                 return;
             }
 
             const audit = data.audit;
 
-            setStep('report');
-            log('Scan complete. Opening the report.');
+            log('Done. Opening your report.');
+            if (tag) tag.dataset.step = '3';
 
             try {
                 sessionStorage.setItem('whyknot_audit_' + audit.scanId, JSON.stringify(audit));
@@ -146,12 +111,13 @@ const steps = [
             }
 
             setTimeout(() => {
-                window.location.href = '/screener/report/' + audit.scanId;
-            }, 400);
+                window.location.replace(reportHref(audit.scanId));
+            }, 700);
         } catch {
-            fail('The Screener could not be reached. Please try again later.');
+            fail(navigator.onLine === false ? 'You are offline. Connect, then try again.' : 'We are not answering right now. Try again in a moment.');
         }
     }
 
+    document.getElementById('scan-again')?.addEventListener('click', () => window.location.reload());
     run();
 </script>

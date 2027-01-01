@@ -40,15 +40,14 @@ const hasHonestEmailUsPage = (src: string): boolean => {
     return (
         /title="Email us \| WhyKnot"/.test(clean) &&
         !/title="Feedback/.test(clean) &&
-        /eyebrow="Email us"/.test(clean) &&
-        /title="Email us about what gets in the way\."/.test(clean) &&
+        // The heading asks the question now; the page still says at once that mail is the way.
+        /<h1>What got in your way\?<\/h1>/.test(clean) &&
         /email is the channel/i.test(clean) &&
         /no form on this page/i.test(clean) &&
         !/<form[\s>]/.test(clean) &&
-        /<a class="btn" href="mailto:hello@whyknot\.live\?subject=WhyKnot%20feedback">Email hello@whyknot\.live<\/a>/.test(clean) &&
-        /Nothing is sent until the message is sent there\./.test(clean) &&
-        /write to hello@whyknot\.live/.test(clean) &&
-        /Make it reproducible/.test(clean) &&
+        /<a class="btn btn-lg" href="mailto:hello@whyknot\.live\?subject=WhyKnot%20feedback">Email hello@whyknot\.live<\/a>/.test(clean) &&
+        /Nothing is sent before you send it there\./.test(clean) &&
+        /Tell us the address of the page, what you did, and what happened instead\./.test(clean) &&
         /Never include passwords, verification tokens or payment card details\./.test(clean) &&
         !/within \d+\s*(hours?|days?|working days?)/i.test(clean) &&
         !/guaranteed|we (will|always) reply/i.test(clean) &&

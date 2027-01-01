@@ -34,42 +34,42 @@ export type ListingOutcome =
 
 const BASE: Record<ListingState, ListingCopy> = {
     queued: {
-        eyebrow: 'In review',
-        headline: 'This launch is in the queue',
-        body: 'It is waiting for editorial review. The launch day below is the day it is reserved for.',
+        eyebrow: 'Being read',
+        headline: 'A person is reading it',
+        body: 'We write to the maker with a yes, or with a note on what to change.',
     },
     changes_requested: {
-        eyebrow: 'Changes requested',
-        headline: 'The reviewer asked for changes',
-        body: 'The note is in the maker\'s inbox. The listing opens once the changes are in.',
+        eyebrow: 'Needs a change',
+        headline: 'Nearly there',
+        body: 'Our reader sent the maker a note. Once the change is in, a person reads it again.',
     },
     approved: {
         eyebrow: 'Approved',
-        headline: 'This launch is approved',
-        body: 'The public page appears on the next site build. Until then this is the honest state.',
+        headline: 'We said yes',
+        body: 'Its page opens on its Monday at 00:00 UTC, and voting opens with it.',
     },
     rejected: {
-        eyebrow: 'Not accepted',
-        headline: 'This launch was not accepted',
-        body: 'The reviewer\'s reasons are with the maker. Nothing here is hidden from them.',
+        eyebrow: 'Not taken',
+        headline: 'We said no to this one',
+        body: 'The maker has our reasons by mail.',
     },
     unknown: {
-        eyebrow: 'Status unavailable',
-        headline: 'This listing cannot be shown yet',
-        body: 'We could not read a review status for it. Try again in a minute.',
+        eyebrow: 'Not clear',
+        headline: 'We cannot tell right now',
+        body: 'Its state did not come through. Try again in a minute.',
     },
 }
 
 const NOT_FOUND: ListingCopy = {
-    eyebrow: 'No listing',
+    eyebrow: 'Nothing here',
     headline: 'No launch at this address',
-    body: 'The link may be mistyped, or the listing may have been removed. You can still submit a launch.',
+    body: 'The link may be mistyped. If it is yours, sign in to see it: a launch that is still being read is shown to its maker only.',
 }
 
 export const ERROR: ListingCopy = {
-    eyebrow: 'Could not load',
-    headline: 'This listing did not load',
-    body: 'The launch service did not answer. The address is right; try again in a moment.',
+    eyebrow: 'No answer',
+    headline: 'This does not load right now',
+    body: 'We are not answering. Try again in a moment.',
 }
 
 /**
@@ -120,6 +120,12 @@ export function badgeVariant(state: string): string {
     return VARIANTS[state as ListingState] ?? VARIANTS.unknown
 }
 
+/** `Monday 4 January 2027`, or the stored words when they are not a day. */
+function dayInWords(stored: string): string {
+    const date = new Date(`${stored}T00:00:00Z`)
+    return Number.isNaN(date.valueOf()) ? stored : new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(date).replace(',', '')
+}
+
 /** The copy for a listing. Never says approved unless the stored status said so. */
 export function describeListing(listing: {
     slug: string
@@ -133,10 +139,10 @@ export function describeListing(listing: {
     const base = BASE[state]
     const slot =
         typeof listing.slotDate === 'string' && listing.slotDate.trim().length > 0
-            ? `Reserved for ${listing.slotDate.trim()}.`
+            ? `The day asked for: ${dayInWords(listing.slotDate.trim())}.`
             : ''
     const reviewReason = typeof listing.reviewReason === 'string' ? listing.reviewReason.trim() : ''
-    const reason = state === 'changes_requested' && reviewReason ? `Reviewer note: ${reviewReason}` : ''
+    const reason = state === 'changes_requested' && reviewReason ? `Our reader writes: ${reviewReason}` : ''
     return {
         state,
         copy: {

@@ -3,7 +3,7 @@
    lib/facets.ts; routes only resolve their slug. URLs never churn. */
 import Layout from '../layouts/Layout.astro';
 import Breadcrumbs from './Breadcrumbs.astro';
-import TaxonomyGrid from './TaxonomyGrid.astro';
+import SiteShelf from './SiteShelf.astro';
 import type { FacetDef } from '../lib/facets';
 import type { FlatSite } from '../lib/content';
 
@@ -30,12 +30,6 @@ const schema = {
 <Layout title={title} description={description} schema={schema} noindex={sites.length === 0} constrainContent>
     <div class="container section">
         <Breadcrumbs trail={[{ label: def.parentLabel, href: def.parentHref }, { label: def.crumb(value) }]} />
-        <TaxonomyGrid
-            eyebrow={def.eyebrow}
-            title={def.heading(value)}
-            description={description}
-            sites={sites}
-            emptyTitle={def.emptyTitle(value)}
-        />
+        <SiteShelf title={def.heading(value)} line={description} sites={sites} emptyTitle={def.emptyTitle(value)} />
     </div>
 </Layout>

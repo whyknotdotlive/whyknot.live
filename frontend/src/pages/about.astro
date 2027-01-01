@@ -1,22 +1,37 @@
 ---
+/* /about: why this exists, told along one cord: loose, looped, tied. */
 import Layout from '../layouts/Layout.astro';
-import SectionHeader from '../components/SectionHeader.astro';
-import HeroKnot from '../components/HeroKnot.astro';
+import Cord from '../components/Cord.astro';
+import Knot from '../components/Knot.astro';
+
+const TOLD = [
+    { d: 'M0 60 C200 60 300 20 520 34 S980 70 1280 56', title: 'The web is still full of wonderful places.', words: 'Somebody builds a globe that plays every radio station. Somebody draws a wind map of the whole earth. You will not meet them in a feed.' },
+    { d: 'M0 56 C300 56 700 96 690 40 C684 0 420 0 412 40 C402 100 900 64 1280 52', title: 'So a person goes and looks.', words: 'We open a site, use it and ask whether it was worth the click. If yes, we write down what it is and who made it. If we cannot tell, we do not list it. An empty shelf is better than an invented one.' },
+    { d: 'M0 52 C240 52 360 92 520 54 C680 16 840 6 856 46 C872 96 560 96 540 58 C520 16 720 8 812 40 C900 66 1060 62 1280 56', title: 'And makers hang up what they made.', words: 'Every Monday a new week opens. Everybody has one vote for each site. Nobody can buy a better place, and the result of a finished week stays as it is.' },
+];
 ---
-<Layout title="About WhyKnot" description="A curated directory for websites, creative tools and web experiences worth finding." constrainContent>
-    <article class="section stage-center">
-        <SectionHeader level={1} eyebrow="About" title="A better way to find the web."
-            description="WhyKnot is a curated directory for innovative websites, creative tools and web experiences." />
-        <HeroKnot size="md" static caption={null} />
-        <h2>Discovery with evidence</h2>
-        <p>Editorial judgment and automated screening serve different purposes. We explain both. A score is not a promise. A verified badge records domain ownership, not an endorsement.</p>
-        <h2>A place for makers</h2>
-        <p>Makers can submit a site and claim their profile. Every listing goes through review before it joins the library. An empty shelf is better than invented recommendations.</p>
-        <h2>Money stays separate</h2>
-        <p>Sponsored placements are labeled. Payment has no input into editorial scores or ranking.</p>
-        <div class="cluster">
-            <a class="btn" href="/submit/">Submit a site</a>
-            <a class="btn btn-ghost" href="/legal/methodology/">Read the methodology</a>
-        </div>
+
+<Layout title="About WhyKnot" description="Real websites worth a click, found and read by people. Why we do it and how." constrainContent>
+    <article class="section told">
+        <h1 class="container">Somebody has to look</h1>
+        {TOLD.map(({ d, title, words }) => (
+            <section>
+                <Cord d={d} h={100} size={18} />
+                <div class="container"><h2>{title}</h2><p>{words}</p></div>
+            </section>
+        ))}
+        <section class="told-end container">
+            <div class="told-knot" aria-hidden="true"><Knot /></div>
+            <div>
+                <h2>What we never do</h2>
+                <ul>
+                    <li>Sell a place in a list, a pick or a badge.</li>
+                    <li>Show a number we did not count.</li>
+                    <li>Say a site is good because its owner proved who they are.</li>
+                </ul>
+                <p>WhyKnot is run by Resquest by Jay Patel, India.</p>
+                <div class="cluster"><a class="btn btn-lg" href="/submit/">Show us your site</a><a class="btn btn-ghost" href="/legal/methodology/">Read the rules</a></div>
+            </div>
+        </section>
     </article>
 </Layout>

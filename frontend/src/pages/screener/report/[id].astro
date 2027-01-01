@@ -2,8 +2,8 @@
 import Layout from '../../../layouts/Layout.astro';
 import Breadcrumbs from '../../../components/Breadcrumbs.astro';
 
-const title = 'Audit Report | WhyKnot Screener';
-const description = 'A transparent technical audit with the evidence behind every score.';
+const title = 'Your report | WhyKnot';
+const description = 'What a stranger\'s browser finds on one page, and what to fix first.';
 
 // Static-only (owner: "keep it static or ssg but not ssr"). Report ids are
 // minted live at scan time and never known at build, so this route ships a
@@ -19,40 +19,39 @@ export async function getStaticPaths() {
 }
 ---
 
-<Layout title={title} description={description}>
-    <div class="screener-wrap">
-        <Breadcrumbs trail={[{ label: 'Home', href: '/' }, { label: 'Screener', href: '/screener/' }, { label: 'Report' }]} />
+<Layout title={title} description={description} noindex constrainContent>
+    <div class="container section">
+        <Breadcrumbs trail={[{ label: 'Check a site', href: '/screener/' }, { label: 'Report' }]} />
 
         <section class="report-shell" id="report-root" aria-labelledby="report-title">
             <div class="report-loading" id="report-loading">
-                <span class="pulse-dot" aria-hidden="true"></span>
-                <p>Loading the audit report.</p>
+                <p class="sign-lede" role="status">Opening the report.</p>
             </div>
 
             <div class="report-empty" id="report-empty" hidden>
                 <h1 id="report-title" class="report-empty-title">No report at this link</h1>
                 <p class="report-empty-desc">
-                    There is no saved scan with this link. Run the audit again to see fresh results.
+                    There is no saved scan with this link. Check the site again; it takes a few seconds.
                 </p>
                 <div class="cluster" style="justify-content: center">
-                    <a href="/screener/" class="btn btn-primary">Run a new scan</a>
-                    <a href="/discover/" class="btn btn-ghost">Browse the library instead</a>
+                    <a href="/screener/" class="btn btn-primary">Check a site</a>
+                    <a href="/discover/" class="btn btn-ghost">Open the library</a>
                 </div>
             </div>
 
             <div class="report-empty" id="report-unavailable" hidden>
                 <h1 class="report-empty-title">Report temporarily unavailable</h1>
                 <p class="report-empty-desc">
-                    We could not reach the saved reports just now. Try this link again in a little while, or run the audit again to see fresh results.
+                    Your link is fine, we are not. Open it again in a little while.
                 </p>
-                <a href="/screener/" class="btn btn-primary">Run a new scan</a>
+                <a href="/screener/" class="btn btn-primary">Check a site again</a>
             </div>
 
             <div class="report-body" id="report-body" hidden>
                 <header class="report-header">
                     <div class="report-header-main">
-                        <span class="screener-badge">WhyKnot Screener</span>
-                        <h1 id="report-title" class="report-title">
+                        <p class="report-when" id="report-when"></p>
+                        <h1 class="report-title">
                             <span id="report-domain"></span>
                         </h1>
                         <p class="report-url" id="report-url"></p>
@@ -69,11 +68,36 @@ export async function getStaticPaths() {
                     </div>
                 </header>
 
+                <section class="report-findings" aria-labelledby="report-findings-heading">
+                    <h2 id="report-findings-heading" class="report-section-title">Do these first</h2>
+                    <ul class="report-findings-list" id="report-findings"></ul>
+                </section>
+
+                <section class="report-scores" aria-labelledby="report-scores-heading">
+                    <h2 id="report-scores-heading" class="report-section-title">The numbers</h2>
+                    <div class="report-bars" id="report-bars"></div>
+                </section>
+
+                <section class="report-meta-grid" aria-labelledby="report-meta-heading">
+                    <h2 id="report-meta-heading" class="report-section-title">What we measured</h2>
+                    <dl class="report-meta" id="report-meta"></dl>
+                </section>
+
+                <section class="report-security" aria-labelledby="report-security-heading">
+                    <h2 id="report-security-heading" class="report-section-title">What protects your visitors</h2>
+                    <ul class="report-headers" id="report-headers"></ul>
+                </section>
+
+                <section class="report-tech" aria-labelledby="report-tech-heading">
+                    <h2 id="report-tech-heading" class="report-section-title">What it seems to be built with</h2>
+                    <div class="report-tech-list" id="report-tech"></div>
+                </section>
+
                 <section class="report-receipt" aria-labelledby="report-receipt-heading">
-                    <h2 id="report-receipt-heading" class="report-section-title">Receipt</h2>
+                    <h2 id="report-receipt-heading" class="report-section-title">A card to share</h2>
                     <p class="report-receipt-desc" id="report-receipt-desc">
-                        A screenshot-ready card drawn from this scan, in your browser. This report link
-                        works for three years — share the link, or download the card and post the PNG.
+                        Drawn in your browser. The link to this report
+                        works for three years.
                     </p>
                     <canvas
                         class="report-receipt-canvas"
@@ -88,42 +112,18 @@ export async function getStaticPaths() {
                             <button type="button" data-receipt-theme="light" aria-pressed="true">Light</button>
                             <button type="button" data-receipt-theme="dark" aria-pressed="false">Dark</button>
                         </div>
-                        <button type="button" class="btn btn-primary" data-receipt-download>Download PNG</button>
+                        <button type="button" class="btn btn-ghost" data-copy-link>Copy the link</button>
+                        <button type="button" class="btn btn-primary" data-receipt-download>Save the card</button>
                         <p class="report-receipt-status" data-receipt-status role="status" aria-live="polite"></p>
                     </div>
                     <noscript>
-                        <p class="report-receipt-desc">The receipt card is drawn with JavaScript. The scores below do not need it.</p>
+                        <p class="report-receipt-desc">This page needs JavaScript.</p>
                     </noscript>
                 </section>
 
-                <section class="report-scores" aria-labelledby="report-scores-heading">
-                    <h2 id="report-scores-heading" class="report-section-title">Scores</h2>
-                    <div class="report-bars" id="report-bars"></div>
-                </section>
-
-                <section class="report-meta-grid" aria-labelledby="report-meta-heading">
-                    <h2 id="report-meta-heading" class="report-section-title">Measurements</h2>
-                    <dl class="report-meta" id="report-meta"></dl>
-                </section>
-
-                <section class="report-security" aria-labelledby="report-security-heading">
-                    <h2 id="report-security-heading" class="report-section-title">Security Headers</h2>
-                    <ul class="report-headers" id="report-headers"></ul>
-                </section>
-
-                <section class="report-tech" aria-labelledby="report-tech-heading">
-                    <h2 id="report-tech-heading" class="report-section-title">Detected Stack</h2>
-                    <div class="report-tech-list" id="report-tech"></div>
-                </section>
-
-                <section class="report-findings" aria-labelledby="report-findings-heading">
-                    <h2 id="report-findings-heading" class="report-section-title">Findings</h2>
-                    <ul class="report-findings-list" id="report-findings"></ul>
-                </section>
-
                 <div class="report-cta">
-                    <a href="/screener/" class="btn btn-secondary">Scan another site</a>
-                    <a href="/submit/" class="btn btn-primary">Submit a launch</a>
+                    <a href="/screener/" class="btn btn-ghost">Check another site</a>
+                    <a href="/submit/" class="btn btn-primary">Hang it for a week</a>
                 </div>
             </div>
         </section>
@@ -132,10 +132,11 @@ export async function getStaticPaths() {
 
 <script>
     import { getApiBaseUrl } from '../../../lib/api-base';
+    import { readReportId, reportHref } from '../../../lib/runtime-address';
     import { CARD_PALETTES, isPng, type CardThemeName, type Measure } from '../../../lib/og-card';
     import { buildReceiptInput, clampScore, drawReceiptCard, isRenderableAudit, layoutReceiptCard, receiptFilename } from '../../../lib/screener-receipt';
 
-    const scanId = window.location.pathname.split('/').filter(Boolean).pop() ?? '';
+    const scanId = readReportId(window.location) ?? '';
 
     const loadingEl = document.getElementById('report-loading');
     const emptyEl = document.getElementById('report-empty');
@@ -205,9 +206,20 @@ export async function getStaticPaths() {
         // M1: the non-expiring promise is only made for a scan the backend
         // actually persisted; anything else says plainly that it may vanish.
         if (receiptDescEl) {
-            receiptDescEl.textContent = persisted ? 'A screenshot-ready card drawn from this scan, in your browser. This report link works for three years — share the link, or download the card and post the PNG.' : 'A screenshot-ready card drawn from this scan, in your browser. This report was not saved to its link, so it may vanish — download the card or copy these results to keep them.';
+            receiptDescEl.textContent = persisted ? 'Drawn in your browser. The link to this report works for three years.' : 'Drawn in your browser. This report was not saved, so it may vanish when you close the page. Keep the card.';
         }
 
+        const whenEl = document.getElementById('report-when');
+        const when = new Date(audit.timestamp);
+        if (whenEl && !Number.isNaN(when.valueOf())) whenEl.textContent = `Checked ${new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).format(when)}`;
+        const copyLink = document.querySelector<HTMLButtonElement>('[data-copy-link]');
+        if (copyLink) {
+            copyLink.hidden = !persisted;
+            copyLink.addEventListener('click', async () => {
+                const done = await navigator.clipboard.writeText(window.location.origin + reportHref(audit.scanId)).then(() => true, () => false);
+                setReceiptStatus(done ? 'Link copied.' : 'Copy the address at the top of the browser.');
+            });
+        }
         if (domainEl) domainEl.textContent = audit.domain;
         if (urlEl) urlEl.textContent = audit.url;
         // m3: print and ring the overall with the card's clamp, never raw.
@@ -222,10 +234,10 @@ export async function getStaticPaths() {
         }
 
         const bars: Array<[string, number]> = [
-            ['Performance', audit.scores.performance],
-            ['Accessibility', audit.scores.accessibility],
-            ['Best Practices', audit.scores.bestPractices],
-            ['SEO', audit.scores.seo],
+            ['Speed', audit.scores.performance],
+            ['Access', audit.scores.accessibility],
+            ['Good practice', audit.scores.bestPractices],
+            ['Search', audit.scores.seo],
         ];
         if (barsEl) {
             for (const [label, value] of bars) {
@@ -264,7 +276,7 @@ export async function getStaticPaths() {
         if (headersEl) {
             for (const h of audit.security.headers) {
                 const li = el('li', `report-header report-header--${h.status}`);
-                li.appendChild(el('span', 'report-header-status', h.status));
+                li.appendChild(el('span', 'report-header-status', { pass: 'There', warning: 'Weak', fail: 'Missing' }[h.status]));
                 li.appendChild(el('span', 'report-header-name', h.name));
                 if (h.value) li.appendChild(el('span', 'report-header-value', h.value));
                 headersEl.appendChild(li);
@@ -273,7 +285,7 @@ export async function getStaticPaths() {
 
         if (techEl) {
             if (audit.techStack.length === 0) {
-                techEl.appendChild(el('p', 'report-tech-empty', 'No common technologies detected.'));
+                techEl.appendChild(el('p', 'report-tech-empty', 'Nothing it shows by itself.'));
             } else {
                 for (const t of audit.techStack) {
                     const chip = el('span', 'report-tech-chip');
@@ -286,12 +298,14 @@ export async function getStaticPaths() {
 
         if (findingsEl) {
             if (audit.findings.length === 0) {
-                findingsEl.appendChild(el('p', 'report-findings-empty', 'No issues found. Every check passed.'));
+                findingsEl.appendChild(el('p', 'report-findings-empty', 'Nothing. Every check passed.'));
             } else {
-                for (const f of audit.findings) {
+                const order = { high: 0, medium: 1, low: 2, pass: 3 };
+                const words = { high: 'First', medium: 'Soon', low: 'Later', pass: 'Good' };
+                for (const f of [...audit.findings].sort((a, b) => order[a.severity] - order[b.severity])) {
                     const li = el('li', `report-finding report-finding--${f.severity}`);
                     const head = el('div', 'report-finding-head');
-                    head.appendChild(el('span', 'report-finding-sev', f.severity));
+                    head.appendChild(el('span', 'report-finding-sev', words[f.severity]));
                     head.appendChild(el('span', 'report-finding-title', f.title));
                     li.appendChild(head);
                     li.appendChild(el('p', 'report-finding-desc', f.description));
@@ -313,7 +327,7 @@ export async function getStaticPaths() {
     // Receipt card (T-080): drawn from the same audit payload, in this tab, on the
     // shared 1200x630 frame. The card's own light/dark theme is independent of the
     // page theme, exactly as on /tools/og-card.
-    const RECEIPT_SANS = '"Outfit", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+    const RECEIPT_SANS = '"Onest", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
     const RECEIPT_MONO = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace';
     let receiptTheme: CardThemeName = 'light';
     let receiptAudit: Audit | null = null;
@@ -326,7 +340,7 @@ export async function getStaticPaths() {
             ctx.font = `${weight} ${size}px ${RECEIPT_SANS}`;
             return ctx.measureText(text).width;
         };
-        const reportUrl = `${window.location.host}${window.location.pathname}`;
+        const reportUrl = `${window.location.host}${reportHref(receiptAudit.scanId)}`;
         const input = buildReceiptInput(receiptAudit, reportUrl);
         const layout = layoutReceiptCard(input, measure);
         drawReceiptCard(ctx, layout, CARD_PALETTES[receiptTheme], { fonts: { sans: RECEIPT_SANS, mono: RECEIPT_MONO } });
