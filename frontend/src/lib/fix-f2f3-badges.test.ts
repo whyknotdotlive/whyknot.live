@@ -146,7 +146,7 @@ describe('F2F3-1 badges: known slug swaps in its own cards at runtime', () => {
         const scriptAt = page.lastIndexOf('<script')
         assert.ok(scriptAt > 0, 'runtime script present')
         const script = page.slice(scriptAt)
-        assert.match(script, /buildScoreBadgeHtml/, 'score snippets built in the runtime path')
+        assert.match(script, /buildListedBadgeHtml/, 'listed snippets built in the runtime path (was the score badge; entries have no score now)')
         assert.match(script, /buildRankBadgeHtml/, 'rank snippets built in the runtime path')
         assert.match(script, /data-context-note/, 'known path paints the Badges-for note')
     })

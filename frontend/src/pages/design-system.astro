@@ -84,7 +84,7 @@ const typeScale = [
 // Living inventory: every product primitive rendered with real collection data
 const showcaseSites = (await getCollection('sites'))
  .map((entry) => ({ slug: entry.id, ...entry.data, ...domainClaimState(entry.data) }))
- .sort((a, b) => b.score - a.score);
+ .sort((a, b) => a.name.localeCompare(b.name));
 const showcaseLaunches = (await getCollection('launches'))
  .map((entry) => ({ slug: entry.id, ...entry.data }))
  .sort((a, b) => a.rank - b.rank);
@@ -1165,7 +1165,6 @@ const showcaseCollections = (await getCollection('collections'))
  <div class="leaderboard ds-mt-5">
  {showcaseSites.slice(0, 3).map((site) => (
  <a class="leaderboard-row" href={`/sites/${site.slug}`}>
- <ScoreRing score={site.score} size="sm" />
  <span class="leaderboard-main"><strong>{site.name}</strong><span>{site.tagline}</span></span>
  </a>
  ))}

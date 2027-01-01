@@ -74,7 +74,7 @@ describe('FACET_CONFIGS', () => {
         assert.equal(FACET_CONFIGS.categories.pageTitle('Design'), 'Design websites worth exploring | WhyKnot');
         assert.equal(
             FACET_CONFIGS.categories.description('Design'),
-            'Exceptional design websites, tools, and digital experiences: curated and scored by WhyKnot.',
+            'Exceptional design websites, tools, and digital experiences: picked by a person at WhyKnot.',
         );
         assert.equal(FACET_CONFIGS.categories.crumb('Design'), 'Design');
         assert.equal(FACET_CONFIGS.categories.emptyTitle('Design'), 'No design sites yet');
@@ -83,7 +83,7 @@ describe('FACET_CONFIGS', () => {
         assert.equal(FACET_CONFIGS.intent.pageTitle('Hiring'), 'Websites for Hiring | WhyKnot');
         assert.equal(
             FACET_CONFIGS.intent.description('Hiring'),
-            'Exceptional websites picked for one intent: Hiring. Curated and scored by WhyKnot.',
+            'Exceptional websites picked for one intent: Hiring. Picked by a person at WhyKnot.',
         );
         assert.equal(FACET_CONFIGS.intent.crumb('Hiring'), 'Intent: Hiring');
         assert.equal(FACET_CONFIGS.intent.emptyTitle('Hiring'), 'Nothing here yet');
@@ -92,7 +92,7 @@ describe('FACET_CONFIGS', () => {
         assert.equal(FACET_CONFIGS.industries.pageTitle('Fintech'), 'Fintech industry websites | WhyKnot');
         assert.equal(
             FACET_CONFIGS.industries.description('Fintech'),
-            'Exceptional websites in Fintech: curated and scored by WhyKnot.',
+            'Exceptional websites in Fintech: picked by a person at WhyKnot.',
         );
         assert.equal(FACET_CONFIGS.industries.crumb('Fintech'), 'Industry: Fintech');
         assert.equal(FACET_CONFIGS.industries.emptyTitle('Fintech'), 'Nothing here yet');
@@ -102,7 +102,7 @@ describe('FACET_CONFIGS', () => {
         assert.equal(FACET_CONFIGS.styles.pageTitle('Brutalist'), 'Brutalist style websites | WhyKnot');
         assert.equal(
             FACET_CONFIGS.styles.description('Brutalist'),
-            'Websites with exceptional brutalist design: curated and scored by WhyKnot.',
+            'Websites with exceptional brutalist design: picked by a person at WhyKnot.',
         );
         assert.equal(FACET_CONFIGS.styles.crumb('Brutalist'), 'Style: Brutalist');
         assert.equal(FACET_CONFIGS.styles.emptyTitle('Brutalist'), 'Nothing here yet');

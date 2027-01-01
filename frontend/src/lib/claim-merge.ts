@@ -89,18 +89,18 @@ export function isLapsedVerification(row: {
 }
 
 /**
- * Score order with lapsed-verification rows after every current row, so a ranked
- * surface never podiums an expired/stale/failed profile above a current one.
- * Score still decides inside each group; `tiebreak` decides equal scores.
+ * The order of every library list: entries whose owner check is current or was never asked for come
+ * first, then those whose check has lapsed. Inside each group the newest entry leads, then the name.
+ * No measurement and no payment takes part.
  */
-export function rankByScoreTrustFirst<
-    T extends { score: number; verified: boolean; verifyState?: ClaimVerifyState },
->(rows: readonly T[], tiebreak?: (a: T, b: T) => number): T[] {
+export function newestTrustFirst<
+    T extends { publishedAt: Date; name: string; verified: boolean; verifyState?: ClaimVerifyState },
+>(rows: readonly T[]): T[] {
     return [...rows].sort(
         (a, b) =>
             Number(isLapsedVerification(a)) - Number(isLapsedVerification(b)) ||
-            b.score - a.score ||
-            (tiebreak?.(a, b) ?? 0),
+            b.publishedAt.valueOf() - a.publishedAt.valueOf() ||
+            a.name.localeCompare(b.name),
     )
 }
 

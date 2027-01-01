@@ -87,16 +87,16 @@ const ORDERING_SPANS: OrderingSpan[] = [
         to: '(a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0)',
     },
     {
-        label: 'site score order (frontend/src/lib/content.ts:87-97)',
-        file: './content.ts',
-        from: 'export async function getFlatSites',
-        to: 'const rows = await loadSiteRows',
+        label: 'library order (frontend/src/lib/claim-merge.ts)',
+        file: './claim-merge.ts',
+        from: 'export function newestTrustFirst',
+        to: 'a.name.localeCompare(b.name),',
     },
     {
-        label: 'site score order after claims (frontend/src/lib/content.ts:100-102)',
+        label: 'library loader (frontend/src/lib/content.ts)',
         file: './content.ts',
-        from: 'const claims = await approvedClaims();',
-        to: 'applyVerifiedClaims([], merged, claims).sites.sort((a, b) => b.score - a.score);',
+        from: 'export async function getFlatSites',
+        to: 'return newestTrustFirst(claims ? applyVerifiedClaims([], merged, claims).sites : merged);',
     },
     {
         label: 'stored launch rank order (frontend/src/lib/content.ts:138-145)',
@@ -183,12 +183,6 @@ const ORDERING_SPANS: OrderingSpan[] = [
         to: 'winners.set(key, launch);',
     },
     {
-        label: 'trending score order (frontend/src/pages/trending/index.astro:12-14)',
-        file: '../pages/trending/index.astro',
-        from: 'const sites = await getFlatSites();',
-        to: 'const ranked = rankByScoreTrustFirst(sites, (a, b) => a.name.localeCompare(b.name));',
-    },
-    {
         label: 'sites index order (frontend/src/pages/sites/index.astro:17-19)',
         file: '../pages/sites/index.astro',
         from: 'const ordered = [...sites].sort(',
@@ -198,7 +192,7 @@ const ORDERING_SPANS: OrderingSpan[] = [
         label: 'discover board order (frontend/src/lib/discover.ts:25-28)',
         file: './discover.ts',
         from: 'export async function loadDiscoverBoard',
-        to: 'return rankByScoreTrustFirst(sites).slice(0, DISCOVER_CARD_LIMIT);',
+        to: 'return newestTrustFirst(sites).slice(0, DISCOVER_CARD_LIMIT);',
     },
     {
         label: 'alternatives order (frontend/src/lib/alternatives.ts:80-85)',
@@ -213,21 +207,21 @@ const ORDERING_SPANS: OrderingSpan[] = [
         to: 'b.number - a.number)',
     },
     {
-        label: 'discover client-side sort (frontend/src/pages/discover/index.astro:127-132)',
-        file: '../pages/discover/index.astro',
+        label: 'library client-side sort (frontend/src/components/LibraryBody.astro)',
+        file: '../components/LibraryBody.astro',
         from: 'visible.sort((a, b) => {',
-        to: "return Number(b.getAttribute('data-score')) - Number(a.getAttribute('data-score'));",
+        to: "new Date(a.getAttribute('data-published') ?? '').valueOf() || byName;",
+    },
+    {
+        label: 'home shelf order (frontend/src/components/HomeBody.astro)',
+        file: '../components/HomeBody.astro',
+        from: 'const shelf = [...sites]',
+        to: '.slice(0, 5);',
     },
     {
         label: 'rss order (frontend/src/lib/rss-feed.ts:17)',
         file: './rss-feed.ts',
         from: 'const ordered = [...sites].sort',
-        to: '(a, b) => b.publishedAt.valueOf() - a.publishedAt.valueOf()',
-    },
-    {
-        label: 'new-sites order (frontend/src/pages/new/index.astro:12)',
-        file: '../pages/new/index.astro',
-        from: 'const sites = (await getFlatSites()).sort',
         to: '(a, b) => b.publishedAt.valueOf() - a.publishedAt.valueOf()',
     },
     {

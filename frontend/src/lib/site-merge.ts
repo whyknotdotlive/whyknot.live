@@ -7,8 +7,8 @@
  * API row into something a page can render, so the rules are testable without Astro and without
  * a network:
  *
- * - a row needs a slug, a name, a URL, an overall score, a performance score and a scan day.
- *   Anything less cannot be an audited profile, so it is dropped rather than half-rendered;
+ * - a row needs a slug, a name, a web address and a day. Measurements are carried when they are
+ *   there; an entry a person added by hand has none, and no page prints them;
  * - a row that normalises to the host of a checked-in site updates that site in place: the
  *   editorial fields (name, tagline, url, category) stay the editor's, and every measured field
  *   (the four scores, the composite, the scan day, the technology list when the editor left it
@@ -68,8 +68,8 @@ export interface PublicSite {
     tagline: string | null
     category: string | null
     stack: string[]
-    score: number
-    performance: number
+    score: number | null
+    performance: number | null
     accessibility: number | null
     seo: number | null
     bestPractices: number | null
@@ -96,8 +96,8 @@ export interface SiteLike {
     type: string
     category: string
     accent: 'coral' | 'blue' | 'green' | 'yellow'
-    score: number
-    performance: number
+    score: number | null
+    performance: number | null
     accessibility?: number | null
     seo?: number | null
     bestPractices?: number | null
@@ -135,7 +135,7 @@ function day(value: unknown): Date | null {
  * One API row to one validated site, or null when it must not be shown.
  *
  * Everything required here is something the profile page actually states, so a row that cannot
- * state it is refused: a page with no score would have to invent one.
+ * state it is refused.
  */
 export function parseSiteRow(raw: unknown): PublicSite | null {
     if (!raw || typeof raw !== 'object') return null
@@ -143,10 +143,8 @@ export function parseSiteRow(raw: unknown): PublicSite | null {
     const slug = text(row.slug)
     const name = text(row.name)
     const url = text(row.url)
-    const overall = score(row.score)
-    const performance = score(row.performance)
-    const scannedAt = day(row.scannedAt)
-    if (!slug || !name || !url || overall === null || performance === null || !scannedAt) return null
+    const scannedAt = day(row.scannedAt) ?? day(row.addedAt)
+    if (!slug || !name || !url || !scannedAt) return null
     if (!isHttpUrl(url)) return null
     const stack = Array.isArray(row.stack)
         ? row.stack.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
@@ -158,8 +156,8 @@ export function parseSiteRow(raw: unknown): PublicSite | null {
         tagline: text(row.tagline),
         category: text(row.category),
         stack,
-        score: overall,
-        performance,
+        score: score(row.score),
+        performance: score(row.performance),
         accessibility: score(row.accessibility),
         seo: score(row.seo),
         bestPractices: score(row.bestPractices),
@@ -252,8 +250,8 @@ export function mergeSiteRows(curated: SiteLike[], rows: unknown[]): SiteLike[] 
         byHost.delete(host)
         return {
             ...entry,
-            score: row.score,
-            performance: row.performance,
+            score: row.score ?? entry.score,
+            performance: row.performance ?? entry.performance,
             accessibility: row.accessibility ?? entry.accessibility,
             seo: row.seo ?? entry.seo,
             bestPractices: row.bestPractices ?? entry.bestPractices,

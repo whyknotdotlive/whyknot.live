@@ -3,7 +3,7 @@
  * paste into their own sites. Pure functions so every variant is testable.
  *
  * Rules honored:
- * - C3: badges reflect score/rank/editorial state only. Nothing here is sold.
+ * - C3: badges reflect listing, rank and editorial state only. Nothing here is sold.
  * - Zero-JS: pure HTML + CSS. The 'auto' theme uses a prefers-color-scheme
  *   media query inside the snippet — no script, works in plain HTML.
  * - UTM on every outbound link so embed click-throughs are measurable.
@@ -11,10 +11,9 @@
 export type EmbedSize = 'sm' | 'md' | 'lg'
 export type EmbedTheme = 'light' | 'dark' | 'auto'
 
-export interface EmbedScoreInput {
+export interface EmbedListedInput {
     slug: string
     name: string
-    score: number
 }
 
 export interface EmbedVerifiedInput {
@@ -114,12 +113,12 @@ function badgeLink(cls: string, kind: 'sites' | 'launches', slug: string): strin
     return `<a href="${escapeHtml(embedProfileUrl(kind, slug))}" class="${cls}" target="_blank" rel="noopener noreferrer">`
 }
 
-/** Score badge — every scored site can embed this one. */
-export function buildScoreBadgeHtml(input: EmbedScoreInput, opts: EmbedOptions = {}): string {
+/** Listed badge: every site in the library can use this one. It says so and nothing more. */
+export function buildListedBadgeHtml(input: EmbedListedInput, opts: EmbedOptions = {}): string {
     const size = opts.size ?? 'md'
     const theme = opts.theme ?? 'auto'
-    const cls = badgeClass('wk-embed-score-', input.slug)
-    const inner = `<span class="wk-embed-accent">${input.score}</span> <span class="wk-embed-muted">WhyKnot score</span>`
+    const cls = badgeClass('wk-embed-listed-', input.slug)
+    const inner = `<span class="wk-embed-muted">Found on</span> <span class="wk-embed-accent">WhyKnot</span>`
     return `${badgeStyle(cls, size, theme)}\n${badgeLink(cls, 'sites', input.slug)}${inner}</a>`
 }
 

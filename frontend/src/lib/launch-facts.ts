@@ -3,8 +3,8 @@
  * "Move facts row beside the title on desktop, 2 columns").
  *
  * One place decides which facts exist, so the page cannot print a label with
- * nothing beside it. A launch with no audited site simply has no score row -
- * it does not get a dash, and it never gets a per-launch traffic number
+ * nothing beside it. A launch with no library entry simply has no
+ * category row - it does not get a dash, and it never gets a per-launch traffic number
  * (page views are one public total on /stats, Jay, 5 Dec 2026).
  */
 import type { FlatLaunch, FlatSite } from './content';
@@ -39,7 +39,7 @@ export interface LaunchFactContext {
 
 export function launchFacts(
     launch: Pick<FlatLaunch, 'votes' | 'comments' | 'publishedAt'> & { submittedAt?: Date | null },
-    site: Pick<FlatSite, 'slug' | 'category' | 'score'> | undefined,
+    site: Pick<FlatSite, 'slug' | 'category'> | undefined,
     formatDate: (value: Date | string) => string,
     context: LaunchFactContext = {},
 ): FactRow[] {
@@ -71,7 +71,6 @@ export function launchFacts(
 
     if (site) {
         rows.push({ label: 'Category', value: site.category, href: `/sites/${site.slug}/` });
-        rows.push({ label: 'WhyKnot score', value: `${site.score}/100`, href: `/sites/${site.slug}/` });
     }
 
     return rows;

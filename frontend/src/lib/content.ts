@@ -5,6 +5,7 @@ import { fetchIssueRows, mergeIssues, parseArchiveIssues, type ArchiveIssue } fr
 import {
     applyVerifiedClaims,
     fetchApprovedClaims,
+    newestTrustFirst,
     parseApprovedClaim,
     type ApprovedClaim,
     type ClaimVerifyState,
@@ -114,8 +115,7 @@ export async function getFlatSites(deps: SiteSourceDeps = {}): Promise<FlatSite[
                 verifyState: (claimState.verified ? 'verified' : 'unverified') as ClaimVerifyState,
                 origin: 'editor' as const,
             };
-        })
-        .sort((a, b) => b.score - a.score);
+        });
 
     // A scanned site is a stored row (backend/src/utils/sites.ts); the checked-in collection is
     // the editor's copy. Merge keeps the editorial fields and takes the measured ones
@@ -133,8 +133,7 @@ export async function getFlatSites(deps: SiteSourceDeps = {}): Promise<FlatSite[
     );
 
     const claims = await approvedClaims();
-    if (!claims) return merged.sort((a, b) => b.score - a.score);
-    return applyVerifiedClaims([], merged, claims).sites.sort((a, b) => b.score - a.score);
+    return newestTrustFirst(claims ? applyVerifiedClaims([], merged, claims).sites : merged);
 }
 
 /**
@@ -258,7 +257,7 @@ export function launchesForMaker(launches: FlatLaunch[], handle: string): FlatLa
 export { facetTerms, sitesForFacet, type SiteFacetKey, type TaxonomyTerm } from './facet-terms';
 export { stackTerms, sitesForStack } from './stack-terms';
 
-/** Same-category first, then top-scored remainder. */
+/** Same category first, then the newest of the rest. */
 export function similarSites(sites: FlatSite[], current: FlatSite, count = 3): FlatSite[] {
     const others = sites.filter((site) => site.slug !== current.slug);
     const sameCategory = others.filter((site) => site.category === current.category);

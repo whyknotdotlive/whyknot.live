@@ -11,7 +11,6 @@ function site(overrides: Partial<SchemaSite> = {}): SchemaSite {
         category: 'Project tools',
         type: 'Website',
         stack: ['Next.js', 'Vercel'],
-        score: 91,
         performance: 88,
         accessibility: 94,
         seo: 92,
@@ -46,11 +45,6 @@ describe('siteSchemaGraph', () => {
         assert.strictEqual(application.mainEntityOfPage, 'https://www.whyknot.live/sites/linear.app')
         assert.strictEqual(application.datePublished, '2026-12-03')
 
-        const rating = application.aggregateRating as Record<string, unknown>
-        assert.strictEqual(rating['@type'], 'AggregateRating')
-        assert.strictEqual(rating.ratingValue, 91)
-        assert.strictEqual(rating.bestRating, 100)
-
         const breadcrumb = node(schema, 'BreadcrumbList')
         const items = breadcrumb.itemListElement as Array<Record<string, unknown>>
         assert.deepStrictEqual(
@@ -82,8 +76,9 @@ describe('siteSchemaGraph', () => {
         assert.deepStrictEqual(priced.offers, { '@type': 'Offer', price: 12, priceCurrency: 'EUR' })
     })
 
-    it('emits no rating when there is no measured score', () => {
-        const application = node(siteSchemaGraph(site({ score: null, performance: null })), 'WebApplication')
+    // Changed with the library: entries carry no score, so a rating would be one nobody gave.
+    it('never emits a rating, measured or not', () => {
+        const application = node(siteSchemaGraph(site()), 'WebApplication')
         assert.strictEqual('aggregateRating' in application, false)
     })
 
@@ -109,20 +104,18 @@ describe('siteFaqPairs', () => {
         assert.strictEqual(second.answer, 'Linear uses Next.js and Vercel.')
     })
 
-    it('asks how it scored when there is no technology list, and the answer is true', () => {
+    it('tells the day it came in when there is no technology list, and never a score', () => {
         const [first, second] = siteFaqPairs(site({ stack: [] }))
         assert.strictEqual(first.question, 'What is the Linear website?')
-        assert.strictEqual(second.question, 'How did Linear score?')
-        assert.match(second.answer, /91 out of 100 overall/)
-        assert.match(second.answer, /performance 88 out of 100/)
-        assert.match(second.answer, /accessibility 94 out of 100/)
+        assert.strictEqual(second.question, 'When did Linear come into the library?')
         assert.match(second.answer, /2026-12-03/)
+        assert.doesNotMatch(second.answer, /score|out of 100/)
     })
 
     it('does not emit the same pair on two different sites', () => {
         const withTech = siteFaqPairs(site({ name: 'Linear', slug: 'linear.app' }))
         const withoutTech = siteFaqPairs(
-            site({ slug: 'calm.example', name: 'Calm', url: 'https://calm.example/', stack: [], score: 71 }),
+            site({ slug: 'calm.example', name: 'Calm', url: 'https://calm.example/', stack: [] }),
         )
         assert.notDeepStrictEqual(withTech, withoutTech)
         assert.notStrictEqual(withTech[0].answer, withoutTech[0].answer)
@@ -134,7 +127,7 @@ describe('siteFaqPairs', () => {
         const [first, second] = siteFaqPairs(site({ tagline: null, stack: [] }))
         assert.strictEqual(first.question, 'What is the Linear website?')
         assert.match(first.answer, /Project tools/)
-        assert.strictEqual(second.question, 'How did Linear score?')
+        assert.strictEqual(second.question, 'When did Linear come into the library?')
         for (const pair of [first, second]) {
             assert.strictEqual(/undefined|null|NaN/.test(pair.answer), false, pair.answer)
         }
@@ -148,7 +141,6 @@ describe('siteFaqPairs', () => {
             tagline: null,
             category: null,
             stack: [],
-            score: null,
         })
         assert.strictEqual(pairs.length, 2)
         assert.strictEqual(pairs[0].question, 'Where is Bare listed?')

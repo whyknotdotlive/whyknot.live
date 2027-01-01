@@ -19,8 +19,14 @@ const titlePages = [
     'collections/[slug]', 'legal/methodology', 'badges', 'payment/success', 'payment/failure',
 ];
 
+// A page may write its own <h1>, or hand its whole body to one component that does: the redesign
+// composes each page by hand instead of with one shared header.
 const hasPageLevelHeading = (source: string): boolean =>
-    /<SectionHeader\s+level=\{1\}/.test(stripAstroComments(source));
+    /<SectionHeader\s+level=\{1\}|<h1[\s>]/.test(stripAstroComments(source));
+const withBodyParts = (source: string): string =>
+    source + [...source.matchAll(/from ['"][./]+\/components\/(\w+)\.astro['"]/g)]
+        .filter(([, name]) => !['Layout', 'SectionHeader'].includes(name))
+        .map(([, name]) => read(`src/components/${name}.astro`)).join('\n');
 
 const isRealNonRedirectPage = (source: string): boolean => {
     const clean = stripAstroComments(source);
@@ -83,13 +89,14 @@ const excludesDesignSystemFromIndexing = (designSystem: string, sitemap: string)
 describe('public repair contracts', () => {
     for (const page of titlePages) {
         it(`${page} explicitly renders a page-level heading`, () => {
-            assert.strictEqual(hasPageLevelHeading(read(`src/pages/${page}.astro`)), true);
+            assert.strictEqual(hasPageLevelHeading(withBodyParts(read(`src/pages/${page}.astro`))), true);
         });
     }
 
     it('negative control: commented or level-2 SectionHeader fails the heading guard', () => {
         assert.strictEqual(hasPageLevelHeading('<!-- <SectionHeader level={1} /> -->'), false);
         assert.strictEqual(hasPageLevelHeading('<SectionHeader level={2} title="x" />'), false);
+        assert.strictEqual(hasPageLevelHeading('<!-- <h1>x</h1> --><h2>y</h2>'), false);
     });
 
     for (const page of ['about', 'contact', 'blog', 'careers', 'status', 'feedback']) {

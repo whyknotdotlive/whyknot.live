@@ -10,7 +10,7 @@ import { isCurrentlyVerified, type ClaimVerifyState } from '../lib/claim-merge';
 export interface MapSite {
     slug: string;
     name: string;
-    score: number;
+    score: number | null;
     verified: boolean;
     /** Effective badge state when the caller carries one; derived from the boolean otherwise. */
     verifyState?: ClaimVerifyState;
@@ -26,7 +26,7 @@ const nodes = sites.slice(0, 48);
 // verified node earns the teal treatment and the HUD count.
 const verifiedCount = nodes.filter((s) => isCurrentlyVerified(s)).length;
 const payload = JSON.stringify(
-    nodes.map((s) => [s.slug, Math.round(s.score), isCurrentlyVerified(s) ? 1 : 0])
+    nodes.map((s) => [s.slug, Math.round(s.score ?? 0), isCurrentlyVerified(s) ? 1 : 0])
 );
 ---
 

@@ -17,7 +17,6 @@ import { slugify } from './slug'
 export interface AlternativeCandidate {
     slug: string
     name: string
-    score: number
     category?: string | null
     stack?: readonly string[]
 }

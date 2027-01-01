@@ -15,11 +15,6 @@ function makeSite(overrides: Partial<SiteReportInput> = {}): SiteReportInput {
         url: 'https://linear.app',
         type: 'product',
         category: 'Project Tools',
-        score: 94,
-        performance: 97,
-        accessibility: 95,
-        seo: 100,
-        bestPractices: 96,
         verified: true,
         verifyState: 'verified',
         audience: 'Product teams',
@@ -53,7 +48,7 @@ describe('buildSiteReportMarkdown', () => {
         const md = buildSiteReportMarkdown(makeSite());
         assert.ok(md.includes('# Linear'));
         assert.ok(md.includes('> Purpose-built tool for planning and building products.'));
-        assert.ok(md.includes('- **WhyKnot score:** 94/100'));
+        assert.doesNotMatch(md, /score|\/100|awaiting scan/i, 'library entries carry no scores');
         assert.ok(md.includes('- **Verification:** verified (domain ownership)'));
         assert.ok(md.includes('- **Audience:** Product teams'));
         assert.ok(md.includes('- **Business model:** SaaS'));
@@ -70,12 +65,9 @@ describe('buildSiteReportMarkdown', () => {
         }
     });
 
-    it('omits optional fields when absent and falls back to awaiting scan', () => {
+    it('omits optional fields when absent', () => {
         const md = buildSiteReportMarkdown(
             makeSite({
-                accessibility: null,
-                seo: undefined,
-                bestPractices: null,
                 verified: false,
                 verifyState: undefined,
                 audience: undefined,
@@ -84,9 +76,6 @@ describe('buildSiteReportMarkdown', () => {
                 publishedAt: '2026-10-01',
             }),
         );
-        assert.ok(md.includes('- **Accessibility:** awaiting scan'));
-        assert.ok(md.includes('- **SEO:** awaiting scan'));
-        assert.ok(md.includes('- **Best practices:** awaiting scan'));
         assert.ok(md.includes('- **Verification:** unverified'));
         assert.ok(md.includes('- **Added:** 2026-10-01'));
         assert.ok(!md.includes('**Audience:**'));

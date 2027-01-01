@@ -7,11 +7,6 @@ export interface LlmsFullSite {
     url: string;
     type: string;
     category: string;
-    score: number;
-    performance: number;
-    accessibility?: number | null;
-    seo?: number | null;
-    bestPractices?: number | null;
     verified: boolean;
     verifyState?: ClaimVerifyState;
     audience?: string;
@@ -52,11 +47,6 @@ export function buildLlmsFullTxt(sites: readonly LlmsFullSite[]): string {
             '',
             `- URL: ${safeInlineText(site.url)}`,
             `- Type: ${safeInlineText(site.type)} / Category: ${safeInlineText(site.category)}`,
-            `- WhyKnot score: ${site.score}/100 (editorial + automated screening)`,
-            `- Performance: ${site.performance}/100`,
-            `- Accessibility: ${site.accessibility ?? 'awaiting scan'}`,
-            `- SEO: ${site.seo ?? 'awaiting scan'}`,
-            `- Best practices: ${site.bestPractices ?? 'awaiting scan'}`,
             `- Verification: ${safeInlineText(verificationLine(site))}`,
             ...(site.audience ? [`- Audience: ${safeInlineText(site.audience)}`] : []),
             ...(site.businessModel ? [`- Business model: ${safeInlineText(site.businessModel)}`] : []),

@@ -78,7 +78,7 @@ const schema = {
             <h1 style="margin: var(--space-3) 0 0">{issue.subject}</h1>
             {issue.intro && <p class="profile-tagline">{issue.intro}</p>}
             <p class="method-note">
-                5 fastest-rising · 3 editor deals · 1 underdog. Money never buys a score:
+                5 fastest-rising · 3 editor deals · 1 underdog. Money never buys a place:
                 <a href="/legal/methodology">how ranking works</a>.
             </p>
 
@@ -92,7 +92,6 @@ const schema = {
                                 <span>{entry.tagline}</span>
                                 {entry.blurb && <span class="card-tagline">{entry.blurb}</span>}
                             </span>
-                            {typeof entry.score === 'number' && <span class="card-tagline">Score {entry.score}</span>}
                         </a>
                     ))}
                 </div>
@@ -121,10 +120,9 @@ const schema = {
                 <div class="card-grid" data-cols="3" style="align-items: start">
                     {issue.deals.map((entry) => (
                         <a class="card spot-card deal-card" href={entry.url}>
-                            {(entry.sponsored || typeof entry.score === 'number') && (
+                            {entry.sponsored && (
                                 <div class="card-meta-row">
-                                    {entry.sponsored && <span class="sponsored-tag">Sponsored</span>}
-                                    {typeof entry.score === 'number' && <span class="card-tagline">Score {entry.score}</span>}
+                                    <span class="sponsored-tag">Sponsored</span>
                                 </div>
                             )}
                             <h3 style="margin: 0">{entry.name}</h3>
@@ -137,7 +135,7 @@ const schema = {
 
             <section aria-labelledby="issue-underdog" style="margin-top: var(--space-8)">
                 <h2 id="issue-underdog">1 underdog</h2>
-                <p class="card-tagline">Low votes, high score: our editorial voice.</p>
+                <p class="card-tagline">Few votes, and we think it deserves more.</p>
                 <div class="callout underdog-callout">
                     <h3 style="margin: 0">
                         <a href={issue.underdog.url}>{issue.underdog.name}</a>

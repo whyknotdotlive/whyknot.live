@@ -72,14 +72,21 @@ describe('parseSiteRow', () => {
         assert.strictEqual(site.category, null)
     })
 
-    it('refuses a row that cannot be an audited profile', () => {
+    it('refuses a row that cannot name its site, its address or a day', () => {
         assert.strictEqual(parseSiteRow(null), null)
         assert.strictEqual(parseSiteRow(row({ slug: '' })), null)
         assert.strictEqual(parseSiteRow(row({ name: '  ' })), null)
-        assert.strictEqual(parseSiteRow(row({ score: null })), null)
-        assert.strictEqual(parseSiteRow(row({ performance: 'fast' })), null)
         assert.strictEqual(parseSiteRow(row({ scannedAt: 'yesterday' })), null)
         assert.strictEqual(parseSiteRow(row({ url: 'not a url' })), null)
+    })
+
+    // The library carries no scores any more, and an entry added by hand was never measured.
+    it('accepts a row that was never measured, and takes the day it was added', () => {
+        const site = parseSiteRow(row({ score: null, performance: 'fast', scannedAt: null, addedAt: '2026-12-20T00:00:00.000Z' }))
+        assert.ok(site)
+        assert.strictEqual(site.score, null)
+        assert.strictEqual(site.performance, null)
+        assert.strictEqual(site.scannedAt.toISOString(), '2026-12-20T00:00:00.000Z')
     })
 
     it('never lets a submitted script or credentialed address become a visitor link', () => {

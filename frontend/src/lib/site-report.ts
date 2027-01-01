@@ -7,11 +7,6 @@ export interface SiteReportInput {
     url: string;
     type: string;
     category: string;
-    score: number;
-    performance: number;
-    accessibility?: number | null;
-    seo?: number | null;
-    bestPractices?: number | null;
     verified: boolean;
     verifyState?: ClaimVerifyState;
     audience?: string;
@@ -39,11 +34,6 @@ export function buildSiteReportMarkdown(site: SiteReportInput): string {
         line('URL', site.url),
         line('Type', site.type),
         line('Category', site.category),
-        line('WhyKnot score', `${site.score}/100`),
-        line('Performance', `${site.performance}/100`),
-        line('Accessibility', site.accessibility ?? 'awaiting scan'),
-        line('SEO', site.seo ?? 'awaiting scan'),
-        line('Best practices', site.bestPractices ?? 'awaiting scan'),
         line('Verification', reportVerificationLine(site)),
         ...(site.audience ? [line('Audience', site.audience)] : []),
         ...(site.businessModel ? [line('Business model', site.businessModel)] : []),

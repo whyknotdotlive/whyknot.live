@@ -16,7 +16,7 @@ import {
     effectiveVerifyState,
     isCurrentlyVerified,
     isLapsedVerification,
-    rankByScoreTrustFirst,
+    newestTrustFirst,
     type ClaimVerifyState,
 } from './claim-merge'
 
@@ -25,10 +25,11 @@ const read = (rel: string) =>
         .replace(/\/\*[\s\S]*?\*\//g, '')
         .replace(/^\s*\/\/.*$/gm, '')
 
-type Row = { slug: string; score: number; verified: boolean; verifyState?: ClaimVerifyState }
+type Row = { slug: string; name: string; publishedAt: Date; verified: boolean; verifyState?: ClaimVerifyState }
 const row = (overrides: Partial<Row> = {}): Row => ({
     slug: 'site',
-    score: 50,
+    name: overrides.slug ?? 'site',
+    publishedAt: new Date('2026-12-01T00:00:00Z'),
     verified: false,
     ...overrides,
 })
@@ -74,7 +75,7 @@ describe('effective verify state mirrors the badge derivation (SiteCard:55)', ()
 describe('/verified directory excludes lapsed profiles (BLOCKER)', () => {
     const fixtures: Row[] = [
         row({ slug: 'current', verified: true, verifyState: 'verified' }),
-        row({ slug: 'expired', score: 99, verified: true, verifyState: 'expired' }),
+        row({ slug: 'expired', verified: true, verifyState: 'expired' }),
         row({ slug: 'stale', verified: true, verifyState: 'stale' }),
         row({ slug: 'failed', verified: true, verifyState: 'failed' }),
         row({ slug: 'never', verified: false }),
@@ -94,55 +95,59 @@ describe('/verified directory excludes lapsed profiles (BLOCKER)', () => {
     })
 })
 
-describe('ranked surfaces demote lapsed verification below current rows', () => {
+// The library is ordered by the day an entry came in since it carries no scores; the demotion is unchanged.
+const on = (day: number) => new Date(Date.UTC(2026, 11, day))
+describe('library lists demote lapsed verification below current rows', () => {
     const board: Row[] = [
-        row({ slug: 'expired-top', score: 99, verified: true, verifyState: 'expired' }),
-        row({ slug: 'verified-mid', score: 80, verified: true, verifyState: 'verified' }),
-        row({ slug: 'unverified-low', score: 70 }),
-        row({ slug: 'stale-top', score: 98, verified: true, verifyState: 'stale' }),
+        row({ slug: 'expired-top', publishedAt: on(30), verified: true, verifyState: 'expired' }),
+        row({ slug: 'verified-mid', publishedAt: on(20), verified: true, verifyState: 'verified' }),
+        row({ slug: 'unverified-low', publishedAt: on(10) }),
+        row({ slug: 'stale-top', publishedAt: on(29), verified: true, verifyState: 'stale' }),
     ]
 
     it('an expired fixture is not in the top ranks ahead of current rows', () => {
-        const ranked = rankByScoreTrustFirst(board)
+        const ranked = newestTrustFirst(board)
         assert.deepEqual(ranked.map((s) => s.slug).slice(0, 2), ['verified-mid', 'unverified-low'])
         assert.deepEqual(ranked.map((s) => s.slug).slice(2), ['expired-top', 'stale-top'])
     })
 
-    it('orders by score desc inside each group and honours a tiebreak', () => {
+    it('orders newest first inside each group, and by name on the same day', () => {
         const tied = [
-            row({ slug: 'zeta', score: 90 }),
-            row({ slug: 'alpha', score: 90 }),
+            row({ slug: 'zeta' }),
+            row({ slug: 'alpha' }),
         ]
         assert.deepEqual(
-            rankByScoreTrustFirst(tied, (a, b) => a.slug.localeCompare(b.slug)).map((s) => s.slug),
+            newestTrustFirst(tied).map((s) => s.slug),
             ['alpha', 'zeta'],
         )
     })
 
     it('does not mutate its input', () => {
         const input = [...board]
-        rankByScoreTrustFirst(input)
+        newestTrustFirst(input)
         assert.deepEqual(input.map((s) => s.slug), board.map((s) => s.slug))
     })
 
-    it('trending ranks trust-first and says so in its method note', () => {
-        const page = read('pages/trending/index.astro')
-        assert.match(page, /rankByScoreTrustFirst\(sites/, 'trending must demote lapsed rows')
-        assert.match(page, /verification has lapsed/, 'trending must explain the demotion in words')
-        assert.match(page, /current verification first/, 'trending intro must not claim pure score order')
+    it('every list takes its order from the one loader, which demotes lapsed rows', () => {
+        assert.match(read('lib/content.ts'), /return newestTrustFirst\(/, 'getFlatSites must demote lapsed rows')
+        for (const page of ['pages/new/index.astro', 'pages/trending/index.astro', 'pages/rising/index.astro', 'pages/editors-picks/index.astro']) {
+            assert.match(read(page), /getFlatSites\(\)/, page)
+            assert.doesNotMatch(read(page), /\.sort\(/, `${page} must keep the loader's order`)
+        }
     })
 
     it('discover board demotes server-side and in its client re-sort', () => {
         const loader = read('lib/discover.ts')
-        assert.match(loader, /rankByScoreTrustFirst\(sites\)/, 'discover loader must demote lapsed rows')
-        const page = read('pages/discover/index.astro')
+        assert.match(loader, /newestTrustFirst\(sites\)/, 'discover loader must demote lapsed rows')
+        const page = read('components/LibraryBody.astro')
         assert.match(page, /data-lapsed=/, 'discover cards must carry their lapsed flag to the client sort')
         assert.match(page, /data-lapsed/, 'discover client sort must read the lapsed flag')
     })
 
-    it('the home rail and picks demote lapsed rows the same way', () => {
-        const home = read('pages/index.astro')
-        assert.match(home, /rankByScoreTrustFirst\(sites\)/, 'home picks/rail must demote lapsed rows')
+    it('the home shelf shows pictures first, then the newest, and prints no rank', () => {
+        const home = read('components/HomeBody.astro')
+        assert.match(home, /b\.publishedAt\.valueOf\(\) - a\.publishedAt\.valueOf\(\)/)
+        assert.doesNotMatch(home, /\.score/)
     })
 })
 

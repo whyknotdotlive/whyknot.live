@@ -9,9 +9,9 @@ const siteSchema = z.object({
   type: z.string(),
   category: z.string(),
   accent: z.enum(['coral', 'blue', 'green', 'yellow']).default('coral'),
-  score: z.number().int().min(0).max(100),
-  performance: z.number().int().min(0).max(100),
-  // Verified category scores (null until an audit exists)
+  // What an automated check measured. Kept for the site's own report; no public page prints it.
+  score: z.number().int().min(0).max(100).nullish().transform((value) => value ?? null),
+  performance: z.number().int().min(0).max(100).nullish().transform((value) => value ?? null),
   accessibility: z.number().int().min(0).max(100).nullish(),
   seo: z.number().int().min(0).max(100).nullish(),
   bestPractices: z.number().int().min(0).max(100).nullish(),

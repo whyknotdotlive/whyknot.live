@@ -2,7 +2,6 @@ export interface LlmsSite {
     slug: string;
     name: string;
     tagline: string;
-    score: number;
 }
 
 export interface LlmsCollection {
@@ -30,13 +29,11 @@ export function buildLlmsTxt(input: LlmsTxtInput): string {
     const lines = [
         '# WhyKnot',
         '',
-        '> Discover exceptional websites: scored for quality and performance, labeled by verification state.',
+        '> Discover exceptional websites. A person reads every entry; the owner check is shown beside each one.',
         '',
         '## Browse',
         '',
         '- Discover: https://www.whyknot.live/discover/',
-        '- Trending: https://www.whyknot.live/trending/',
-        '- Rising: https://www.whyknot.live/rising/',
         '- New: https://www.whyknot.live/new/',
         "- Editor's picks: https://www.whyknot.live/editors-picks/",
         '- Collections: https://www.whyknot.live/collections/',
@@ -44,7 +41,7 @@ export function buildLlmsTxt(input: LlmsTxtInput): string {
         '',
         '## Sites',
         '',
-        ...sites.map((site) => `- [${site.name}](https://www.whyknot.live/sites/${site.slug}/): ${site.tagline} (score ${site.score})`),
+        ...sites.map((site) => `- [${site.name}](https://www.whyknot.live/sites/${site.slug}/): ${site.tagline}`),
         '',
         '## Collections',
         '',

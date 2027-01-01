@@ -1,188 +1,134 @@
 ---
-/* /legal/methodology — how WhyKnot scores, verifies, and ranks. Trust is a
-   product feature, so the rules are public and versioned. */
+/* /legal/methodology: how things get in, how places are decided, what money cannot do. Public and
+   versioned. The list of questions is the page's own menu, hung as tags. */
 import Layout from '../../layouts/Layout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
-import SectionHeader from '../../components/SectionHeader.astro';
+import Cord from '../../components/Cord.astro';
 import ScoreRing from '../../components/ScoreRing.astro';
 import VerifyBadge from '../../components/VerifyBadge.astro';
 import SourceLine from '../../components/SourceLine.astro';
 import { VELOCITY_HALF_LIFE_DAYS } from '../../lib/ranking';
 import { VOTES_PER_DAY } from '../../lib/vote-rules';
 
-const title = 'Methodology: How WhyKnot scores and verifies';
-const description =
-    'How WhyKnot scores websites, verifies ownership, handles paid placement, and labels every fact with its source. Version 1.1.';
+const PARTS = [
+    ['method-library', 'Getting in'],
+    ['method-votes', 'Votes'],
+    ['method-paid', 'Money'],
+    ['method-verification', 'Owner check'],
+    ['method-provenance', 'Sources'],
+    ['method-scoring', 'The checker'],
+    ['method-screenshots', 'Taking out'],
+];
 ---
 
-<Layout title={title} description={description} constrainContent>
+<Layout
+    title="How WhyKnot works: the rules"
+    description="How a site gets into WhyKnot, how votes decide a week, what money can never buy, and how to have a site taken out. Version 1.2."
+    constrainContent
+>
     <div class="container section">
-        <Breadcrumbs trail={[{ label: 'Methodology' }]} />
-        <SectionHeader level={1}
-            eyebrow="Trust on the record"
-            title="Methodology"
-            aside="Version 1.1. When these rules change, the version number changes with them."
-        />
+        <Breadcrumbs trail={[{ label: 'The rules' }]} />
+        <header class="section-head">
+            <h1>People pick. Votes rank. Money does neither.</h1>
+            <p>Version 1.2. When a rule changes, this number changes with it.</p>
+        </header>
+        <nav class="rule-tags" aria-label="On this page">
+            <Cord d="M0 20 C200 60 420 0 640 26 S1080 50 1280 14" h={64} size={11} />
+            <ul role="list">{PARTS.map(([id, label]) => <li><a class="swing-tag" href={`#${id}`}>{label}</a></li>)}</ul>
+        </nav>
 
-        <section aria-labelledby="method-scoring">
-            <h2 id="method-scoring">How scoring works</h2>
-            <p>
-                Every site carries a <strong>WhyKnot score (0–100)</strong>. It is
-                <strong>computed, not typed</strong>: a live technical audit of the site produces
-                four measurements, and the score is their weighted composite. No editor assigns
-                a number by opinion.
-            </p>
-            <p>
-                The audit is automated screening code. The composite is
-                <code>performance&times;0.3 + accessibility&times;0.25 + bestPractices&times;0.2 + seo&times;0.25</code>,
-                rounded. Each input starts at 100 and loses points for measured deficits, then is
-                clamped (performance and best practices floor at 30, SEO at 35, accessibility at 30)
-                so a single failure cannot zero a site.
-            </p>
-            <dl class="method-list">
-                <dt>Performance</dt>
-                <dd>
-                    Time to first byte, HTML weight, script and stylesheet count, estimated DOM
-                    size. A 250&nbsp;ms response costs 5 points, a 500&nbsp;KB document costs 25.
-                </dd>
-                <dt>Accessibility</dt>
-                <dd>
-                    Documented <code>lang</code>, a single <code>h1</code>, descriptive link text,
-                    images with <code>alt</code>, form labels. A missing title costs 20.
-                </dd>
-                <dt>Best practices</dt>
-                <dd>
-                    HTTPS, HSTS, Content-Security-Policy,
-                    <code>X-Content-Type-Options: nosniff</code>, a doctype, a declared charset.
-                    Plain HTTP costs 40.
-                </dd>
-                <dt>SEO</dt>
-                <dd>
-                    Title and meta description presence and length, canonical link, Open Graph
-                    title and image, heading structure, JSON-LD structured data.
-                </dd>
-            </dl>
-            <p>
-                A separate <strong>security score</strong> is reported alongside these four and
-                does not feed the composite: HTTPS 50, plus HSTS 15, CSP 15, nosniff 10,
-                <code>X-Frame-Options</code> 5, referrer policy 5.
-            </p>
-            <p>
-                Bands follow standard Lighthouse convention: 90 and above is good, 50 to 89 needs
-                work, below 50 is poor.
-            </p>
-            <div class="cluster">
-                <ScoreRing score={94} label="Good" size="sm" />
-                <ScoreRing score={72} label="Needs work" size="sm" />
-                <ScoreRing score={34} label="Poor" size="sm" />
-            </div>
-            <p class="method-note" style="margin-top: var(--space-4)">
-                Scores are a snapshot of a measurement, not a permanent verdict. A site that
-                regresses scores lower on its next audit.
-            </p>
-        </section>
-
-        <section aria-labelledby="method-verification" style="margin-top: var(--space-8)">
-            <h2 id="method-verification">How verification works</h2>
-            <p>
-                Verification proves <strong>domain ownership</strong> and nothing more. Owners verify
-                with a DNS TXT record (strongest), an HTML file upload, or a meta tag. Tokens
-                must stay in place and are rechecked; lapses move a profile to stale or expired.
-            </p>
-            <div class="cluster">
-                <VerifyBadge state="verified" />
-                <VerifyBadge state="pending" />
-                <VerifyBadge state="stale" />
-                <VerifyBadge state="expired" />
-            </div>
-            <p class="method-note" style="margin-top: var(--space-4)">
-                Domain verification is not revenue verification, and neither is an editorial
-                opinion. The three are badged separately at all times.
-            </p>
-        </section>
-
-        <section aria-labelledby="method-provenance" style="margin-top: var(--space-8)">
-            <h2 id="method-provenance">Every fact has a source</h2>
-            <div class="cluster">
-                <SourceLine source="detected" timestamp="2026-09-09" confidence="high" />
-                <SourceLine source="owner" timestamp="2026-09-02" confidence="high" />
-                <SourceLine source="editor" timestamp="2026-09-01" />
-                <SourceLine source="community" timestamp="2026-08-28" confidence="low" />
-            </div>
-            <p style="margin-top: var(--space-4)">
-                Automated detection is heuristic pattern-matching with stated confidence, never
-                presented as absolute truth. Stale facts are labeled stale with the exact date they
-                expired.
-            </p>
-        </section>
-
-        <section aria-labelledby="method-votes" style="margin-top: var(--space-8)">
-            <h2 id="method-votes">Voting on launches</h2>
-            <p>
-                These rules decide each week's winner. Nothing else does: not comments, not page
-                views, not our score, and not money.
-            </p>
-            <ul class="method-rules">
-                <li><strong>One vote each.</strong> Anyone signed in has one vote per launch, and every vote counts the same.</li>
-                <li><strong>You can change your mind.</strong> Press the button again to take your vote back while voting is open.</li>
-                <li><strong>Not for your own launch.</strong> Makers cannot vote for a launch they made.</li>
-                <li><strong>No paid or traded votes.</strong> You may not buy, sell, reward or swap votes, or vote with extra accounts or bots.</li>
-                <li><strong>A daily limit.</strong> One account can cast {VOTES_PER_DAY} votes a day. The day starts at 00:00 UTC.</li>
-                <li>
-                    <strong>A fixed week.</strong> Voting on a launch opens on its launch day at 00:00 UTC and closes on the
-                    next Monday at 00:00 UTC. In India that is Monday, 5:30 in the morning.
-                </li>
-                <li>
-                    <strong>Most votes wins.</strong> If two launches are level, the one submitted first wins. Each launch page
-                    shows when it was submitted. A week nobody voted in has no winner.
-                </li>
-                <li>
-                    <strong>The result stays.</strong> Nobody can add or take back a vote after the week closes. We remove votes
-                    that turn out to be fake, even then, and keep a record of each one with the reason.
-                </li>
-            </ul>
-            <p class="method-note" style="margin-top: var(--space-4)">
-                The <a href="/launches/rising/">Rising</a> page is separate. It shows what is moving now: votes plus three
-                times the comments, per day live, halving every <strong>{VELOCITY_HALF_LIFE_DAYS} days</strong>. It names no winner.
-            </p>
-        </section>
-
-        <section aria-labelledby="method-paid" style="margin-top: var(--space-8)">
-            <h2 id="method-paid">Money never buys a score</h2>
-            <p>
-                Paid placement is labeled <span class="sponsored-tag">Sponsored</span> in a neutral
-                style, visually separate from editorial picks, verification badges, and technical
-                scores. Sponsorship cannot change a score, a rank, or a badge. The ranking inputs
-                simply have no field for it.
-            </p>
-            <section aria-labelledby="sponsored-metrics" style="margin-top: var(--space-6)">
-                <h3 id="sponsored-metrics">Sponsored metrics</h3>
-                <p>
-                    No sponsored slot is on sale today. When one is, it will be labeled
-                    <span class="sponsored-tag">Sponsored</span> and will have no field in the ranking inputs.
-                </p>
+        <div class="rules">
+            <section aria-labelledby="method-library">
+                <h2 id="method-library">How does a site get in?</h2>
+                <div>
+                    <p>A person opens it, reads it and says yes. There is no list we import and no machine that decides. An entry carries no score: either it is worth your time, or it is not here.</p>
+                    <p>We add some sites ourselves. Those entries name who made the site and say that the maker did not ask for it.</p>
+                </div>
             </section>
-        </section>
 
-        <section aria-labelledby="method-relaunch" style="margin-top: var(--space-8)">
-            <h2 id="method-relaunch">Relaunches</h2>
-            <p>There are no relaunches yet. A launch stays in the archive as it was published.</p>
-        </section>
+            <section aria-labelledby="method-votes">
+                <h2 id="method-votes">How is a week decided?</h2>
+                <div>
+                    <p>By votes, and by nothing else. Comments, page views and money play no part.</p>
+                    <ul class="method-rules">
+                        <li><strong>One vote each.</strong> Anyone signed in has one vote per launch, and every vote counts the same.</li>
+                        <li><strong>You can change your mind.</strong> Press the button again to take your vote back while voting is open.</li>
+                        <li><strong>Not for your own launch.</strong> Makers cannot vote for a launch they made.</li>
+                        <li><strong>No paid or traded votes.</strong> You may not buy, sell, reward or swap votes, or vote with extra accounts or bots.</li>
+                        <li><strong>A daily limit.</strong> One account can cast {VOTES_PER_DAY} votes a day. The day starts at 00:00 UTC.</li>
+                        <li><strong>A fixed week.</strong> Voting on a launch opens on its launch day at 00:00 UTC and closes on the next Monday at 00:00 UTC. In India that is Monday, 5:30 in the morning.</li>
+                        <li><strong>Most votes wins.</strong> If two launches are level, the one submitted first wins. Each launch page shows when it was submitted. A week nobody voted in has no winner.</li>
+                        <li><strong>The result stays.</strong> Nobody can add or take back a vote after the week closes. We remove votes that turn out to be fake, even then, and keep a record of each one with the reason.</li>
+                    </ul>
+                    <p class="method-note">The <a href="/launches/rising/">Rising</a> page is separate. It shows what is moving now: votes plus three times the comments, per day live, halving every <strong>{VELOCITY_HALF_LIFE_DAYS} days</strong>. It names no winner.</p>
+                    <p class="method-note">There are no relaunches yet. A launch stays in the archive as it was published.</p>
+                </div>
+            </section>
 
-        <section aria-labelledby="method-screenshots" style="margin-top: var(--space-8)">
-            <h2 id="method-screenshots">Screenshots and takedowns</h2>
-            <p>
-                Previews are shown for identification and commentary. Owners who prefer no preview
-                can ask for removal by writing to <a href="mailto:hello@whyknot.live">hello@whyknot.live</a>.
-            </p>
-        </section>
+            <section aria-labelledby="method-paid">
+                <h2 id="method-paid">What can money buy?</h2>
+                <div>
+                    <p>A labelled place, and only that. It always says <span class="sponsored-tag">Sponsored</span>, stands outside every list, and cannot change a place, a pick or a badge. The code that orders a list has no field for it.</p>
+                    <p>No sponsored place is on sale today.</p>
+                </div>
+            </section>
+
+            <section aria-labelledby="method-verification">
+                <h2 id="method-verification">What does “verified” prove?</h2>
+                <div>
+                    <p>That the person behind the listing controls the domain. Nothing more: not revenue, not quality. Owners prove it with a DNS record, a file on the site or a tag in the page. We look again from time to time, and a proof that is gone shows as stale or expired.</p>
+                    <div class="cluster">
+                        <VerifyBadge state="verified" />
+                        <VerifyBadge state="pending" />
+                        <VerifyBadge state="stale" />
+                        <VerifyBadge state="expired" />
+                    </div>
+                </div>
+            </section>
+
+            <section aria-labelledby="method-provenance">
+                <h2 id="method-provenance">Who says so?</h2>
+                <div>
+                    <p>Each fact on a site's page says where it came from. What a machine found is a guess with a stated confidence; what the owner says and what our reader writes are kept apart from it.</p>
+                    <div class="cluster">
+                        <SourceLine source="detected" confidence="high" />
+                        <SourceLine source="owner" />
+                        <SourceLine source="editor" />
+                        <SourceLine source="community" />
+                    </div>
+                </div>
+            </section>
+
+            <section aria-labelledby="method-scoring">
+                <h2 id="method-scoring">What does the checker measure?</h2>
+                <div>
+                    <p>The <a href="/screener/">site checker</a> is a tool for your own site. Its number goes on your report and nowhere else: not into the library, not onto the board.</p>
+                    <dl class="method-list">
+                        <dt>Performance</dt>
+                        <dd>Time to first byte, HTML weight, how many scripts and stylesheets, estimated page size. A 250&nbsp;ms answer costs 5 points, a 500&nbsp;KB document costs 25.</dd>
+                        <dt>Accessibility</dt>
+                        <dd>A set <code>lang</code>, a single <code>h1</code>, links that say where they go, images with <code>alt</code>, labels on forms. A missing title costs 20.</dd>
+                        <dt>Best practices</dt>
+                        <dd>HTTPS, HSTS, Content-Security-Policy, <code>X-Content-Type-Options: nosniff</code>, a doctype, a declared charset. Plain HTTP costs 40.</dd>
+                        <dt>Search</dt>
+                        <dd>Title and description, canonical link, Open Graph title and image, heading order, JSON-LD.</dd>
+                    </dl>
+                    <p>The total is <code>performance&times;0.3 + accessibility&times;0.25 + bestPractices&times;0.2 + seo&times;0.25</code>, rounded. Each part starts at 100 and loses points for what was measured; none falls below 30 (search: 35). Security is shown beside it and does not count: HTTPS 50, HSTS 15, CSP 15, nosniff 10, <code>X-Frame-Options</code> 5, referrer policy 5.</p>
+                    <div class="cluster">
+                        <ScoreRing score={94} label="Good" size="sm" />
+                        <ScoreRing score={72} label="Needs work" size="sm" />
+                        <ScoreRing score={34} label="Poor" size="sm" />
+                    </div>
+                    <p class="method-note">90 and up is good, 50 to 89 needs work, below 50 is poor. It is one measurement on one day, not a verdict.</p>
+                </div>
+            </section>
+
+            <section aria-labelledby="method-screenshots">
+                <h2 id="method-screenshots">How do I get my site out?</h2>
+                <div>
+                    <p>Write to <a href="mailto:hello@whyknot.live">hello@whyknot.live</a>, or use the link on your site's page. You need no reason. A picture of your site is here to show which site is meant; the design stays yours, and we take the picture down if you ask.</p>
+                </div>
+            </section>
+        </div>
     </div>
 </Layout>
-
-<style>
-    /* SCR-58: inline code chips one token step up on this page only — the
-       global code rule (tokens.css, .9em) stays site-wide. */
-    code {
-        font-size: var(--text-md);
-    }
-</style>

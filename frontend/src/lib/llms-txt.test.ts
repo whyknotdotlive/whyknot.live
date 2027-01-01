@@ -6,16 +6,17 @@ describe('buildLlmsTxt', () => {
     it('lists sites, collections, and topics, and gates report.md links to checked-in reportSlugs', () => {
         const body = buildLlmsTxt({
             sites: [
-                { slug: 'linear', name: 'Linear', tagline: 'Issue tracking.', score: 94 },
-                { slug: 'scanned.example', name: 'Scanned Site', tagline: 'Auto-scanned row.', score: 78 },
+                { slug: 'linear', name: 'Linear', tagline: 'Issue tracking.' },
+                { slug: 'scanned.example', name: 'Scanned Site', tagline: 'Auto-scanned row.' },
             ],
             collections: [{ slug: 'craft', name: 'Craft', description: 'Hand-built web tools.' }],
             topics: [{ slug: 'devtools', name: 'Devtools', description: 'Developer utilities.' }],
             reportSlugs: new Set(['linear']),
         });
 
-        assert.ok(body.includes('- [Linear](https://www.whyknot.live/sites/linear/): Issue tracking. (score 94)'));
-        assert.ok(body.includes('- [Scanned Site](https://www.whyknot.live/sites/scanned.example/): Auto-scanned row. (score 78)'));
+        assert.ok(body.includes('- [Linear](https://www.whyknot.live/sites/linear/): Issue tracking.'));
+        assert.doesNotMatch(body, /score/i, 'library entries carry no scores');
+        assert.ok(body.includes('- [Scanned Site](https://www.whyknot.live/sites/scanned.example/): Auto-scanned row.'));
         assert.ok(body.includes('- [Craft](https://www.whyknot.live/collections/craft/): Hand-built web tools.'));
         assert.ok(body.includes('- [Devtools](https://www.whyknot.live/topics/devtools/): Developer utilities.'));
         assert.ok(body.includes('- [Linear report](https://www.whyknot.live/sites/linear/report.md)'));

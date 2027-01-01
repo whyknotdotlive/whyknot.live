@@ -3,7 +3,7 @@ import assert from 'node:assert'
 import {
     buildEditorsPickBadgeHtml,
     buildRankBadgeHtml,
-    buildScoreBadgeHtml,
+    buildListedBadgeHtml,
     buildVerifiedBadgeHtml,
     embedProfileUrl,
 } from './embed-badges'
@@ -17,48 +17,50 @@ describe('embedProfileUrl', () => {
     })
 })
 
-describe('score badge snippet', () => {
-    const input = { slug: 'arcade-atlas', name: 'Arcade Atlas', score: 96 }
+// Was the score badge. Library entries carry no score, so it now says only that a site is listed.
+describe('listed badge snippet', () => {
+    const input = { slug: 'arcade-atlas', name: 'Arcade Atlas' }
 
-    it('contains the score, the site link and UTM', () => {
-        const html = buildScoreBadgeHtml(input)
-        assert.ok(html.includes('>96</span>'))
+    it('says where the site was found, with the site link and UTM', () => {
+        const html = buildListedBadgeHtml(input)
+        assert.ok(html.includes('Found on'))
+        assert.doesNotMatch(html, /score/i)
         assert.ok(html.includes(embedProfileUrl('sites', 'arcade-atlas').replace(/&/g, '&amp;')))
         assert.ok(html.includes('target="_blank"'))
         assert.ok(html.includes('rel="noopener noreferrer"'))
     })
 
     it('auto theme ships a prefers-color-scheme override; light theme does not', () => {
-        const auto = buildScoreBadgeHtml(input, { theme: 'auto' })
+        const auto = buildListedBadgeHtml(input, { theme: 'auto' })
         assert.ok(auto.includes('@media (prefers-color-scheme:dark)'))
-        const light = buildScoreBadgeHtml(input, { theme: 'light' })
+        const light = buildListedBadgeHtml(input, { theme: 'light' })
         assert.ok(!light.includes('prefers-color-scheme'))
-        const dark = buildScoreBadgeHtml(input, { theme: 'dark' })
+        const dark = buildListedBadgeHtml(input, { theme: 'dark' })
         assert.ok(!dark.includes('prefers-color-scheme'))
         assert.ok(dark.includes('#163330'))
     })
 
     it('sizes change the box metrics', () => {
-        const sm = buildScoreBadgeHtml(input, { size: 'sm' })
-        const lg = buildScoreBadgeHtml(input, { size: 'lg' })
+        const sm = buildListedBadgeHtml(input, { size: 'sm' })
+        const lg = buildListedBadgeHtml(input, { size: 'lg' })
         assert.ok(sm.includes('font-size:10px'))
         assert.ok(lg.includes('font-size:14px'))
         assert.notStrictEqual(sm, lg)
     })
 
     it('never contains a script — zero-JS by contract', () => {
-        assert.ok(!buildScoreBadgeHtml(input).includes('<script'))
+        assert.ok(!buildListedBadgeHtml(input).includes('<script'))
         assert.ok(!buildVerifiedBadgeHtml({ slug: 'arcade-atlas', name: 'Arcade Atlas' }).includes('<script'))
     })
     it('gives a dotted or hostile slug one safe class token shared by its style and link', () => {
-        const dotted = buildScoreBadgeHtml({ slug: 'linear.app', name: 'Linear', score: 91 })
-        assert.ok(dotted.includes('.wk-embed-score-linear-app{'))
-        assert.ok(dotted.includes('class="wk-embed-score-linear-app"'))
+        const dotted = buildListedBadgeHtml({ slug: 'linear.app', name: 'Linear' })
+        assert.ok(dotted.includes('.wk-embed-listed-linear-app{'))
+        assert.ok(dotted.includes('class="wk-embed-listed-linear-app"'))
 
-        const hostile = buildScoreBadgeHtml({ slug: 'x}</style><script>alert(1)</script>', name: 'Bad', score: 1 })
+        const hostile = buildListedBadgeHtml({ slug: 'x}</style><script>alert(1)</script>', name: 'Bad' })
         const className = /class="([^"]+)"/.exec(hostile)?.[1]
         assert.ok(className)
-        assert.match(className, /^wk-embed-score-[a-zA-Z0-9_-]+$/)
+        assert.match(className, /^wk-embed-listed-[a-zA-Z0-9_-]+$/)
         assert.ok(hostile.includes(`.${className}{`))
         assert.ok(!hostile.includes('<script>'))
         assert.ok(!hostile.includes('</style><'))

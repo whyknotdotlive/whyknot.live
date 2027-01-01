@@ -12,7 +12,7 @@ import { launchFacts, hasStory, plural } from './launch-facts';
 
 const formatDate = (value: Date | string) => (value instanceof Date ? value : new Date(value)).toISOString().slice(0, 10);
 const launch = { votes: 7, comments: 2, publishedAt: new Date('2026-11-28T00:00:00Z') };
-const site = { slug: 'context-canvas', category: 'Design tools', score: 82 };
+const site = { slug: 'context-canvas', category: 'Design tools' };
 
 describe('launch facts', () => {
     it('lists the three facts every launch has', () => {
@@ -32,15 +32,12 @@ describe('launch facts', () => {
         assert.strictEqual(rows[1].value, 'Friday 20 November 2026, 09:05 UTC');
     });
 
-    it('adds the score and its link only when there is an audited site', () => {
+    // The library shows no scores any more, so a launch's facts must not bring one back.
+    it('links the category to the library entry and never shows a score', () => {
         const withSite = launchFacts(launch, site, formatDate);
-        const score = withSite.find((row) => row.label === 'WhyKnot score');
-        assert.ok(score, 'a launch with a site must show its score');
-        assert.strictEqual(score.value, '82/100');
-        assert.strictEqual(score.href, '/sites/context-canvas/');
-
-        const withoutSite = launchFacts(launch, undefined, formatDate);
-        assert.strictEqual(withoutSite.find((row) => row.label === 'WhyKnot score'), undefined);
+        assert.strictEqual(withSite.find((row) => row.label === 'Category')?.href, '/sites/context-canvas/');
+        for (const row of withSite) assert.doesNotMatch(`${row.label} ${row.value}`, /score|\/100/i);
+        assert.strictEqual(launchFacts(launch, undefined, formatDate).find((row) => row.label === 'Category'), undefined);
     });
 
     it('never prints an empty or placeholder value', () => {

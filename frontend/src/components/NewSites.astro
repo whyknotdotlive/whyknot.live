@@ -1,0 +1,31 @@
+---
+/* What came into the library last: the newest large on the cord, the rest in the library grid. */
+import Breadcrumbs from './Breadcrumbs.astro';
+import Cord from './Cord.astro';
+import ThreadedSite from './ThreadedSite.astro';
+import SiteCard from './SiteCard.astro';
+import EmptyState from './EmptyState.astro';
+import type { FlatSite } from '../lib/content';
+
+interface Props { sites: FlatSite[] }
+const { sites } = Astro.props;
+const first = sites.slice(0, 5);
+const rest = sites.slice(5);
+---
+<div class="section">
+    <div class="container">
+        <Breadcrumbs trail={[{ label: 'Library', href: '/discover/' }, { label: 'New' }]} />
+        <header class="part-head"><h1>Just came in</h1><a href="/discover/">The whole library</a></header>
+    </div>
+    {sites.length > 0 ? (
+        <div class="thread">
+            <Cord d="M0 60 C160 0 260 150 430 96 S700 20 860 92 S1120 140 1280 40" h={160} size={16} />
+            <ul class="thread-row container" role="list">{first.map((site) => <ThreadedSite site={site} />)}</ul>
+        </div>
+    ) : (
+        <div class="container">
+            <EmptyState title="Nothing new yet" body="A site appears here the moment a person has read it and said yes." actionHref="/submit/" actionLabel="Submit a site" punSeed="new-empty" />
+        </div>
+    )}
+    {rest.length > 0 && <div class="container library-grid new-rest">{rest.map((site) => <div><SiteCard site={site} /></div>)}</div>}
+</div>

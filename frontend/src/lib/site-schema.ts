@@ -5,16 +5,14 @@
  * search engines that read it) expect:
  *
  * - `WebApplication` for the site itself. `offers` is emitted only when the site's own data
- *   states a price, and `aggregateRating` only when a real measured score exists - a rating is
- *   never fabricated to fill a template (https://schema.org/WebApplication,
- *   https://schema.org/aggregateRating);
+ *   states a price. There is never a rating: a library entry carries no score, and a machine's
+ *   measurement is not a review (https://schema.org/WebApplication);
  * - `BreadcrumbList` for the path a reader took: Home > Sites > this site
  *   (https://schema.org/BreadcrumbList);
  * - `FAQPage` with exactly two question/answer pairs, built from this site's own fields
  *   (https://schema.org/FAQPage). The same pair on every page is boilerplate, so every answer
  *   below is assembled from the row: its category and tagline say what the site is, its
- *   technology list says what it runs on, and when there is no technology list the measured
- *   scores say how it did.
+ *   technology list says what it runs on, and when there is none the day it came in is told.
  *
  * One exception is deliberate. A stored scan that no editor has categorised carries the label
  * 'Scanned' (frontend/src/lib/site-merge.ts), which says how the entry arrived rather than what
@@ -23,7 +21,7 @@
  * Pure: no Astro, no network. The page passes its own row in, and a test can pass a fixture.
  */
 
-import { score, text } from './coerce'
+import { text } from './coerce'
 
 /** The label `siteFromRow` gives a site the scan could not categorise. */
 export const SCAN_CATEGORY = 'Scanned'
@@ -36,7 +34,6 @@ export interface SchemaSite {
     category?: string | null
     type?: string | null
     stack?: string[]
-    score?: number | null
     performance?: number | null
     accessibility?: number | null
     seo?: number | null
@@ -89,7 +86,7 @@ export function siteFaqPairs(site: SchemaSite): FaqPair[] {
     const tagline = text(site.tagline)
     const category = realCategory(site)
     const stack = (site.stack ?? []).map((item) => text(item)).filter((item): item is string => item !== null)
-    const overall = score(site.score)
+    const added = day(site.publishedAt)
 
     let first: FaqPair
     if (tagline && category) {
@@ -105,23 +102,8 @@ export function siteFaqPairs(site: SchemaSite): FaqPair[] {
     let second: FaqPair
     if (stack.length > 0) {
         second = { question: `What does ${name} run on?`, answer: `${name} uses ${list(stack)}.` }
-    } else if (overall !== null) {
-        const parts: string[] = []
-        for (const [label, value] of [
-            ['performance', score(site.performance)],
-            ['accessibility', score(site.accessibility)],
-            ['SEO', score(site.seo)],
-            ['best practices', score(site.bestPractices)],
-        ] as const) {
-            if (value !== null) parts.push(`${label} ${value} out of 100`)
-        }
-        const scanned = day(site.scannedAt)
-        second = {
-            question: `How did ${name} score?`,
-            answer: `${name} scored ${overall} out of 100 overall in the WhyKnot scan${scanned ? ` on ${scanned}` : ''}${
-                parts.length > 0 ? `, with ${list(parts)}` : ''
-            }.`,
-        }
+    } else if (added) {
+        second = { question: `When did ${name} come into the library?`, answer: `${name} came into the WhyKnot library on ${added}. A person reads every entry first.` }
     } else if (category) {
         second = { question: `How is ${name} listed?`, answer: `${name} is listed on WhyKnot in the ${category} category.` }
     } else {
@@ -138,7 +120,6 @@ export function siteSchemaGraph(site: SchemaSite, origin: string = DEFAULT_ORIGI
     const name = text(site.name) ?? site.slug
     const description = text(site.tagline)
     const category = realCategory(site)
-    const overall = score(site.score)
     const price = typeof site.price === 'number' && Number.isFinite(site.price) && site.price >= 0 ? site.price : null
 
     const application: Record<string, unknown> = {
@@ -158,16 +139,6 @@ export function siteSchemaGraph(site: SchemaSite, origin: string = DEFAULT_ORIGI
             '@type': 'Offer',
             price,
             priceCurrency: text(site.priceCurrency) ?? 'USD',
-        }
-    }
-    if (overall !== null) {
-        application.aggregateRating = {
-            '@type': 'AggregateRating',
-            ratingValue: overall,
-            bestRating: 100,
-            worstRating: 0,
-            // One rating: the score WhyKnot's own scan measured. Not a count of user reviews.
-            ratingCount: 1,
         }
     }
 

@@ -6,10 +6,9 @@
    (frontend/src/lib/alternatives.ts). Every row says why it is there, so
    a reader is never asked to guess what "alternative" was taken to mean. Deliberately not a
    ranking input and never sponsored: the rules do not read sponsorship (constraint C3). */
-import ScoreRing from './ScoreRing.astro';
 
 export interface AlternativeRow {
-    site: { slug: string; name: string; score: number; category?: string | null };
+    site: { slug: string; name: string; category?: string | null };
     /** Tools shared with the subject, in the subject's own spelling. Empty when none. */
     shared: string[];
     sameCategory: boolean;
@@ -47,7 +46,6 @@ const { subjectName, rows, showHint = true } = Astro.props;
             <a class="alt-node alt-node-link" href={`/sites/${row.site.slug}/`}>
                 <div class="alt-node-header">
                     <span class="alt-node-name" title={row.site.name}>{row.site.name}</span>
-                    <ScoreRing score={row.site.score} label="WhyKnot score" size="sm" />
                 </div>
                 {(row.site.category || row.shared.length > 0) && (
                     <span class="alt-node-features">

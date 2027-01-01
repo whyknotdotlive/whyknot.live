@@ -15,11 +15,6 @@ function makeSite(overrides: Partial<LlmsFullSite> = {}): LlmsFullSite {
         url: 'https://linear.app',
         type: 'product',
         category: 'Project Tools',
-        score: 94,
-        performance: 97,
-        accessibility: 95,
-        seo: 100,
-        bestPractices: 96,
         verified: true,
         verifyState: 'verified',
         audience: 'Product teams',
@@ -49,9 +44,6 @@ describe('buildLlmsFullTxt', () => {
             makeSite({
                 slug: 'lapsed',
                 name: 'Lapsed Site',
-                accessibility: null,
-                seo: undefined,
-                bestPractices: null,
                 verified: true,
                 verifyState: 'expired',
                 audience: undefined,
@@ -72,9 +64,8 @@ describe('buildLlmsFullTxt', () => {
         assert.ok(body.includes("Editor's note: Fast keyboard navigation."));
 
         assert.ok(body.includes('# Lapsed Site (https://www.whyknot.live/sites/lapsed/)'));
-        assert.ok(body.includes('- Accessibility: awaiting scan'));
-        assert.ok(body.includes('- SEO: awaiting scan'));
-        assert.ok(body.includes('- Best practices: awaiting scan'));
+        // Library entries carry no scores.
+        assert.doesNotMatch(body, /score|\/100|awaiting scan/i);
         assert.ok(body.includes('- Verification: expired'));
         assert.ok(body.includes('- Added: 2026-10-05'));
     });
