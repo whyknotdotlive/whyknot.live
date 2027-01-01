@@ -1,7 +1,8 @@
 ---
-/* Global product navigation. Items for unbuilt phases render with an honest
-   "Soon" tag (aria-disabled) and flip to live links as phases land. */
-import Logo from './Logo.astro';
+/* Site navigation: four tags hanging on the cord, and one "More" that opens the rest.
+   "More" is a disclosure (button, links, Escape returns), not a menu of commands.
+   On phones the main places are in the Dock; the drawer here holds everything. */
+import Cord from './Cord.astro';
 import ThemeToggle from './ThemeToggle.astro';
 import Icon from './Icon.astro';
 
@@ -9,138 +10,66 @@ export interface Props {
     transparent?: boolean;
 }
 
-const { transparent = false } = Astro.props;
 const pathname = Astro.url.pathname;
-
-interface NavChild {
-    label: string;
-    href: string;
-}
 
 interface NavItem {
     label: string;
     href: string;
-    live: boolean;
-    children?: NavChild[];
+    /** Other addresses that belong to this place. */
+    also?: string[];
 }
 
-const ITEMS: NavItem[] = [
-    { label: 'Discover', href: '/discover/', live: true },
-    {
-        label: 'Launches',
-        href: '/launches/',
-        live: true,
-        children: [
-            { label: 'Today', href: '/launches/' },
-            { label: 'This week', href: '/launches/week/' },
-            { label: 'Winners', href: '/launches/winners/' },
-        ],
-    },
-    { label: 'Collections', href: '/collections/', live: true },
-    { label: 'Makers', href: '/makers/', live: true },
-    { label: 'Topics', href: '/topics/', live: true },
-    { label: 'Pricing', href: '/pricing/', live: true },
-    { label: 'Search', href: '/search/', live: true },
+const MAIN: NavItem[] = [
+    { label: 'This week', href: '/launches/' },
+    { label: 'Library', href: '/discover/', also: ['/sites/', '/new/', '/rising/', '/trending/', '/verified/', '/editors-picks/', '/categories/', '/stack/', '/styles/', '/industries/', '/intent/', '/alternatives/'] },
+    { label: 'Makers', href: '/makers/', also: ['/maker/'] },
+    { label: 'Letter', href: '/newsletter/' },
+];
+const MORE: NavItem[] = [
+    { label: 'Winners', href: '/launches/winners/' },
+    { label: 'Collections', href: '/collections/' },
+    { label: 'Topics', href: '/topics/' },
+    { label: 'Check a site', href: '/screener/' },
+    { label: 'Sponsor', href: '/sponsor/' },
+    { label: 'Pricing', href: '/pricing/' },
+    { label: 'Badges', href: '/badges/' },
+    { label: 'About', href: '/about/' },
 ];
 
-function normalizePath(path: string): string {
-    return path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path;
-}
-
-function isActive(href: string): boolean {
-    if (href === '/') return pathname === '/';
-    const current = normalizePath(pathname);
-    const target = normalizePath(href);
-    return current === target || current.startsWith(`${target}/`);
-}
-
-function isCurrent(href: string): boolean {
-    return normalizePath(pathname) === normalizePath(href);
-}
-
-function menuId(href: string): string {
-    return `nav-menu-${href.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '')}`;
-}
+const under = (href: string) => pathname === href || pathname.startsWith(href);
+const isCurrent = (href: string) => pathname === href || `${pathname}/` === href;
+const isActive = (item: NavItem) => !MORE.some((other) => isCurrent(other.href)) && [item.href, ...(item.also ?? [])].some(under);
 ---
 
-<nav class={`main-nav${transparent ? ' nav-transparent' : ''}`} aria-label="Main navigation" data-pagefind-ignore>
+<nav class="main-nav" aria-label="Main navigation" data-pagefind-ignore>
+    <Cord class="nav-cord" d="M0 14 Q640 64 1280 14" h={60} size={11} />
     <div class="nav-container">
-        <div class="nav-brand">
-            <a href="/" class="nav-logo" aria-label="WhyKnot homepage">
-                <Logo width={36} height={36} useImage={true} />
-            </a>
-        </div>
+        <a href="/" class="nav-logo" aria-label="WhyKnot homepage">
+            <img src="/images/knot/mini.avif" width="42" height="42" alt="" decoding="async" />
+            <span>WhyKnot</span>
+        </a>
         <div class="nav-links">
-            {ITEMS.map((item) =>
-                item.live ? (
-                    item.children ? (
-                        <div class="dropdown nav-dropdown" data-dropdown>
-                            <button
-                                type="button"
-                                class={`nav-link nav-dropdown-btn${isActive(item.href) ? ' nav-link--active' : ''}`}
-                                aria-expanded="false"
-                                aria-haspopup="menu"
-                                aria-controls={menuId(item.href)}
-                                data-dropdown-button
-                            >
-                                {item.label} <Icon name="chevron-down" size="sm" />
-                            </button>
-                            <ul
-                                class="dropdown-menu nav-dropdown-menu"
-                                id={menuId(item.href)}
-                                role="menu"
-                                aria-label={item.label}
-                                data-dropdown-menu
-                            >
-                                {item.children.map((child) => (
-                                    <li role="none">
-                                        <a
-                                            role="menuitem"
-                                            href={child.href}
-                                            aria-current={isCurrent(child.href) ? 'page' : undefined}
-                                        >
-                                            {child.label}
-                                        </a>
-                                    </li>
-                                ))}
-                            </ul>
-                        </div>
-                    ) : (
-                        <a
-                            href={item.href}
-                            class={`nav-link${isActive(item.href) ? ' nav-link--active' : ''}`}
-                            aria-current={isActive(item.href) ? 'page' : undefined}
-                        >
-                            {item.label}
-                        </a>
-                    )
-                ) : (
-                    <span>
-                        <a
-                            href={item.href}
-                            class="nav-link"
-                            aria-disabled="true"
-                            title={`${item.label} is coming soon`}
-                            onclick="return false;"
-                        >
-                            {item.label} <span class="soon-tag">Soon</span>
-                        </a>
-                    </span>
-                ),
-            )}
-            <span class="nav-cta">
-                <a href="/#waitlist" class="btn">Join the loop</a>
-            </span>
-            <ThemeToggle />
+            {MAIN.map((item) => (
+                <a href={item.href} class={`nav-link swing-tag${isActive(item) ? ' nav-link--active' : ''}`} aria-current={isActive(item) ? 'page' : undefined}>{item.label}</a>
+            ))}
+            <div class="dropdown nav-dropdown" data-dropdown>
+                <button type="button" class="nav-link swing-tag nav-dropdown-btn" aria-expanded="false" aria-controls="nav-more" data-dropdown-button>
+                    More <Icon name="chevron-down" size="sm" />
+                </button>
+                <ul class="dropdown-menu nav-dropdown-menu" id="nav-more" data-dropdown-menu>
+                    {MORE.map((item) => (
+                        <li><a href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}>{item.label}</a></li>
+                    ))}
+                </ul>
+            </div>
         </div>
-        <button
-            type="button"
-            class="mobile-menu-btn"
-            aria-expanded="false"
-            aria-controls="mobile-nav"
-            aria-label="Open menu"
-            data-menu-btn
-        >
+        <div class="nav-acts">
+            <a href="/search/" class="nav-icon" aria-label="Search" aria-current={under('/search/') ? 'page' : undefined}><Icon name="search" size="md" /></a>
+            <ThemeToggle />
+            <a href="/account/signin/" class="nav-you" data-nav-you>Sign in</a>
+            <a href="/submit/" class="btn nav-submit">Submit a site</a>
+        </div>
+        <button type="button" class="mobile-menu-btn" aria-expanded="false" aria-controls="mobile-nav" aria-label="Open menu" data-menu-btn>
             <span class="hamburger-line" aria-hidden="true"></span>
             <span class="hamburger-line" aria-hidden="true"></span>
             <span class="hamburger-line" aria-hidden="true"></span>
@@ -148,37 +77,9 @@ function menuId(href: string): string {
     </div>
     <div class="mobile-nav" id="mobile-nav" aria-hidden="true" data-mobile-nav>
         <div class="mobile-nav-content">
-            {ITEMS.map((item) =>
-                item.live ? (
-                    <>
-                        <a
-                            href={item.href}
-                            class={`mobile-nav-link${isActive(item.href) ? ' mobile-nav-link--active' : ''}`}
-                            aria-current={isActive(item.href) ? 'page' : undefined}
-                        >
-                            {item.label}
-                        </a>
-                        {item.children
-                            ?.filter((child) => child.href !== item.href)
-                            .map((child) => (
-                                <a
-                                    href={child.href}
-                                    class={`mobile-nav-link mobile-nav-link--child${isCurrent(child.href) ? ' mobile-nav-link--active' : ''}`}
-                                    aria-current={isCurrent(child.href) ? 'page' : undefined}
-                                >
-                                    {child.label}
-                                </a>
-                            ))}
-                    </>
-                ) : (
-                    <a href={item.href} class="mobile-nav-link" aria-disabled="true" title={`${item.label} is coming soon`} onclick="return false;">
-                        {item.label} <span class="soon-tag">Soon</span>
-                    </a>
-                ),
-            )}
-            <div class="mobile-nav-cta">
-                <a href="/#waitlist" class="btn mobile-nav-btn">Join the loop</a>
-            </div>
+            {[...MAIN, ...MORE].map((item) => (
+                <a href={item.href} class={`mobile-nav-link${isCurrent(item.href) ? ' mobile-nav-link--active' : ''}`} aria-current={isCurrent(item.href) ? 'page' : undefined}>{item.label}</a>
+            ))}
             <div class="mobile-nav-cta">
                 <ThemeToggle showLabel={true} className="mobile-nav-btn" />
             </div>
@@ -189,6 +90,15 @@ function menuId(href: string): string {
 <script>
     import { bootProductNav } from '../lib/widgets/navigation';
     import { bootDropdowns } from '../lib/widgets/dropdown';
+    import { readMakerSignIn } from '../lib/maker-session';
     bootProductNav();
     bootDropdowns();
+
+    // The name is only a label here; the server checks the sign-in whenever it matters.
+    const who = readMakerSignIn();
+    if (who) {
+        document.querySelectorAll<HTMLElement>('[data-nav-you]').forEach((link) => {
+            link.textContent = who.handle ? `@${who.handle}` : 'You';
+        });
+    }
 </script>

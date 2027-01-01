@@ -486,7 +486,6 @@ a[aria-disabled="true"] { cursor: not-allowed; }
     .boost-button.is-celebrating .boost-sparks i,
     .boost-button.is-unvoting .boost-arrow,
     .boost-shine,
-    .launch-rows > *,
     .stagger > * { animation: none; }
     .boost-button,
     .boost-chip,
@@ -949,67 +948,17 @@ a.card-tagline {
     .knot-skeleton-box { background: var(--skeleton-base); }
 }
 
-/* Ranked launch rows (Jay's pick, 5 Dec 2026): the order is the picture. The
-   rank is the left anchor, the surface is one row at 8px — never the large card
-   radius — and the hairline border carries separation without a shadow. */
-.launch-rows {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-/* Rows rise in sequence, 55ms apart (REVERSE-ENGINEER §6.1 stagger). Carried by CSS so
-   every .launch-rows board (and any .stagger list) inherits it without markup churn. */
-.launch-rows > *, .stagger > * {
+/* Items of a .stagger list rise one after the other. */
+.stagger > * {
     animation: stagger-in 0.52s var(--ease-out-soft) backwards;
     animation-delay: calc(var(--i, 0) * 55ms);
 }
-.launch-rows > :nth-child(2) { --i: 1; }
-.launch-rows > :nth-child(3) { --i: 2; }
-.launch-rows > :nth-child(4) { --i: 3; }
-.launch-rows > :nth-child(5) { --i: 4; }
-.launch-rows > :nth-child(6) { --i: 5; }
-.launch-rows > :nth-child(7) { --i: 6; }
-.launch-rows > :nth-child(8) { --i: 7; }
-.launch-rows > :nth-child(9) { --i: 8; }
-.launch-rows > :nth-child(10) { --i: 9; }
-.launch-rows > :nth-child(11) { --i: 10; }
-.launch-rows > :nth-child(12) { --i: 11; }
-.launch-rows > :nth-child(13) { --i: 12; }
-.launch-rows > :nth-child(14) { --i: 13; }
-.launch-rows > :nth-child(15) { --i: 14; }
-.launch-rows > :nth-child(16) { --i: 15; }
-.launch-rows > :nth-child(17) { --i: 16; }
-.launch-rows > :nth-child(18) { --i: 17; }
-.launch-rows > :nth-child(19) { --i: 18; }
-.launch-rows > :nth-child(20) { --i: 19; }
 @keyframes stagger-in {
     from { opacity: 0; transform: translateY(8px); }
     to { opacity: 1; transform: translateY(0); }
 }
-.launch-row {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--space-4);
-    padding: var(--space-4) var(--space-5);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-row);
-    box-shadow: none;
-    transition: border-color var(--transition-base), background var(--transition-base);
-}
-.launch-row:hover,
-.launch-row:focus-within { border-color: var(--color-accent-400); }
 /* A badge on a row is a label, not a pill: only Boost keeps that shape. */
 .launch-row .badge { border-radius: var(--radius-sm); }
-/* Week and Month sort by date, so their rows may carry no numeral at all; without
-   one the grid must not leave an empty first column behind. Position rows (week
-   boards, SCR-25 regression round 3) DO render a numeral, so they keep the
-   three-column contract — excluding only data-rank fragmented them. */
-.launch-row:not([data-rank]):not([data-position]) { grid-template-columns: minmax(0, 1fr) auto; }
 .launch-row-main {
     display: flex;
     flex-direction: column;
@@ -1042,13 +991,7 @@ a.card-tagline {
 }
 .launch-row h3 a { color: inherit; text-decoration: none; }
 .launch-row .card-tagline { margin: 0; }
-@media (max-width: 600px) {
-    .launch-row { grid-template-columns: auto minmax(0, 1fr); }
-    .launch-row-stats {
-        grid-column: 1 / -1;
-        justify-content: flex-start;
-    }
-}
+
 
 .maker-top { display: flex; gap: var(--space-3); align-items: center; }
 /* Maker page header (18 Dec reference): big display name with the one chip

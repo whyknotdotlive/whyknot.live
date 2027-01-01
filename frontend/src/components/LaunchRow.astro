@@ -1,7 +1,6 @@
 ---
-/* LaunchRow: one launch on a launch board (Jay's pick, 5 Dec 2026).
-   The rank is the left anchor and the order is the picture; the row is a single
-   scannable unit at 8px radius, and the Boost control is the only pill. Reuses
+/* LaunchRow: one launch below the first three. Place, real picture, name, vote.
+   Reuses
    LaunchCard's badge mapping so the two board languages cannot drift.
 
    `rank` is optional because only two boards hold a real ranking: Today numbers
@@ -25,9 +24,11 @@ export interface Props {
      * computed ranking would not be.
      */
     position?: number;
+    /** The real picture of the site, when we hold one. Without it the row closes up. */
+    picture?: string;
 }
 
-const { launch, rank, position } = Astro.props;
+const { launch, rank, position, picture } = Astro.props;
 const hasRank = typeof rank === 'number';
 const hasPosition = typeof position === 'number';
 const leadNumeral = hasRank ? rank : hasPosition ? position : undefined;
@@ -37,9 +38,10 @@ const scheduled = launch.status === 'scheduled';
 const opensAt = launch.scheduledAt ? new Date(launch.scheduledAt) : launch.publishedAt;
 ---
 
-<li class="launch-row spot-card" data-rank={rank} data-position={position}>
+<li class:list={['launch-row', { 'launch-row--bare': !picture, 'launch-row--unranked': !hasRank && !hasPosition }]} data-rank={rank} data-position={position}>
     {hasRank && <span class="launch-rank" aria-label={`Rank ${rank}`}>{leadNumeral}</span>}
     {!hasRank && hasPosition && <span class="launch-rank" aria-label={`Position ${position} of newest-first list`} title={`Position ${position} — newest first`}>{leadNumeral}</span>}
+    {picture && <span class="hanging-shot" aria-hidden="true"><img src={picture} alt="" width="960" height="600" loading="lazy" decoding="async" /></span>}
     <div class="launch-row-main">
         <div class="card-meta-row">
             {scheduled ? (

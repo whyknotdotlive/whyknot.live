@@ -1,0 +1,23 @@
+---
+/* The knot as a solid thing. `layer` lets words, pictures and sheets pass through it:
+   put "back" before them and "front" after them in the same positioned parent. */
+interface Props {
+    layer?: 'whole' | 'back' | 'front';
+    class?: string;
+    eager?: boolean;
+}
+const { layer = 'whole', class: className = '', eager = false } = Astro.props;
+const file = layer === 'whole' ? 'knot' : `knot-${layer}`;
+---
+<img
+    class={`solid-knot solid-knot--${layer} ${className}`.trim()}
+    src={`/images/knot/${file}.avif`}
+    srcset={`/images/knot/${file}-480.avif 480w, /images/knot/${file}.avif 1000w`}
+    sizes="(max-width: 700px) 330px, 700px"
+    width="1000"
+    height="1000"
+    alt=""
+    loading={eager ? 'eager' : 'lazy'}
+    decoding="async"
+    fetchpriority={eager ? 'high' : undefined}
+/>

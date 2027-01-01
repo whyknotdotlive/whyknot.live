@@ -1,33 +1,28 @@
 ---
-/* / — product gateway: split hero with a living knot,
-   community launches, snap rails, bento collections. */
+/* /: one cord, top to bottom. It ties off the headline, carries this week's sites,
+   threads the library, tightens with each step, and ends in a free loop for your own site. */
 import Layout from "../layouts/Layout.astro";
 import Waitlist from "../components/Waitlist.astro";
-import SectionHeader from "../components/SectionHeader.astro";
-import LaunchCard from "../components/LaunchCard.astro";
-import CollectionCard from "../components/CollectionCard.astro";
-import ScoreRing from "../components/ScoreRing.astro";
-import VerifyBadge from "../components/VerifyBadge.astro";
-import SourceLine from "../components/SourceLine.astro";
-import HeroConstellation from "../components/HeroConstellation.astro";
-import Icon from "../components/Icon.astro";
-import SectionEggs from "../components/SectionEggs.astro";
+import Cord from "../components/Cord.astro";
+import Knot from "../components/Knot.astro";
+import HangingSite from "../components/HangingSite.astro";
+import BoostSlot from "../components/BoostSlot.astro";
 import EmptyState from "../components/EmptyState.astro";
 import EmptyLibrary from "../components/EmptyLibrary.astro";
-import { SpotlightCard } from "../components/react/SpotlightCard";
-import { CountUp } from "../components/react/CountUp";
-import { getFlatSites, getFlatCollections, getFlatTopics, getFlatLaunches, facetTerms, stackTerms, liveOnly, rankedRecent, formatDate } from "../lib/content";
-import { rankByScoreTrustFirst } from "../lib/claim-merge";
+import SourceLine from "../components/SourceLine.astro";
+import { getFlatSites, getFlatCollections, getFlatLaunches, liveOnly } from "../lib/content";
+import { boardRows, weekFallback } from "../lib/launch-boards";
+import { rankedBoard } from "../lib/ranking";
+import { hostOf, picturesByHost } from "../lib/hang";
 
 const title = "WhyKnot | Discover websites worth a click";
-const description =
-    "WhyKnot is a library of exceptional websites, scored and labeled by source.";
+const description = "Real websites worth a click, picked by people, with the source of every fact.";
 
 const schema = {
     "@context": "https://schema.org",
     "@type": "WebSite",
     name: "WhyKnot",
-    description: description,
+    description,
     url: "https://www.whyknot.live",
     potentialAction: {
         "@type": "SearchAction",
@@ -38,201 +33,93 @@ const schema = {
 
 const sites = await getFlatSites();
 const collections = await getFlatCollections();
-const topics = await getFlatTopics();
-// Top-3 rail: best-ranked of the last 7 days; a quiet week falls back to plain
-// rank so the rail never empties (owner decision 2026-10-08). Scheduled
-// entries live on /launches/upcoming.
 const launches = liveOnly(await getFlatLaunches());
-const recent = rankedRecent(launches, 7);
-const weekLaunches = recent.length > 0 ? recent.slice(0, 3) : launches.slice(0, 3);
-// Lapsed verification (expired/stale/failed badge) never takes the feature slot
-// or a rail rank ahead of a current row, matching /trending and /discover.
-const picks = rankByScoreTrustFirst(sites.filter((site) => site.score >= 90));
-const [feature, ...pickRest] = picks;
-const rail = rankByScoreTrustFirst(sites).slice(0, 6);
-const ticker = stackTerms(sites).slice(0, 14);
-const avg = sites.length > 0 ? sites.reduce((sum, site) => sum + site.score, 0) / sites.length : 0;
-const categoryCount = facetTerms(sites, "category").length;
-const featureMono = feature ? feature.name.trim().charAt(0).toUpperCase() : "W";
-const hasLibrary = sites.length > 0;
-// A store row is an anonymous scan until an editor reviews it, so the page may not call every
-// entry "curated". The counts say which is which.
-// The page may only say "Verified" when at least one owner has proved a domain.
-const verifiedCount = sites.filter((site) => site.verified).length;
-const reviewedCount = sites.filter((site) => site.origin !== "scan" || site.reviewed === true).length;
-const scannedCount = sites.length - reviewedCount;
+const pictures = picturesByHost(sites);
+
+const week = rankedBoard(boardRows("week", launches)).slice(0, 3);
+const most = week[0]?.launch.votes ?? 0;
+const newest = week.length === 0 ? weekFallback(launches) : null;
+
+// The shelf shows what came in last, pictures first. No score decides anything here.
+const shelf = [...sites]
+    .sort((a, b) => Number(Boolean(b.screenshot)) - Number(Boolean(a.screenshot)) || b.publishedAt.valueOf() - a.publishedAt.valueOf() || a.name.localeCompare(b.name))
+    .slice(0, 5);
+
+const STEPS = [
+    { title: "You send it", words: "The address is enough to start. No account, no fee.", d: "M4 60 C70 60 90 30 150 34 S250 60 316 56" },
+    { title: "A person reads it", words: "Yes, or a note on what to change. Never a machine alone.", d: "M4 60 C90 60 210 84 206 40 C203 4 117 4 114 40 C111 84 230 60 316 56" },
+    { title: "It hangs for a week", words: "Monday to Sunday. One person, one vote, and you can take it back.", d: "M4 60 C60 60 92 74 124 46 C156 18 196 4 200 34 C204 66 128 84 120 50 C113 18 168 8 190 34 C214 62 250 58 316 56" },
+];
 ---
 
-<Layout title={title} description={description} schema={schema} transparentNav={true}>
-    <!-- Hero: live map of the library behind, type + handmade props in front -->
-    <section class="hero-cover-section" aria-labelledby="gateway-title">
-        <HeroConstellation sites={sites} />
-        <div class="hero-cover-scrim" aria-hidden="true"></div>
-        <p class="hand-note tape-note hero-tape" data-reveal="fade">
-            no paid rankings. editorial record only
-            <svg class="doodle-arrow doodle" viewBox="0 0 24 32" aria-hidden="true" focusable="false">
-                <path d="M12 3 C 14.5 10 9.5 17 12 26" pathLength="100" />
-                <path d="M6.5 22 C 8 24 10 26 12 27 C 14 25 16 23 18 21" pathLength="100" />
-            </svg>
-        </p>
-        <div class="container hero-cover-content">
-            <p class="eyebrow-mono" data-reveal="fade">{sites.length === 0 ? "Curated library · Just opening" : verifiedCount > 0 ? "Curated library · Scored · Verified" : "Curated library · Scored"}</p>
-            <h1 id="gateway-title" class="gateway-title" data-reveal="fade">
-                Discover websites <em>worth a <span class="gradient-text">click.</span></em>
-            </h1>
-            <p class="gateway-sub" data-reveal data-blur style="--reveal-delay: 120ms">
-                A library of exceptional websites, scored and labeled by source.
-                {sites.length === 0 && "We are just opening, so the shelves are still empty."}
-            </p>
-            <form class="scan-bar" action="/search" method="get" role="search" data-reveal style="--reveal-delay: 220ms">
-                <svg class="scan-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <circle cx="11" cy="11" r="8"></circle>
-                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                </svg>
-                <label class="sr-only" for="gateway-search">Search the library</label>
-                <input id="gateway-search" type="search" name="q" placeholder="Try “portfolio”, “minimal”, “Astro”…" autocomplete="off" required />
-                <kbd class="scan-kbd" aria-hidden="true">/</kbd>
-                <button type="submit" class="btn" data-magnet="0.12">Search</button>
-            </form>
-            <div class="hero-quick-chips" data-reveal style="--reveal-delay: 280ms">
-                <span class="quick-chips-label">Quick explore:</span>
-                <div class="quick-chips-list">
-                    {topics.slice(0, 5).map((topic) => (
-                        <a class="chip" href={`/topics/${topic.slug}`}>{topic.name}</a>
-                    ))}
-                    <a class="chip chip-all" href="/discover">All topics <Icon name="arrow-right" size="sm" /></a>
-                </div>
+<Layout title={title} description={description} schema={schema}>
+    <section class="home-hero" aria-labelledby="gateway-title">
+        <div class="home-knot" aria-hidden="true">
+            <Knot layer="back" eager />
+            <Knot layer="front" eager />
+        </div>
+        <div class="container">
+            <h1 id="gateway-title"><span>Discover websites worth a</span> <span class="click">click.</span></h1>
+            <div class="home-lede">
+                <p>Real sites, picked by people. Money never moves a place.</p>
+                <form class="scan-bar" action="/search/" method="get" role="search">
+                    <label class="sr-only" for="gateway-search">Search the library</label>
+                    <input id="gateway-search" type="search" name="q" placeholder="Try “a globe with live radio”" autocomplete="off" required />
+                    <button type="submit" class="btn">Search</button>
+                </form>
             </div>
         </div>
     </section>
 
-    <!-- Proof strip: shown only when there is a library to measure. An empty
-         shelf does not get a row of zeroes dressed up as coverage. -->
-    {hasLibrary && (
-        <div class="container prism-proof-container">
-            <div class="prism-proof" aria-label="Library coverage">
-                <div class="prism-proof-inner" data-reveal data-proof-cols={collections.length > 0 ? undefined : "3"}>
-                    <div class="proof-cell">
-                        <span class="proof-tag">01 // ARCHIVE</span>
-                        <span class="proof-num">{sites.length}</span>
-                        <span class="proof-label">sites in the library</span>
-                    </div>
-                    <div class="proof-cell">
-                        <span class="proof-tag">02 // BASELINE</span>
-                        <span class="proof-num">{avg.toFixed(1)}</span>
-                        <span class="proof-label">avg WhyKnot score</span>
-                    </div>
-                    <div class="proof-cell">
-                        <span class="proof-tag">03 // TAXONOMY</span>
-                        <span class="proof-num">{categoryCount}</span>
-                        <span class="proof-label">categories</span>
-                    </div>
-                    {collections.length > 0 && (
-                    <div class="proof-cell">
-                        <span class="proof-tag">04 // THREADS</span>
-                        <span class="proof-num">{collections.length}</span>
-                        <span class="proof-label">curated collections</span>
-                    </div>
-                    )}
-                </div>
-            </div>
-            {scannedCount > 0 && (
-                <p class="method-note" style="margin-top: var(--space-3)">
-                    {reviewedCount} of {sites.length} entries have been read by an editor;
-                    {scannedCount === 1 ? ' 1 is a scan' : ` ${scannedCount} are scans`} awaiting review.
-                </p>
-            )}
+    <section class="container home-part" aria-labelledby="home-week" id="launches">
+        <div class="part-head">
+            <h2 id="home-week">Hanging this week</h2>
+            <a href="/launches/">See the whole week</a>
         </div>
-    )}
-
-    {/* The shelf is either real or honestly empty. No placeholder cards. */}
-    {hasLibrary ? (
-        <>
-    <!-- Featured: one story + shortlist -->
-    {feature && (
-        <section aria-labelledby="gateway-featured">
-            <div class="container section">
-                <div data-reveal data-view-rise>
-                    <SectionHeader
-                        knot
-                        eyebrow="Curated"
-                        title="The top shelf"
-                        aside="Selected by editors from sites scoring 90 and above."
-                        href="/editors-picks/"
-                        linkLabel="All picks"
-                    />
-                </div>
-                <div class="feature-grid">
-                    <article class="card spot-card feature-card" data-reveal>
-                        <a class="site-card-link" href={`/sites/${feature.slug}/`} aria-label={`${feature.name}: ${feature.tagline}`}>
-                            {feature.screenshot ? (
-                                <div class="site-shot has-shot" data-accent={feature.accent} role="img" aria-label={`Screenshot of ${feature.name}`}>
-                                    <img src={feature.screenshot} alt="" loading="lazy" decoding="async" />
-                                </div>
-                            ) : (
-                                <div class="site-shot is-placeholder" data-accent={feature.accent} role="img" aria-label={`No screenshot yet: ${feature.name}`}>
-                                    <span class="shot-mono" aria-hidden="true">{featureMono}</span>
-                                    <span class="shot-domain">No screenshot yet</span>
-                                </div>
-                            )}
-                            <div class="card-meta-row">
-                                <span class="badge badge-pick">Editor's Pick</span>
-                                <VerifyBadge state={feature.verifyState ?? (feature.verified ? 'verified' : 'unverified')} date={feature.verifiedAt ? formatDate(feature.verifiedAt) : undefined} />
-                            </div>
-                            <h3>{feature.name}</h3>
-                            <p class="card-tagline">{feature.tagline}</p>
-                            <div class="feature-rings">
-                                <ScoreRing score={feature.score} label="Overall" size="sm" />
-                                <ScoreRing score={feature.performance} label="Perf" size="sm" />
-                            </div>
-                        </a>
-                    </article>
-                    <div class="leaderboard" data-reveal style="--reveal-delay: 120ms">
-                        {pickRest.slice(0, 3).map((site) => (
-                            <a class="leaderboard-row" href={`/sites/${site.slug}`}>
-                                <ScoreRing score={site.score} size="sm" />
-                                <span class="leaderboard-main"><strong>{site.name}</strong><span>{site.tagline}</span></span>
-                            </a>
-                        ))}
-                        <a class="leaderboard-row" href="/editors-picks">
-                            <span class="leaderboard-main"><strong>All editor's picks <Icon name="arrow-right" size="sm" /></strong><span>Every 90+ site in one place</span></span>
-                        </a>
-                    </div>
-                </div>
+        {week.length > 0 || newest ? (
+            <div class="hang">
+                <Cord d={week.length === 3 ? "M0 14 C240 24 420 104 640 104 S1040 24 1280 14" : "M0 14 Q640 104 1280 14"} h={120} size={16} />
+                {newest && <p class="board-quiet">Nothing has opened this week yet. This is the newest.</p>}
+                <ol class="hang-row" data-count={week.length || 1}>
+                    {week.map((row, index) => (
+                        <HangingSite launch={row.launch} place={row.rank} most={most} picture={pictures.get(hostOf(row.launch.url))} lead={index === 0} />
+                    ))}
+                    {newest && <HangingSite launch={newest} picture={pictures.get(hostOf(newest.url))} />}
+                </ol>
             </div>
-        </section>
-    )}
+        ) : (
+            <EmptyState
+                title="The cord is free"
+                body="No site hangs here yet. Send yours, and a person reads it first."
+                actionHref="/submit/"
+                actionLabel="Submit a site"
+                punSeed="launches-empty-home"
+            />
+        )}
+        <div class="long-tag"><BoostSlot /></div>
+    </section>
 
-    <!-- Trending rail -->
-    <section aria-labelledby="gateway-trending">
-        <div class="container section">
-            <div data-reveal data-view-rise>
-                <SectionHeader
-                    knot
-                    eyebrow="Feed"
-                    title="Trending right now"
-                    aside="Ranked by score and activity. Sponsored slots never enter this rail."
-                    href="/trending/"
-                    linkLabel="Full ranking"
-                />
+    {shelf.length > 0 ? (
+        <section class="home-part home-shelf" aria-labelledby="home-library">
+            <div class="container part-head">
+                <h2 id="home-library">{sites.length === 1 ? "One site" : `${sites.length} sites`} worth your time</h2>
+                <a href="/discover/">Open the library</a>
             </div>
-            <div class="rail rank-rail" data-reveal style="--reveal-delay: 100ms">
-                <ol class="rank-list" role="list" aria-label="Top six sites by WhyKnot score">
-                    {rail.map((site, index) => (
-                        <li>
-                            <a class="rank-item" href={`/sites/${site.slug}/`}>
-                                <span class="rank-num">{String(index + 1).padStart(2, '0')}</span>
-                                <span class="rank-name">{site.name}</span>
-                                <span class="rank-score"><span class="sr-only">WhyKnot score </span>{site.score}</span>
-                            </a>
+            <div class="thread">
+                <Cord d="M0 60 C160 0 260 150 430 96 S700 20 860 92 S1120 140 1280 40" h={160} size={16} />
+                <ul class="thread-row container" role="list">
+                    {shelf.map((site) => (
+                        <li class="threaded">
+                            <span class="hanging-shot" aria-hidden="true">
+                                {site.screenshot ? <img src={site.screenshot} alt="" width="960" height="600" loading="lazy" decoding="async" /> : <span class="shot-name">{hostOf(site.url)}</span>}
+                            </span>
+                            <h3><a href={`/sites/${site.slug}/`}>{site.name}</a></h3>
+                            <p>{site.tagline}</p>
                         </li>
                     ))}
-                </ol>
-                <a class="rail-end" href="/trending/">Full ranking <Icon name="arrow-right" size="sm" /></a>
+                </ul>
             </div>
-        </div>
-    </section>
-        </>
+        </section>
     ) : (
         <EmptyLibrary
             heading="The library"
@@ -240,140 +127,60 @@ const scannedCount = sites.length - reviewedCount;
             title="Nothing listed yet"
             body="No sites are listed so far. If you have built one, send it in for review."
             actionHref="/legal/methodology/"
-            actionLabel="How curation works"
-            note="the first entry sets the bar."
+            actionLabel="How sites are picked"
             punSeed="library-empty"
         />
     )}
 
-    <!-- Stack ticker: live technical fingerprint telemetry -->
-    {ticker.length > 0 && (
-        <div class="marquee" aria-label="Technologies detected across the library">
-            <div class="marquee-track">
-                {ticker.map((term) => <span class="tech-badge">{term.value}</span>)}
-                {ticker.map((term) => <span class="tech-badge" aria-hidden="true">{term.value}</span>)}
-            </div>
-        </div>
-    )}
-
-    <!-- Launches of the week: Community-voted launches from independent makers -->
-    <section aria-labelledby="gateway-launches" id="launches">
-        <div class="container section">
-            <div data-reveal data-view-rise>
-                <SectionHeader
-                    knot
-                    eyebrow="Launches"
-                    title="Craft over hype"
-                    aside="Community-backed launches from independent makers. Ranked without paid boosts."
-                    href="/launches/"
-                    linkLabel="All launches"
-                />
-            </div>
-            {weekLaunches.length > 0 ? (
-                <>
-                    <div class="card-grid" data-cols="3" data-reveal style="--reveal-delay: 100ms">
-                        {weekLaunches.map((launch) => (
-                            <LaunchCard launch={launch} />
-                        ))}
-                    </div>
-                    <div class="cluster" style="justify-content: center; margin-top: var(--space-6)">
-                        <a class="btn btn-primary" href="/launches/" data-magnet="0.12">Explore all launches <Icon name="arrow-right" size="sm" /></a>
-                        <a class="btn btn-secondary" href="/submit/" data-magnet="0.12">Submit a launch</a>
-                    </div>
-                </>
-            ) : (
-                <EmptyState
-                    title="No launches on the board yet"
-                    body="Launches appear here after editorial review. Makers can queue one now."
-                    actionHref="/submit/"
-                    actionLabel="Submit a launch"
-                    note="the board opens with the first launch."
-                    punSeed="launches-empty-home"
-                />
-            )}
-        </div>
+    <section class="container home-part" aria-labelledby="home-how">
+        <h2 id="home-how">How a site gets on the cord</h2>
+        <ol class="ties" role="list">
+            {STEPS.map((step) => (
+                <li>
+                    <Cord d={step.d} w={320} h={88} size={13} />
+                    <h3>{step.title}</h3>
+                    <p>{step.words}</p>
+                </li>
+            ))}
+        </ol>
     </section>
 
-    <!-- Collections bento. Hidden while there is nothing to collect. -->
     {collections.length > 0 && (
-    <section aria-labelledby="gateway-collections">
-        <div class="container section">
-            <div data-reveal data-view-rise>
-                <SectionHeader
-                    knot
-                    eyebrow="Curated"
-                    title="Collections with an opinion"
-                    aside="Sets gathered around a single theme."
-                    href="/collections/"
-                    linkLabel="All collections"
-                />
+        <section class="container home-part" aria-labelledby="home-sets">
+            <div class="part-head">
+                <h2 id="home-sets">Tied together</h2>
+                <a href="/collections/">All collections</a>
             </div>
-            <div class="card-grid" data-cols="3" data-reveal style="--reveal-delay: 100ms">
-                {collections.slice(0, 3).map((collection, i) => (
-                    <div class={i === 0 ? 'span-2' : undefined}>
-                        <CollectionCard
-                            slug={collection.slug}
-                            name={collection.name}
-                            description={collection.description}
-                            count={collection.siteSlugs.length || collection.count}
-                        />
-                    </div>
+            <ul class="sets" role="list">
+                {collections.slice(0, 3).map((collection) => (
+                    <li class="card">
+                        <h3><a href={`/collections/${collection.slug}/`}>{collection.name}</a></h3>
+                        <p>{collection.description}</p>
+                        <span>{collection.siteSlugs.length || collection.count} sites</span>
+                    </li>
                 ))}
-            </div>
-        </div>
-    </section>
+            </ul>
+        </section>
     )}
 
-    <!-- Trust -->
-    <section aria-labelledby="gateway-trust">
-        <div class="container section">
-            <div data-reveal data-view-rise>
-                <SectionHeader
-                    knot
-                    eyebrow="Honest Rules"
-                    title="Trust you don't have to take on faith"
-                    aside="Scores are not for sale. Every signal is cited by source."
-                    href="/legal/methodology/"
-                    linkLabel="Methodology"
-                />
+    <section class="container home-part facts" aria-labelledby="home-facts">
+        <h2 id="home-facts">Every fact says where it came from</h2>
+        <div>
+            <div class="cluster">
+                <SourceLine source="detected" />
+                <SourceLine source="owner" />
+                <SourceLine source="editor" />
             </div>
-            <div class="card-grid" data-cols="3" data-reveal style="--reveal-delay: 100ms">
-                <div class="card spot-card">
-                    <h3>Domain-verified ownership</h3>
-                    <p class="card-tagline">A verified badge appears only after our check confirms control of the domain. Until then, the profile reads unverified.</p>
-                </div>
-                <div class="card spot-card">
-                    <h3>Every fact cited</h3>
-                    <div class="cluster">
-                        <SourceLine source="detected" />
-                        <SourceLine source="owner" />
-                        <SourceLine source="editor" />
-                    </div>
-                    <p class="card-tagline">Automated detections, owner claims and editorial notes are labeled separately. A detection is never presented as certainty.</p>
-                </div>
-                <div class="card spot-card">
-                    <h3>Zero pay-to-win</h3>
-                    <p class="card-tagline">Sponsored slots are not on sale yet. When they are, they will be labeled and will buy no points on a score.</p>
-                </div>
-            </div>
+            <p>What a machine found, what the owner says and what our reader writes are kept apart. Sponsored places are labelled and change no order. <a href="/legal/methodology/">How ranking works</a></p>
         </div>
     </section>
 
-    <!-- Maker entry -->
-    <section aria-labelledby="gateway-maker">
-        <div class="container section">
-            <div class="card spot-card" data-tone="accent" data-reveal data-view-rise>
-                <SectionHeader
-                    knot
-                    eyebrow="Makers"
-                    title="Built something with actual craft?"
-                    aside="Submit a live site for editorial screening and community launch."
-                />
-                <div class="cluster">
-                    <a class="btn btn-primary" href="/submit/" data-magnet="0.12">Submit a launch <Icon name="arrow-right" size="sm" /></a>
-                    <a class="btn btn-ghost" href="/discover/">See the bar</a>
-                </div>
-            </div>
+    <section class="free-loop" aria-labelledby="home-yours">
+        <div class="free-loop-knot" aria-hidden="true"><Knot /></div>
+        <div class="container">
+            <h2 id="home-yours">Made something? Tie it on.</h2>
+            <p>Free to launch. No badge to wear, no votes to buy.</p>
+            <a class="btn btn-lg" href="/submit/">Submit a site</a>
         </div>
     </section>
 

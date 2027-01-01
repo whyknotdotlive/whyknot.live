@@ -1,91 +1,14 @@
 ---
-/* /launches — today's board. Ordered by votes, then the earlier launch. Jay's pick
-   (5 Dec 2026): the board is ranked rows, not cards, and the rank is the picture. */
+/* /launches/: the board of this week. */
 import Layout from '../../layouts/Layout.astro';
-import Breadcrumbs from '../../components/Breadcrumbs.astro';
-import SectionHeader from '../../components/SectionHeader.astro';
-import LaunchBoardTabs from '../../components/LaunchBoardTabs.astro';
-import BoardStatFrame from '../../components/BoardStatFrame.astro';
-import LaunchRow from '../../components/LaunchRow.astro';
-import BoostSlot from '../../components/BoostSlot.astro';
-import EmptyState from '../../components/EmptyState.astro';
-import { formatDate, getFlatLaunches } from '../../lib/content';
-import { boardCounts, railWinner, todayFallback, todayLaunches } from '../../lib/launch-boards';
-import { rankedBoard } from '../../lib/ranking';
-import VotingRules from '../../components/VotingRules.astro';
-import BoardRail from '../../components/BoardRail.astro';
+import WeekBoard from '../../components/WeekBoard.astro';
+import { getFlatLaunches, liveOnly } from '../../lib/content';
 
-const title = "Today's launches | WhyKnot";
-const description = 'What makers launched today: new tools and sites, backed by the community, screened by WhyKnot.';
-
-// This board's filter and count live in one module (launch-boards), so the count
-// beside the tab can never disagree with the rows. Scheduled entries still never
-// appear here: todayLaunches is liveOnly inside. The rank comes from rankedBoard,
-// the one function allowed to number a board (scripts/launch-row-guards.test.ts).
 const launches = await getFlatLaunches();
-const todays = todayLaunches(launches);
-const board = rankedBoard(todays);
-const counts = boardCounts(launches);
-// Quiet day only: the newest live launch, shown under a dated line so the
-// board's "today" promise stays true while the catalogue's only content stays
-// reachable (ruling #7, mirroring week/month).
-const fallback = board.length === 0 ? todayFallback(launches) : null;
-// Right rail (decider #10 option B): last COMPLETED week's winner + runners-up,
-// derived in launch-boards like every other board filter. Absent on a quiet
-// catalogue — the rail then shows slot chips only.
-const rail = railWinner(launches);
-const railWinnerLaunch = rail?.winner;
-const railWeek = rail?.week ?? '';
-const railPlaces = rail?.places ?? [];
+const title = 'This week on WhyKnot: new sites, ranked by votes';
+const description = 'The sites that opened this week, most votes first. One person, one vote. Money never moves a place.';
 ---
 
-<Layout title={title} description={description} noindex={!fallback && board.length === 0} constrainContent>
-    <div class="container section">
-        <Breadcrumbs trail={[{ label: 'Launches' }]} />
-        <SectionHeader level={1}
-            eyebrow="Launch board"
-            title="Today's launches"
-            description={description}
-        />
-        <LaunchBoardTabs current="today" counts={counts} />
-        <BoardStatFrame />
-        <div class="board-layout">
-          <div class="board-main">
-        <div class="cluster" style="margin: var(--space-4) 0 var(--space-5)">
-            <a class="btn" href="/submit/">Submit a launch</a>
-        </div>
-        <!-- Paid inventory: Sponsored-labeled, outside the ranked list, zero rank input (C3). -->
-        <div class="mb-4">
-            <BoostSlot />
-        </div>
-        {board.length > 0 ? (
-            <ol class="launch-rows" aria-label="Launches, ranked by votes">
-                {board.map((row) => <LaunchRow launch={row.launch} rank={row.rank} />)}
-            </ol>
-        ) : fallback ? (
-            <>
-                <p class="method-note">Nothing today yet. Showing the most recent launch, from {formatDate(fallback.publishedAt)}.</p>
-                <ol class="launch-rows">
-                    <LaunchRow launch={fallback} />
-                </ol>
-            </>
-        ) : (
-            <EmptyState
-                title="No launches today yet"
-                body="The board resets daily. Makers can queue a launch for editorial review."
-                actionHref="/submit/"
-                actionLabel="How launching works"
-                punSeed="launches-empty"
-            />
-        )}
-        <p class="hand-note" style="margin-top: var(--space-4)">Only launches that have already gone live appear here.</p>
-          </div>
-          <BoardRail
-            winner={railWinnerLaunch ? { name: railWinnerLaunch.name, slug: railWinnerLaunch.slug, tagline: railWinnerLaunch.tagline } : null}
-            winnerWeek={railWeek ?? ''}
-            places={railPlaces.map((l) => ({ name: l.name, slug: l.slug }))}
-          />
-        </div>
-        <VotingRules />
-    </div>
+<Layout title={title} description={description} noindex={liveOnly(launches).length === 0}>
+    <WeekBoard launches={launches} />
 </Layout>

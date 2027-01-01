@@ -1,0 +1,36 @@
+---
+/* One launch hanging on the cord: the real picture, its place, its votes.
+   The depth comes from the votes (lib/hang.ts); a vote pulls it down. */
+import BoostButton from './BoostButton.astro';
+import { hangDepth, hostOf } from '../lib/hang';
+import type { LaunchCardData } from '../lib/launch-badge';
+
+interface Props {
+    launch: LaunchCardData & { url?: string };
+    place?: number;
+    /** Votes of the first place, to weigh this one against. */
+    most?: number;
+    picture?: string;
+    lead?: boolean;
+    heading?: 'h2' | 'h3';
+}
+const { launch, place, most = 0, picture, lead = false, heading: Heading = 'h3' } = Astro.props;
+const host = hostOf(launch.url);
+---
+<li class={`hanging${lead ? ' hanging--lead' : ''}`} style={`--drop: ${hangDepth(launch.votes, most)}px`} data-place={place} data-hanging>
+    <span class="hanging-tie" aria-hidden="true"></span>
+    <article class="hanging-card">
+        <span class="hole" aria-hidden="true"></span>
+        <a class="hanging-shot" href={`/launches/${launch.slug}/`} tabindex="-1" aria-hidden="true">
+            {picture ? <img src={picture} alt="" width="960" height="600" loading={lead ? 'eager' : 'lazy'} decoding="async" /> : <span class="shot-name">{host || launch.name}</span>}
+        </a>
+        <div class="hanging-foot">
+            {place && <span class="place" aria-label={`Place ${place}`}>{place}</span>}
+            <div class="hanging-words">
+                <Heading><a href={`/launches/${launch.slug}/`}>{launch.name}</a></Heading>
+                <p>{launch.tagline}</p>
+            </div>
+            <BoostButton boosts={launch.votes} slug={launch.slug} launchDay={launch.publishedAt} />
+        </div>
+    </article>
+</li>

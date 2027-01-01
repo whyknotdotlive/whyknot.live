@@ -1,0 +1,29 @@
+---
+/* The cord: one living line through the whole site. It carries things, ties things
+   and ends things; it is never an ornament. `d` is drawn in a w × h box that stretches
+   to its parent, so one path serves every width. */
+interface Props {
+    d: string;
+    w?: number;
+    h: number;
+    /** Thickness in CSS pixels; it does not stretch with the box. */
+    size?: number;
+    class?: string;
+}
+const { d, w = 1280, h, size = 14, class: className = '' } = Astro.props;
+const id = `cord-${Math.abs([...`${d}${size}${className}`].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) | 0, 7)).toString(36)}`;
+---
+<svg class={`cord ${className}`.trim()} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <defs>
+        <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={w} y2="0">
+            <stop class="cord-a" offset="0" />
+            <stop class="cord-b" offset=".35" />
+            <stop class="cord-c" offset=".65" />
+            <stop class="cord-d" offset="1" />
+        </linearGradient>
+    </defs>
+    <path class="cord-drop" d={d} stroke-width={size + 2} />
+    <path d={d} stroke={`url(#${id})`} stroke-width={size} />
+    <path class="cord-lay" d={d} stroke-width={size} stroke-dasharray={`1.6 ${(size * 0.8).toFixed(1)}`} />
+    <path class="cord-glint" d={d} stroke-width={(size * 0.17).toFixed(1)} />
+</svg>

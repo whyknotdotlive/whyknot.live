@@ -2,12 +2,11 @@
 /* HeroKnot: the WhyKnot mark as a living torus knot.
    The knot is the hero of this site, not a side decoration: this one
    component serves every surface via props:
-     <HeroKnot />                              hero (WebGL, interactive)
+     <HeroKnot />                              large and pullable
      <HeroKnot size="sm" static note="…" />    empty / error / 404 states
      <HeroKnot size="xs" static caption={null} /> section eyebrows, footer
-   Poster-first: a hand-tied SVG renders immediately (and stays under
-   reduced motion, data-saver, or no WebGL). The canvas mounts lazily on
-   view via dynamic import, so three.js never touches initial load. */
+   A picture of a solid knot, so it costs one small file and looks the same everywhere. */
+import Knot from "./Knot.astro";
 import { knotPun } from "../data/knot-puns";
 
 export interface Props {
@@ -25,7 +24,7 @@ export interface Props {
 const {
     size = "hero",
     tone = "default",
-    caption = size === "hero" ? "torus knot (p 2, q 3) · live render on view" : null,
+    caption = null,
     note,
     pun,
     punSeed = "whyknot",
@@ -46,27 +45,12 @@ const shellClass = size === "hero" ? "hero-knot knot" : "knot";
     data-size={size}
     data-tone={tone}
     data-static={isStatic ? "true" : undefined}
-    data-webgl={!isStatic ? "true" : undefined}
     role={interactive ? "button" : undefined}
     tabindex={interactive ? "0" : undefined}
     aria-label={interactive ? `${label}. Activate to pull the string.` : label}
     title={interactive ? "Pull gently to untangle" : undefined}
 >
-    <svg class="knot-poster" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
-        <path
-            class="knot-thread knot-thread--shadow"
-            d="M60 140 C 40 110 50 70 85 60 C 120 50 150 70 148 100 C 146 128 118 138 104 128 C 92 120 96 104 110 104 C 130 104 150 120 158 142"
-            pathLength="100"
-            fill="none"
-        />
-        <path
-            class="knot-thread"
-            d="M60 140 C 40 110 50 70 85 60 C 120 50 150 70 148 100 C 146 128 118 138 104 128 C 92 120 96 104 110 104 C 130 104 150 120 158 142"
-            pathLength="100"
-            fill="none"
-        />
-        <circle class="knot-end" cx="158" cy="142" r="5" />
-    </svg>
+    <Knot class="knot-solid" eager={size === "hero"} />
     <figcaption class="knot-meta">
         {caption && <span class="knot-caption" data-scramble>{caption}</span>}
         <span class="knot-egg hand-note" data-knot-egg hidden>{egg}</span>
