@@ -100,6 +100,7 @@ export function createLivePagesRouter(deps: LivePagesDeps = {}) {
         return {
             slug: site.slug, name: site.name, tagline: site.tagline ?? '', category: site.category ?? 'Website',
             host: hostOf(site.url), url: site.url, link: `/sites/${site.slug}/`, label: `${site.name}: ${site.tagline ?? ''}`, watchLabel: `Watch updates for ${site.name}`,
+            change: `/entry/change/?site=${encodeURIComponent(site.slug)}`,
             picture: pictureOf(site), added: added ? day(added) : '', addedIso: added ?? '',
             note: site.editorNote, goodToKnow: site.goodToKnow, credit: site.credit,
             pictureDay: site.pictureTakenAt ? day(site.pictureTakenAt) : null, verified: site.verified,
@@ -240,8 +241,9 @@ export function createLivePagesRouter(deps: LivePagesDeps = {}) {
         const site = (await data.sites()).find((row) => row.slug === host)
         const picture = site?.pictureTakenAt ? await (await db()).collection(SITE_PICTURES_COLLECTION).findOne({ host }) : null
         if (typeof picture?.jpeg !== 'string') return c.body(null, 404)
-        // The address carries the picture's day, so a new picture has a new address.
-        return c.body(Buffer.from(picture.jpeg, 'base64'), 200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=604800' })
+        // The address carries the picture's day, so a new picture has a new address. An hour at most,
+        // because an owner who has it taken out should not meet it again tomorrow.
+        return c.body(Buffer.from(picture.jpeg, 'base64'), 200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=3600' })
     })
 
     return { router, forgetTexts: texts.clear }

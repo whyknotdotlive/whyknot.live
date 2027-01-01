@@ -36,13 +36,18 @@ function classTokens(source: string): string[] {
 const boards = ['index', 'week', 'month', 'rising'] as const
 type BoardName = (typeof boards)[number]
 
+// The index and the week page both render WeekBoard, which hands its ranked rows to WeekRows.
 const rankedBoards: Partial<Record<BoardName, { call: RegExp; rank: RegExp }>> = {
-    index: { call: /<LaunchRow launch=\{row\.launch\} /, rank: /rank=\{row\.rank\} \/>/ },
+    index: { call: /<LaunchRow launch=\{row\.launch\} /, rank: /rank=\{row\.rank\} / },
     rising: { call: /<LaunchRow launch=\{launch\} /, rank: /rank=\{index \+ 1\} \/>/ },
-    week: { call: /<LaunchRow launch=\{launch\} /, rank: /position=\{index \+ 1\} \/>/ },
+    week: { call: /<LaunchRow launch=\{row\.launch\} /, rank: /rank=\{row\.rank\} / },
 }
 
-const datedBoards = ['week', 'month'] as const
+// Where each board's row markup lives. The index and week pages no longer hold their own rows.
+const rowSource = (board: BoardName): string =>
+    board === 'index' || board === 'week' ? '../components/WeekRows.astro' : `../pages/launches/${board}.astro`
+
+const datedBoards = ['month'] as const
 
 const rendersLaunchRowsNotGrid = (source: string): boolean => {
     const clean = stripAstroComments(source)
@@ -60,19 +65,20 @@ const passesOwnRankContract = (source: string, board: BoardName): boolean => {
     if (ranked) {
         return ranked.call.test(clean) && ranked.rank.test(clean)
     }
-    return /<LaunchRow launch=\{launch\} \/>/.test(clean) && !/rank=\{/.test(clean)
+    // Month passes a picture prop too, so allow any props before the closing slash.
+    return /<LaunchRow launch=\{launch\} [^>]*\/>/.test(clean) && !/rank=\{/.test(clean)
 }
 
 const sortsNewestFirst = (source: string): boolean =>
     /b\.publishedAt\.valueOf\(\) - a\.publishedAt\.valueOf\(\)/.test(stripAstroComments(source))
 
+// The week header now lives in WeekBoard: a fixed "This week" heading and a live range line.
 const hasGuardedWeeklyHeader = (source: string): boolean => {
     const clean = stripAstroComments(source)
     return (
-        /const week = weekKey\(today\)/.test(clean) &&
-        /const range = formatDayRange\(weekAgo, today\)/.test(clean) &&
-        /board\.length > 0 \? `Launch board[^`]*\$\{week\}[^`]*\$\{range\}` : 'Launch board'/.test(clean) &&
-        /eyebrow=\{eyebrow\}/.test(clean) &&
+        /const range = formatDayRange\(monday, /.test(clean) &&
+        /<h1>This week<\/h1>/.test(clean) &&
+        /data-fill="range"/.test(clean) &&
         !/<SectionHeader[^>]*description=\{description\}/.test(clean) &&
         !/Every launch in the week of/i.test(clean)
     )
@@ -81,13 +87,18 @@ const hasGuardedWeeklyHeader = (source: string): boolean => {
 describe('every launch board', () => {
     for (const board of boards) {
         it(`${board} renders launch rows, not a tile grid`, () => {
-            assert.strictEqual(rendersLaunchRowsNotGrid(markup(`../pages/launches/${board}.astro`)), true)
+            assert.strictEqual(rendersLaunchRowsNotGrid(markup(rowSource(board))), true)
         })
 
         it(`${board} passes the rank its own order computes, and no other`, () => {
-            assert.strictEqual(passesOwnRankContract(markup(`../pages/launches/${board}.astro`), board), true)
+            assert.strictEqual(passesOwnRankContract(markup(rowSource(board)), board), true)
         })
     }
+
+    // The week board is ranked by votes now, not by date. Its ranking is computed in WeekBoard.
+    it('week is ranked by votes, not by date', () => {
+        assert.strictEqual(/rankedBoard\(boardRows\('week'/.test(markup('../components/WeekBoard.astro')), true)
+    })
 
     it('negative control: a card-grid or <LaunchCard> fails the launch-rows guard', () => {
         assert.strictEqual(
@@ -115,12 +126,13 @@ describe('every launch board', () => {
 })
 
 describe('the weekly header', () => {
-    it('carries the guarded ISO week + range eyebrow and drops the repeated description', () => {
-        assert.strictEqual(hasGuardedWeeklyHeader(markup('../pages/launches/week.astro')), true)
+    // The header moved into WeekBoard. The old ISO-week eyebrow is no longer in the source, so it is not checked.
+    it('carries the guarded range line and drops the repeated description', () => {
+        assert.strictEqual(hasGuardedWeeklyHeader(markup('../components/WeekBoard.astro')), true)
     })
 
     it('negative control: rendering description={description} or repeating the range fails the weekly header guard', () => {
-        const week = markup('../pages/launches/week.astro')
+        const week = markup('../components/WeekBoard.astro')
         assert.strictEqual(
             hasGuardedWeeklyHeader(`${week}\n<SectionHeader description={description} />`),
             false,

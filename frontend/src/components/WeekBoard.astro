@@ -51,7 +51,7 @@ const rail = railWinner(launches);
         </nav>
     </header>
 
-    <p class="board-close">Voting closes <span data-live="closes"><time datetime={closes.toISOString()} data-week-close data-fill-attr="datetime:closes">Monday, 00:00 UTC</time></span></p>
+    <p class="board-close">Voting closes <span data-live="closes"><time datetime={closes.toISOString()} data-week-close data-fill-attr="datetime:closes">Monday, 00:00 UTC</time></span><span class="board-left" data-week-countdown aria-hidden="true"></span></p>
 
     <div data-live="week">
     <WeekRows board={board} pictureOf={pictureOf} part="first" heading="h2" newest={fallback} template={template} />

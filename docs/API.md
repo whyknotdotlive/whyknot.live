@@ -125,6 +125,8 @@ Internal failures are logged in full server-side and returned as `{"error":"serv
 | `GET` | `/api/me/launches` | Own launches with state, place among their week, votes and unanswered questions. |
 | `GET` | `/api/me/export` | Everything the account gave us, as a JSON file. |
 | `POST` | `/api/me/delete/ask` | `{handle}`. Mails a link (15 minutes). 409 `plan_running` while a paid plan runs. |
+| `POST` | `/api/entries/:host/request` | `{kind: 'correct' or 'remove', email, text?}`. An owner asks about their library entry. `way: 'mail'` when the mailbox is at the same domain and a link was sent, else `'hand'`. |
+| `POST` | `/api/entries/confirm` | `{token}` from that mail. Takes the entry out. 409 `used`, 410 `expired`. |
 | `POST` | `/api/me/delete` | `{token}` from that mail. Deletes the account step by step; 503 `not_finished` means press again. |
 | `GET` | `/api/submit/handle/:handle` | `{taken, account}`, for the submit form's early warning. |
 | `POST` | `/api/admin/makers` | Admin. `{handle, email, replace?}` gives a handle to an email. |

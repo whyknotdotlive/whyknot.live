@@ -1,0 +1,85 @@
+---
+/* What owners ask about their entries: take out, correct, put back. Backend: routes/entries.ts. */
+import AdminLayout from '../layouts/AdminLayout.astro';
+---
+<AdminLayout title="Owners" description="Requests from site owners">
+  <main class="desk">
+    <div class="admin-header"><h1>Owners ask</h1><p>Somebody at the site's own domain can take it out alone, by mail. Everything else waits here.</p></div>
+    <div class="desk-bar">
+      <button type="button" class="control-button is-main" data-list="waiting" aria-pressed="true">Waiting</button>
+      <button type="button" class="control-button" data-list="done" aria-pressed="false">Decided</button>
+      <span></span>
+    </div>
+    <p class="desk-say" id="pageSay" role="status">Loading…</p>
+    <ul class="desk-list" id="list"></ul>
+    <template id="item">
+      <li class="desk-item">
+        <div><h2 data-host></h2><p class="desk-note" data-from></p></div>
+        <p data-text></p>
+        <div class="desk-do"></div>
+        <p class="desk-say" data-say role="status"></p>
+      </li>
+    </template>
+  </main>
+  <script>
+    type Request = { id: string; host: string; kind: 'correct' | 'remove'; email: string; text: string; way: string; status: string; at: string; canPutBack: boolean };
+    const list = document.getElementById('list') as HTMLUListElement;
+    const pageSay = document.getElementById('pageSay') as HTMLParagraphElement;
+    const item = document.getElementById('item') as HTMLTemplateElement;
+    const tabs = [...document.querySelectorAll<HTMLButtonElement>('[data-list]')];
+    let which = 'waiting';
+    const say = (where: HTMLElement, text: string, bad = false) => { where.textContent = text; where.toggleAttribute('data-bad', bad); };
+
+    function show(request: Request): HTMLElement {
+      const part = (item.content.cloneNode(true) as DocumentFragment).firstElementChild as HTMLElement;
+      const find = (mark: string) => part.querySelector(`[${mark}]`) as HTMLElement;
+      const told = find('data-say');
+      find('data-host').textContent = request.host;
+      find('data-from').textContent = `${request.kind === 'remove' ? 'Take it out' : 'Correct it'}. From ${request.email}${request.way === 'mail' ? ', a link is on its way' : ''}. ${new Date(request.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`;
+      find('data-text').textContent = request.text;
+      const acts: Array<[string, string, string]> = request.status === 'waiting'
+        ? request.kind === 'remove'
+          ? [['remove', `Take ${request.host} out`, 'It is out. You can put it back for 30 days.'], ['refuse', 'Refuse', 'Refused. Write to them and say why.']]
+          : [['done', 'I have corrected it', 'Done. Write to them that it is changed.'], ['refuse', 'Refuse', 'Refused. Write to them and say why.']]
+        : request.canPutBack ? [['put-back', 'Put it back', 'It is in the library again.']] : [];
+      const row = part.querySelector('.desk-do') as HTMLElement;
+      for (const [what, label, done] of acts) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = `control-button${what === acts[0][0] ? ' is-main' : ''}`;
+        button.textContent = label;
+        button.addEventListener('click', async () => {
+          for (const other of row.querySelectorAll('button')) other.disabled = true;
+          const response = await window.adminAPI.fetch(`/admin/entries/${encodeURIComponent(request.id)}/${what}`, { method: 'POST' }).catch(() => null);
+          if (response?.ok) { say(told, done); row.replaceChildren(); return; }
+          for (const other of row.querySelectorAll('button')) other.disabled = false;
+          say(told, response?.status === 409 ? 'Somebody decided this meanwhile. Reload the page.' : 'That did not go through. Nothing changed.', true);
+        });
+        row.append(button);
+      }
+      return part;
+    }
+
+    async function load() {
+      say(pageSay, 'Loading…');
+      const response = await window.adminAPI.fetch(`/admin/entries?list=${which}`).catch(() => null);
+      if (!response?.ok) { say(pageSay, 'The requests do not load right now. Nothing was changed.', true); return; }
+      const requests = ((await response.json()) as { requests: Request[] }).requests;
+      list.replaceChildren(...requests.map(show));
+      say(pageSay, requests.length === 0 ? 'Nothing here.' : '');
+    }
+    for (const tab of tabs) tab.addEventListener('click', () => {
+      which = tab.dataset.list ?? 'waiting';
+      for (const other of tabs) { other.setAttribute('aria-pressed', String(other === tab)); other.classList.toggle('is-main', other === tab); }
+      void load();
+    });
+    async function begin() {
+      try {
+        if (!(await window.adminAPI.isAuthenticated(true))) { window.location.href = '/'; return; }
+        await load();
+      } catch { say(pageSay, 'The sign-in check failed. Check your connection and reload the page. Nothing was changed.', true); }
+    }
+    (document.getElementById('logoutBtn') as HTMLButtonElement).addEventListener('click', () => { void window.adminAPI.logout(); });
+    void begin();
+  </script>
+</AdminLayout>

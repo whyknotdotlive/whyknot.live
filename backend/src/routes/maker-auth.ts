@@ -44,6 +44,9 @@ const MAX_LISTING_KEYS = 20
 const MAGIC_TOKEN_RE = /^[0-9a-f]{64}$/
 const EMAIL_MAX_LENGTH = 254
 
+/** What the person was doing. Only these words travel, and only to choose a sentence on the page. */
+const PURPOSES = ['vote', 'comment', 'review', 'claim', 'submit'] as const
+
 const requestSchema = z.object({
     email: z.string().trim().email().max(EMAIL_MAX_LENGTH),
     makerHandle: z.string().trim().min(1).max(64).regex(MAKER_HANDLE_RE, 'invalid_handle').optional(),
@@ -60,9 +63,6 @@ const verifySchema = z.object({
 })
 /** Names one link may try, so a link cannot be used to search for free ones without end. */
 export const HANDLE_TRIES = 10
-
-/** What the person was doing. Only these words travel, and only to choose a sentence on the page. */
-const PURPOSES = ['vote', 'comment', 'review', 'claim', 'submit'] as const
 
 /** An address on our own site to go back to: one leading slash, no host, never the sign-in itself. */
 export function safeBack(value: string | undefined): string | null {

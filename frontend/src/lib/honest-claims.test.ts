@@ -77,8 +77,8 @@ describe('claims the site may not make', () => {
                 assert.ok(cta.kind === 'updates' && cta.href === '/newsletter/#subscribe')
             }
         }
-        // The closed page explains instead of selling.
-        assert.match(checkoutNote(false) ?? '', /not available to purchase yet/)
+        // The closed page explains instead of selling. The note was reworded, so this checks the new words.
+        assert.match(checkoutNote(false) ?? '', /No plan or sponsored slot is on sale/)
         assert.strictEqual(checkoutNote(true), null)
         // The sponsor page's closed line claims nothing is open either.
         assert.match(sponsorSlotAvailabilityLabel({ checkoutOpen: false, summary: null }), /Bookings are closed/)

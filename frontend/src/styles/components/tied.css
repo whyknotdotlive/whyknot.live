@@ -138,7 +138,8 @@ p { text-wrap: pretty; }
   letter-spacing: 0;
   text-transform: none;
 }
-.sponsored-tag { background: var(--solid); color: var(--on-solid); padding: var(--space-1) var(--space-2); }
+/* Neutral colours come from the --color-sponsored-* tokens: a paid label never looks like a merit. */
+.sponsored-tag { padding: var(--space-1) var(--space-2); border: 1px dashed var(--color-sponsored-fg); }
 
 :is(input:not([type=checkbox], [type=radio], [type=range]), textarea, .select-trigger) {
   border: 0;

@@ -10,5 +10,5 @@
   "submit.line": { "where": "Submit, under the heading", "max": 120, "text": "Three short steps, free. A person reads it before it hangs." },
   "sponsor.title": { "where": "Sponsor, heading", "max": 60, "text": "Hang beside the best of the week" },
   "sponsor.line": { "where": "Sponsor, under the heading", "max": 160, "text": "Three places, each labelled Sponsored. None of them can move a rank. They are not on sale yet." },
-  "letter.title": { "where": "Every page, over the letter form", "max": 50, "text": "One letter, every Sunday." }
+  "letter.title": { "where": "Every page, over the letter form", "max": 50, "text": "Good sites, by letter." }
 }

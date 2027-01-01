@@ -29,14 +29,14 @@ export interface Account { makerId: string; handle: string; email: string }
 export const CLEARED = [
     MAKERS_COLLECTION, MAKER_CHALLENGES_COLLECTION, 'submissions', LAUNCH_VOTES_COLLECTION, COMMENTS_COLLECTION, COMMENT_REPORTS_COLLECTION,
     REVIEWS_COLLECTION, REVIEW_REPLIES_COLLECTION, REVIEW_HELPFUL_COLLECTION, CLAIMS_COLLECTION, 'watches', 'watch_alert_sends',
-    'waitlist', 'newsletter_subscribers', 'newsletter_sends',
+    'waitlist', 'newsletter_subscribers', 'newsletter_sends', 'entry_requests',
 ]
 /** Proof of a sale, which the law makes us keep, and letters a person wrote to us. */
 export const KEPT = [
     'entitlements', 'subscriptions', 'payment_orders', 'payment_events', 'slot_orders', 'slot_holds', 'slot_events', 'mail_messages',
 ]
 /** Nothing about a person, or gone by itself within a day. */
-export const NOT_PERSONAL = ['maker_mail_slots', 'newsletter_issues', 'site_scans', 'site_texts', 'screener_reports']
+export const NOT_PERSONAL = ['maker_mail_slots', 'newsletter_issues', 'site_scans', 'site_texts', 'screener_reports', 'removed_entries']
 
 /** A name nobody can register: the space is not allowed in one. */
 export const FORMER_MAKER = 'a former maker'
@@ -143,7 +143,7 @@ export async function deleteAccount(db: AccountDb, account: Account, now: Date):
         db.collection(REVIEW_HELPFUL_COLLECTION).updateOne(at, { $set: { voterHandle: nobody() } }))
 
     await drop(CLAIMS_COLLECTION, ownClaims(account))
-    for (const name of ['watches', 'watch_alert_sends', 'waitlist', 'newsletter_sends']) await drop(name, { email: account.email })
+    for (const name of ['watches', 'watch_alert_sends', 'waitlist', 'newsletter_sends', 'entry_requests']) await drop(name, { email: account.email })
     await each('newsletter_subscribers', { email: account.email }, async (row, at) => {
         // The same two steps as the link in a letter: the do-not-mail mark first, then the address goes.
         if (typeof row.unsubscribeToken === 'string') {

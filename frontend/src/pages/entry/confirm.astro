@@ -1,0 +1,56 @@
+---
+/* /entry/confirm/#token=: the link from the mail. A press takes the entry out, not the page: mail
+   programs open links to look at them. */
+import Layout from '../../layouts/Layout.astro';
+import NameTag from '../../components/NameTag.astro';
+---
+
+<Layout title="Take it out | WhyKnot" description="Take your site out of the library." noindex constrainContent>
+    <div class="container section sign-stage" data-out-page>
+        <div class="sign-words">
+            <h1 tabindex="-1" data-out-title>Take it out?</h1>
+            <p class="sign-lede" role="status" data-out-say>The entry and its picture go. Nobody can add the site again.</p>
+            <div class="cluster">
+                <button type="button" class="btn btn-lg" data-out-go>Take it out</button>
+                <a class="btn btn-ghost" href="/discover/" data-out-stay>Leave it in</a>
+            </div>
+            <noscript><p class="method-note">This needs JavaScript. Switch it on and open the link again.</p></noscript>
+        </div>
+        <NameTag name="Your site" note="In the library" step={2} />
+    </div>
+</Layout>
+
+<script>
+    import { ask, sayTrouble } from '../../lib/ask';
+
+    const page = document.querySelector<HTMLElement>('[data-out-page]');
+    const token = new URLSearchParams(location.hash.slice(1)).get('token') ?? '';
+    if (token) history.replaceState(null, '', location.pathname);
+    if (page) {
+        const find = <T extends HTMLElement>(mark: string) => page.querySelector(`[${mark}]`) as T;
+        const go = find<HTMLButtonElement>('data-out-go');
+        const end = (title: string, words: string, step: string, note: string) => {
+            find('data-out-title').textContent = title;
+            find('data-out-say').textContent = words;
+            find('data-name-tag').dataset.step = step;
+            find('data-tag-note').textContent = note;
+            go.hidden = true;
+            find('data-out-stay').textContent = 'The library';
+            find('data-out-title').focus();
+        };
+        if (!token) end('Part of that link is missing', 'Open the link from your mail again, or ask for a new one.', '0', 'No link');
+        go.addEventListener('click', async () => {
+            go.disabled = true;
+            const answer = await ask<{ host: string }>('/api/entries/confirm', { method: 'POST', body: { token } });
+            go.disabled = false;
+            if (answer.kind === 'ok') {
+                find('data-tag-name').textContent = answer.data.host;
+                return end('It is out', 'If its page still opens, it goes with our next update. Thank you for having made it.', '0', 'Taken out');
+            }
+            if (answer.kind === 'refused' && answer.error === 'used') return end('That is done already', 'There is nothing more to do.', '0', 'Taken out');
+            if (answer.kind === 'refused' && answer.error === 'expired') return end('That link is too old', 'Ask for a new one on the page of your site.', '2', 'Still in the library');
+            if (answer.kind === 'refused' && answer.status !== 429) return end('We do not know that link', 'Open the one from our newest mail.', '2', 'Still in the library');
+            find('data-out-say').textContent = sayTrouble(answer, 'Your link still works. Press again in a moment.');
+        });
+    }
+</script>

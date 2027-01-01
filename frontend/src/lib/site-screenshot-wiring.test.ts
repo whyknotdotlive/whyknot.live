@@ -20,10 +20,10 @@ const withoutComments = (source: string) =>
         .replace(/^\s*\/\/.*$/gm, '')
         .replace(/<!--[\s\S]*?-->/g, '')
 
-/** True when the source's ScreenshotViewer tag passes `desktopSrc={site.screenshot…}`. */
-function passesScreenshot(source: string): boolean {
-    const tag = source.match(/<ScreenshotViewer\b[^>]*>/)?.[0] ?? ''
-    return /desktopSrc=\{\s*site\.screenshot\b/.test(tag)
+/** True when the first `tag` in the source passes `site.screenshot` as the `prop` attribute. */
+function passesScreenshot(source: string, tag: RegExp, prop: string): boolean {
+    const found = source.match(tag)?.[0] ?? ''
+    return new RegExp(`\\b${prop}=\\{\\s*site\\.screenshot\\b`).test(found)
 }
 
 const pageSource = withoutComments(
@@ -32,40 +32,63 @@ const pageSource = withoutComments(
 const viewerSource = withoutComments(
     readFileSync(new URL('../components/ScreenshotViewer.astro', import.meta.url), 'utf8'),
 )
+const heroSource = withoutComments(
+    readFileSync(new URL('../components/SiteHero.astro', import.meta.url), 'utf8'),
+)
+
+const VIEWER_TAG = /<ScreenshotViewer\b[^>]*>/
+const IMG_TAG = /<img\b[^>]*>/
 
 describe('the site profile screenshot wiring', () => {
-    it('passes the site screenshot to ScreenshotViewer as desktopSrc', () => {
+    // The profile's top moved into SiteHero, which draws the picture itself; the page hands it the site.
+    it('passes the site screenshot through SiteHero as the picture source', () => {
+        assert.match(pageSource, /<SiteHero\b[^>]*\bsite=\{site\}/, 'sites/[slug] must hand the whole site to SiteHero')
         assert.ok(
-            passesScreenshot(pageSource),
-            'sites/[slug] must pass desktopSrc={site.screenshot …} to ScreenshotViewer (twin of launches/[slug])',
+            passesScreenshot(heroSource, IMG_TAG, 'src'),
+            'SiteHero must draw the picture with src={site.screenshot …} (twin of launches/[slug])',
         )
     })
 
     it('negative control: a page source without desktopSrc fails the same extraction', () => {
         const fixture = '<ScreenshotViewer name={site.name} accent={site.accent} />'
-        assert.strictEqual(passesScreenshot(fixture), false, 'a bare ScreenshotViewer must not count as wired')
+        assert.strictEqual(passesScreenshot(fixture, VIEWER_TAG, 'desktopSrc'), false, 'a bare ScreenshotViewer must not count as wired')
+    })
+
+    it('negative control: a picture with a fixed or fallback-only source fails the same extraction', () => {
+        assert.strictEqual(
+            passesScreenshot('<img src="/images/og-image.png" alt="" />', IMG_TAG, 'src'),
+            false,
+            'a picture that ignores site.screenshot must not count as wired',
+        )
     })
 
     it('negative control: similarly-named props do not count as the screenshot wiring', () => {
         assert.strictEqual(
-            passesScreenshot('<ScreenshotViewer desktopSrc={site.screenshotXYZ ?? undefined} />'),
+            passesScreenshot('<ScreenshotViewer desktopSrc={site.screenshotXYZ ?? undefined} />', VIEWER_TAG, 'desktopSrc'),
             false,
             'site.screenshotXYZ is a different prop and must not pass',
         )
         assert.strictEqual(
-            passesScreenshot('<ScreenshotViewer desktopSrc={site.screenshots[0]} />'),
+            passesScreenshot('<ScreenshotViewer desktopSrc={site.screenshots[0]} />', VIEWER_TAG, 'desktopSrc'),
             false,
             'site.screenshots[0] is a different prop and must not pass',
         )
         assert.strictEqual(
-            passesScreenshot('<ScreenshotViewer desktopSrc={other.screenshot ?? undefined} />'),
+            passesScreenshot('<ScreenshotViewer desktopSrc={other.screenshot ?? undefined} />', VIEWER_TAG, 'desktopSrc'),
             false,
             'another object\u2019s screenshot must not pass',
         )
+        assert.strictEqual(
+            passesScreenshot('<img src={site.screenshotXYZ ?? undefined} />', IMG_TAG, 'src'),
+            false,
+            'site.screenshotXYZ in a picture is a different prop and must not pass',
+        )
     })
 
-    it('keeps the honest monogram placeholder for sites with no screenshot', () => {
+    // The viewer's no-source branch is now a placeholder frame; the profile top has its own placeholder.
+    it('keeps the honest placeholder for sites with no screenshot', () => {
         assert.match(viewerSource, /desktopSrc \|\| mobileSrc/, 'the viewer must branch on having a source')
-        assert.match(viewerSource, /class="shot-mono"/, 'the no-source branch must render the monogram placeholder')
+        assert.match(viewerSource, /is-placeholder/, 'the no-source branch must render the placeholder frame')
+        assert.match(heroSource, /class="site-shot is-placeholder"/, 'SiteHero must render the placeholder when there is no screenshot')
     })
 })

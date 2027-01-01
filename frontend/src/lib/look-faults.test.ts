@@ -261,8 +261,9 @@ describe('fault 6: the rail offers booking only while booking is open', () => {
         assert.equal(isCheckoutOpen({ PUBLIC_CHECKOUT_OPEN: 'true' }, undefined, true), isSellerComplete(), 'and closed while a seller detail is missing')
     })
 
+    // The rail's label copy was reworded; the promise (labelled, and never part of ranking) is the same.
     it('keeps the sponsored label whatever the state', () => {
-        assert.match(rail, /Sponsored — labelled, never affects ranking\./)
+        assert.match(rail, /Always labelled, never part of a ranking\./)
     })
 
     it('negative control: the bare link fails the gate pin', () => {

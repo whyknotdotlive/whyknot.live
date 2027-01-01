@@ -33,7 +33,8 @@ const BANNED_RE = new RegExp(BANNED_PHRASE, 'i')
 const DEAD_CLASS = ['card', 'icon'].join('-')
 const DEAD_RE = new RegExp(`\\.${DEAD_CLASS}\\b`)
 
-const EXACT = 'Paid placement. Above the board, never ranked: it cannot change scores, ranks or badges.'
+// The place hangs under the first three now, so "Above the board" became "Apart from the board".
+const EXACT = 'Paid placement. Apart from the board, never ranked: it cannot change scores, ranks or badges.'
 const MONEY_TAIL = 'it cannot change scores, ranks or badges'
 
 function assertNoBanned(text: string, label: string): void {

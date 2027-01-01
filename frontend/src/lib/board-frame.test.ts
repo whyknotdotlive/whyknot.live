@@ -1,4 +1,5 @@
 import { describe, it } from 'node:test'
+import { timeLeft } from './widgets/board'
 import assert from 'node:assert'
 import { readFileSync, existsSync } from 'node:fs'
 
@@ -16,6 +17,8 @@ const read = (rel: string) => (existsSync(new URL(rel, root)) ? readFileSync(new
 const frame = read('components/BoardStatFrame.astro')
 const today = read('pages/launches/index.astro')
 const week = read('pages/launches/week.astro')
+// The board body (frame, rows, rail, close time) moved into WeekBoard, which both pages render.
+const board = read('components/WeekBoard.astro')
 const primitives = read('styles/components/primitives.css')
 const globalCss = read('styles/global.css')
 
@@ -27,11 +30,14 @@ const rule = (source: string, selector: string): string => {
 }
 
 describe('board stat frame (§10 step 3)', () => {
-    it('exists and renders exactly once on the today and week boards', () => {
+    it('exists and renders exactly once on the week board that both launch pages show', () => {
+        // The pages now only mount WeekBoard, so the frame is checked where it is rendered.
         assert.ok(frame.length > 0, 'BoardStatFrame.astro exists')
-        for (const [name, page] of [['today', today], ['week', week]] as const) {
-            assert.match(page, /import BoardStatFrame from/, `${name} board imports the frame`)
-            assert.strictEqual((page.match(/<BoardStatFrame \/>/g) ?? []).length, 1, `${name} board renders the frame once`)
+        assert.match(board, /import BoardStatFrame from/, 'the week board imports the frame')
+        assert.strictEqual((board.match(/<BoardStatFrame \/>/g) ?? []).length, 1, 'the week board renders the frame once')
+        for (const [name, page] of [['launch index', today], ['week', week]] as const) {
+            assert.match(page, /import WeekBoard from/, `${name} page imports the board`)
+            assert.match(page, /<WeekBoard[\s>]/, `${name} page renders the board`)
         }
     })
 
@@ -206,44 +212,36 @@ describe('board stat frame (§10 step 3)', () => {
 })
 
 describe('live week countdown to the real Monday close', () => {
-    const pillAt = week.indexOf('week-window-pill')
-
-    /**
-     * True only when the page derives its countdown target from the calendar-week
-     * helper at build AND renders the ticking span. A hardcoded future date would
-     * count down to a lie once the week turns, so it must fail.
-     */
+    // The countdown stands beside the closing time now and counts to that same element, so the two
+    // can never disagree. The ticking moved into lib/widgets/board.ts.
+    const widget = readFileSync(new URL('./widgets/board.ts', import.meta.url), 'utf8')
     const hasRealCountdown = (source: string): boolean =>
-        /nextWeekStart\(Date\.now\(\)\)/.test(source) &&
-        /data-target=\{closeTarget\}/.test(source) &&
+        /nextWeekStart\(now\)/.test(source) &&
+        /datetime=\{closes\.toISOString\(\)\} data-week-close/.test(source) &&
         source.includes('data-week-countdown')
 
-    it('renders under the tabs only when the board has rows', () => {
-        assert.ok(pillAt > -1, 'the chip markup exists on the week board')
-        const before = week.slice(Math.max(0, pillAt - 300), pillAt)
-        assert.match(before, /board\.length > 0/, 'chip is guarded on rows existing (no 1970 window)')
+    it('counts to the close worked out from the calendar week', () => {
+        assert.strictEqual(hasRealCountdown(board), true)
+        assert.match(widget, /timeLeft\(close\.dateTime, Date\.now\(\)\)/)
     })
 
-    it('states the real close: Closes Monday, target rendered from nextWeekStart(Date.now())', () => {
-        const scope = week.slice(Math.max(0, pillAt - 200), pillAt + 600)
-        assert.match(scope, /Closes Monday/)
-        assert.match(scope, /data-target=\{closeTarget\}/)
-        assert.match(scope, /data-week-countdown/)
-        assert.match(week, /const closeTarget = new Date\(nextWeekStart\(Date\.now\(\)\)\)\.toISOString\(\)/)
-        assert.doesNotMatch(scope, /Trailing 7 days|newest launch/)
+    it('ticks every second and stops at zero', () => {
+        assert.match(widget, /setInterval\(tick, 1000\)/)
+        assert.match(widget, /clearInterval\(timer\)/)
+        const close = '2027-01-04T00:00:00.000Z'
+        assert.strictEqual(timeLeft(close, Date.parse('2027-01-01T19:47:51Z')), '2 d 04:12:09')
+        assert.strictEqual(timeLeft(close, Date.parse('2027-01-03T23:59:59Z')), '00:00:01')
+        assert.strictEqual(timeLeft(close, Date.parse(close)), '')
+        assert.strictEqual(timeLeft('broken', 0), '')
     })
 
-    it('ticks every second with tabular numbers and stops at zero', () => {
-        assert.match(week, /setInterval\(tick, 1000\)/)
-        assert.match(week, /clearInterval\(/)
-        const scope = week.slice(Math.max(0, pillAt - 200), pillAt + 600)
-        assert.match(scope, /font-variant-numeric:\s*tabular-nums/, 'fixed-width digits so the tick cannot shift layout')
+    it('keeps fixed-width digits so the tick cannot shift the line', () => {
+        const css = readFileSync(new URL('../styles/components/tied-pages.css', import.meta.url), 'utf8')
+        assert.match(css, /\.board-left \{[^}]*font-variant-numeric: tabular-nums/)
     })
 
     it('negative control: a hardcoded target date fails the real-countdown check', () => {
-        const fixture = '<p class="week-window-pill">Closes Monday <span data-week-countdown data-target="2099-01-04T00:00:00.000Z">3d 00:00:00</span></p>'
-        assert.strictEqual(hasRealCountdown(fixture), false, 'the fixture has a countdown look but no derived target')
-        assert.strictEqual(hasRealCountdown(week), true, 'the real page derives its target from nextWeekStart(Date.now())')
+        assert.strictEqual(hasRealCountdown('<time datetime="2099-01-04T00:00:00.000Z" data-week-close></time><span data-week-countdown></span>'), false)
     })
 })
 
@@ -272,13 +270,12 @@ describe('right rail (decider #10 option B): stacked below 1024, two-column at/a
         assert.strictEqual(hasRailGrid(layout), true, 'layout.css carries the rail grid + breakpoint')
     })
 
-    it('today and week mount the rail after the rows (stacks below on narrow screens)', () => {
-        for (const [name, page] of [['today', today], ['week', week]] as const) {
-            assert.match(page, /<BoardRail[\s>]/, `${name} board mounts BoardRail`)
-            const rowsAt = page.indexOf('<ol class="launch-rows"')
-            const railAt = page.indexOf('<BoardRail')
-            assert.ok(railAt > rowsAt, `${name}: rail markup follows the rows in DOM order`)
-        }
+    it('the week board mounts the rail after the rows (stacks below on narrow screens)', () => {
+        // The rows are WeekRows components inside WeekBoard, so the order is checked there.
+        assert.match(board, /<BoardRail[\s>]/, 'the week board mounts BoardRail')
+        const rowsAt = board.indexOf('<WeekRows')
+        const railAt = board.indexOf('<BoardRail')
+        assert.ok(rowsAt > -1 && railAt > rowsAt, 'rail markup follows the rows in DOM order')
     })
 
     it('winner card renders only when a winner exists (quiet-week NC at source level)', () => {
@@ -334,7 +331,7 @@ describe('right rail (decider #10 option B): stacked below 1024, two-column at/a
 
 describe('no invented availability on the boards', () => {
     it('no sponsor-availability read or open-slot claim is added', () => {
-        for (const [name, src] of [['frame', frame], ['today', today], ['week', week]] as const) {
+        for (const [name, src] of [['frame', frame], ['today', today], ['week', week], ['board', board]] as const) {
             assert.doesNotMatch(src, /sponsor\/availability/, `${name}: slot availability is not read on the board`)
             assert.doesNotMatch(src, /open slots|spots open|available now/i, `${name}: no open-slot copy claims availability`)
         }

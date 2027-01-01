@@ -1,5 +1,7 @@
 /** The week board in the browser: closing time in the reader's own clock, and the cord answering votes. */
 
+import { countdownParts } from '../launch-events'
+
 /** "Monday 4 January, 05:30" in the reader's zone; null when the date is broken. */
 export function closingWords(iso: string, locale?: string, timeZone?: string): string | null {
     const at = new Date(iso)
@@ -7,11 +9,37 @@ export function closingWords(iso: string, locale?: string, timeZone?: string): s
     return new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone }).format(at)
 }
 
+/** "3 d 04:12:09" until the week closes; empty once it has, or when the date is broken. */
+export function timeLeft(iso: string, now: number): string {
+    const ms = new Date(iso).valueOf() - now
+    if (!Number.isFinite(ms) || ms <= 0) return ''
+    const { days, hours, mins, secs } = countdownParts(iso, now)
+    const two = (n: number) => String(n).padStart(2, '0')
+    return `${days > 0 ? `${days} d ` : ''}${two(hours)}:${two(mins)}:${two(secs)}`
+}
+
+/** Ticks beside the closing time. It reads that time anew, so a newer week swapped in is counted to. */
+function countDown(root: ParentNode): void {
+    const left = root.querySelector<HTMLElement>('[data-week-countdown]:not([data-ticking])')
+    if (!left) return
+    left.setAttribute('data-ticking', '')
+    const tick = () => {
+        const close = root.querySelector<HTMLTimeElement>('[data-week-close]')
+        const words = close ? timeLeft(close.dateTime, Date.now()) : ''
+        left.textContent = words
+        if (!words || !left.isConnected) clearInterval(timer)
+    }
+    const timer = setInterval(tick, 1000)
+    tick()
+}
+
 export function initBoard(root: ParentNode = document): void {
     root.querySelectorAll<HTMLTimeElement>('[data-week-close]').forEach((time) => {
         const words = closingWords(time.dateTime)
         if (words) time.textContent = words
     })
+
+    countDown(root)
 
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const hanging = [...root.querySelectorAll<HTMLElement>('[data-hanging]:not([data-hung])')]

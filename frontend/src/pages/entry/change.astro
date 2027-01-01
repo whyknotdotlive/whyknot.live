@@ -1,0 +1,108 @@
+---
+/* /entry/change/?site=: an owner corrects their entry or takes it out. Free, and no account. */
+import Layout from '../../layouts/Layout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import NameTag from '../../components/NameTag.astro';
+import RadioGroup from '../../components/RadioGroup.astro';
+const KINDS = [
+    { value: 'correct', title: 'Something is wrong', description: 'The name, the words, the picture, who made it.' },
+    { value: 'remove', title: 'Take it out', description: 'You need no reason. The picture goes too.' },
+];
+---
+
+<Layout title="Your site in the library | WhyKnot" description="Correct your entry or have it taken out." noindex constrainContent>
+    <div class="container section">
+        <Breadcrumbs trail={[{ label: 'Library', href: '/discover/' }, { label: 'Your site' }]} />
+        <div class="submit-stage" data-entry>
+            <form class="submit-sheet" novalidate data-entry-form>
+                <h1>It is yours</h1>
+                <p>Tell us what to change, or take it out. It costs nothing and needs no account.</p>
+                <div class="form-group">
+                    <label for="entry-site">The address of the site</label>
+                    <input class="form-input" id="entry-site" type="text" required maxlength="253" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" placeholder="example.com" aria-describedby="entry-site-problem" />
+                    <p class="sign-problem" id="entry-site-problem"></p>
+                </div>
+                <div class="form-group"><RadioGroup name="kind" label="What do you want?" value="correct" options={KINDS} /></div>
+                <div class="form-group" data-entry-words>
+                    <label for="entry-text">What should it say?</label>
+                    <textarea class="form-input" id="entry-text" rows="4" maxlength="1000" aria-describedby="entry-text-problem"></textarea>
+                    <p class="sign-problem" id="entry-text-problem"></p>
+                </div>
+                <div class="form-group">
+                    <label for="entry-email">Your email</label>
+                    <input class="form-input" id="entry-email" type="email" required maxlength="254" inputmode="email" autocomplete="email" aria-describedby="entry-email-hint entry-email-problem" />
+                    <p class="field-hint" id="entry-email-hint">With an address at your own domain, taking it out works at once by a link. Otherwise a person looks first.</p>
+                    <p class="sign-problem" id="entry-email-problem"></p>
+                </div>
+                <div class="is-hidden" aria-hidden="true"><input type="text" id="entry-website" tabindex="-1" autocomplete="off" /></div>
+                <button type="submit" class="btn btn-lg" data-entry-send>Send</button>
+                <p class="sign-problem" role="alert" data-entry-say></p>
+            </form>
+            <section class="submit-sheet" hidden data-entry-done>
+                <h1 tabindex="-1" data-entry-title></h1>
+                <p data-entry-words-done></p>
+                <a class="btn" href="/discover/">Back to the library</a>
+            </section>
+            <NameTag name="Your site" note="In the library" step={2} />
+        </div>
+        <noscript><p class="method-note">This needs JavaScript. Or write to <a href="mailto:hello@whyknot.live">hello@whyknot.live</a>.</p></noscript>
+    </div>
+</Layout>
+
+<script>
+    import { ask, sayTrouble } from '../../lib/ask';
+
+    const stage = document.querySelector<HTMLElement>('[data-entry]');
+    if (stage) {
+        const find = <T extends HTMLElement>(mark: string) => stage.querySelector(mark) as T;
+        const field = (id: string) => document.getElementById(`entry-${id}`) as HTMLInputElement;
+        const host = () => field('site').value.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/[/?#].*$/, '');
+        const kind = () => find('[data-radiogroup]').dataset.value ?? 'correct';
+        const paint = () => {
+            find('[data-tag-name]').textContent = host() || 'Your site';
+            find('[data-entry-words]').hidden = kind() === 'remove';
+        };
+        field('site').value = new URLSearchParams(location.search).get('site')?.slice(0, 253) ?? '';
+        field('site').addEventListener('input', paint);
+        stage.addEventListener('wk-radio-change', paint);
+        paint();
+
+        find('[data-entry-form]').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const faults: Record<string, string> = {
+                site: /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host()) ? '' : 'Write it like example.com.',
+                text: kind() === 'remove' || field('text').value.trim() ? '' : 'Tell us what it should say.',
+                email: field('email').value.trim() && field('email').checkValidity() ? '' : 'Write it like asha@example.com.',
+            };
+            for (const [id, words] of Object.entries(faults)) {
+                document.getElementById(`entry-${id}-problem`)!.textContent = words;
+                if (words) field(id).setAttribute('aria-invalid', 'true'); else field(id).removeAttribute('aria-invalid');
+            }
+            const first = Object.keys(faults).find((id) => faults[id]);
+            if (first) return field(first).focus();
+
+            const button = find<HTMLButtonElement>('[data-entry-send]');
+            button.disabled = true;
+            const say = (words: string) => { find('[data-entry-say]').textContent = words; };
+            say('');
+            const answer = await ask<{ way: string }>(`/api/entries/${encodeURIComponent(host())}/request`, {
+                method: 'POST', body: { kind: kind(), email: field('email').value.trim(), text: field('text').value, website: field('website').value },
+            });
+            button.disabled = false;
+            if (answer.kind !== 'ok') {
+                if (answer.kind === 'refused' && answer.status === 404) {
+                    document.getElementById('entry-site-problem')!.textContent = 'That address is not in our library. Try it with or without www.';
+                    return field('site').focus();
+                }
+                return say(answer.kind === 'refused' && answer.status !== 429 ? 'That did not go through. Look at the fields once more.' : sayTrouble(answer, 'What you wrote is still here.'));
+            }
+            find('[data-entry-title]').textContent = answer.data.way === 'mail' ? 'Look in your mail' : 'We have it';
+            find('[data-entry-words-done]').textContent = answer.data.way === 'mail'
+                ? `We wrote to ${field('email').value.trim()}. Open the link there within 7 days, and ${host()} is out.`
+                : `A person looks at it and answers ${field('email').value.trim()}.`;
+            find('[data-entry-form]').hidden = true;
+            find('[data-entry-done]').hidden = false;
+            find('[data-entry-title]').focus();
+        });
+    }
+</script>

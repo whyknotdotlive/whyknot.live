@@ -268,6 +268,22 @@ export async function sendMakerMagicLinkEmail(
     return result
 }
 
+/** The link an owner presses to take their entry out of the library. */
+export async function sendEntryRemovalEmail(email: string, url: string, host: string): Promise<NewsletterEmailResult> {
+    const line = `Somebody asked to take ${host} out of the WhyKnot library. If it was you, open this link within 7 days and press the button there.`
+    const calm = 'If it was not you, do nothing and the entry stays.'
+    return sendNewsletterEmail({
+        to: email,
+        subject: `Take ${host} out of WhyKnot?`,
+        html: `<html lang="en"><body><p>${escapeHtml(line)}</p><p><a href="${escapeHtml(url)}">Open the page</a></p><p>${escapeHtml(calm)}</p></body></html>`,
+        text: `${line}\n\n${url}\n\n${calm}`,
+        tags: [
+            { name: 'category', value: 'library' },
+            { name: 'type', value: 'take-out' },
+        ],
+    })
+}
+
 /** The link that deletes an account. A stored sign-in alone must not be able to do it. */
 export async function sendAccountDeletionEmail(email: string, url: string, handle: string): Promise<NewsletterEmailResult> {
     const line = `Somebody signed in as @${handle} asked to delete this WhyKnot account. If it was you, open this link within 15 minutes. The page asks once more.`

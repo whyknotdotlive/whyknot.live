@@ -31,7 +31,7 @@ const { comments, slug = '' } = Astro.props;
 const state = staticThreadState(comments.length, slug.length > 0);
 ---
 
-<div class="comment-thread" data-comment-thread data-comment-slug={slug}>
+<div class="comment-thread" data-comment-thread data-comment-slug={slug} data-fill-attr="data-comment-slug:slug">
     {state === 'filled' ? (
         <ol class="comment-list">
             {comments.map((comment) => (

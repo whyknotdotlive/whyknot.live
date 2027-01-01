@@ -60,7 +60,7 @@ const similar = similarSites(allSites, site, 3);
 const alternatives = alternativeSites(allSites, site, 3);
 const related = collectionsForSite(await getFlatCollections(), site.slug);
 const ogImage = validHttpsImageUrl(site.screenshot);
-const removeHref = `mailto:hello@whyknot.live?subject=${encodeURIComponent(`About my site: ${site.name}`)}&body=${encodeURIComponent(`Page: ${origin}/sites/${site.slug}/\n\nPlease correct this, or take it out:\n`)}`;
+const removeHref = `/entry/change/?site=${encodeURIComponent(site.slug)}`;
 const ogImageAlt = ogImage ? `${site.name} website preview on WhyKnot` : undefined;
 ---
 
