@@ -40,3 +40,9 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 700; letter-spacing:
 .desk-note { color: var(--color-text-muted); font-size: var(--text-sm); }
 [hidden] { display: none !important; }
 @media (max-width: 760px) { .desk-item[data-picture], .desk-fields { grid-template-columns: minmax(0, 1fr); } .desk-bar > :last-child { margin-left: 0; } }
+.desk { width: 100%; }
+:root :is(.admin-header h1, .desk-item h2, .login-card h1) { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.05em; }
+:root button, :root .control-button { font-family: inherit; }
+:root .form-input, :root textarea.form-input { border: 0; background: var(--quiet); color: var(--color-text); box-shadow: none; }
+.form-label { letter-spacing: 0; text-transform: none; }
+.logout-btn { border: 0; border-radius: var(--radius-md); background: none; }

@@ -366,7 +366,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
         tableContainer.style.display = 'block';
       } catch (error) {
         console.error('Failed to load claims:', error);
-        loadingState.textContent = 'Failed to load claims. The /api/admin/claims endpoint may not be deployed yet.';
+        loadingState.textContent = 'Claims do not load right now. Nothing was changed. Reload the page to try again.';
       }
     }
 

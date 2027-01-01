@@ -10,8 +10,8 @@ import AdminLayout from '../layouts/AdminLayout.astro';
         <img src="/images/logo-y-knot-transparent.png" width="48" height="48" alt="WhyKnot" />
       </div>
 
-      <h1>Admin Login</h1>
-      <p>Enter your admin password to access the dashboard</p>
+      <h1>Behind the cord</h1>
+      <p>For the people who run WhyKnot.</p>
 
       <div id="error" class="error-message" style="display: none;"></div>
 
@@ -107,7 +107,9 @@ import AdminLayout from '../layouts/AdminLayout.astro';
         window.location.href = '/dashboard';
       } catch (error) {
         if (error instanceof Error) {
-          if (error.message === 'invalid_credentials') {
+          if (error.message === 'rate_limited' || error.message === 'too_many_attempts') {
+            showError('Too many tries. Wait 15 minutes, then try again.');
+          } else if (error.message === 'invalid_credentials') {
             showError('Invalid password. Please try again.');
           } else {
             showError('Login failed. Please try again.');
