@@ -253,9 +253,8 @@ p { text-wrap: pretty; }
 /* A vote is weight: card and string go down together. */
 .hanging.is-pulled .hanging-tie { padding-bottom: 0.75rem; box-sizing: content-box; }
 .hanging-tie { transition: padding-bottom 620ms var(--ease-out-soft); }
-/* From page to page the menu and its cord stay where they are; only what is under them changes. */
+/* From page to page the menu and its cord stay where they are; only what is under them changes. Layout.astro switches it on. */
 @media (prefers-reduced-motion: no-preference) {
-  @view-transition { navigation: auto; }
   .main-nav { view-transition-name: menu; }
   .dock { view-transition-name: dock; }
   .launch-media .site-shot, .site-media .site-shot { view-transition-name: site-picture; }

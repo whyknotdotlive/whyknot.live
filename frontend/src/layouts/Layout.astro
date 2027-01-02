@@ -60,6 +60,9 @@ const selling = isSellerComplete();
 <!DOCTYPE html>
 <html lang="en">
  <head>
+ {/* A picture flies into the page it opens (tied.css) only if this is known, and its place is there, before the first paint. */}
+ <style is:inline>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
+ <link rel="expect" href="#main-content" blocking="render" />
  <link rel="stylesheet" href={globalStyles} />
  <Head
  title={title}
