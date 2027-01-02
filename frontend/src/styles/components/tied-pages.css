@@ -765,7 +765,7 @@
 .saved-list :is(p, span) { margin: 0; color: var(--color-text-muted); font-size: var(--text-base); }
 .mail-choices { display: grid; gap: var(--space-1); }
 .mail-choices { justify-items: start; }
-.mail-choices .wk-switch { min-height: 2.75rem; }
+.mail-choices .wk-switch { display: inline-flex; align-items: center; gap: var(--space-3); min-height: 2.75rem; color: var(--color-text); line-height: 1.4; text-align: left; }
 .offer-days { grid-column: 1 / -1; }
 .offer-days p { margin: 0 0 var(--space-2); font-weight: 600; }
 .offer-days [role=status] { margin: var(--space-2) 0 0; color: var(--color-text-muted); font-weight: 400; }
@@ -812,3 +812,12 @@
   .extra-news li { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
   .edit-pictures ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+.launch-actions .save { display: flex; }
+.save > .save-button { order: 0; flex: none; width: auto; margin: 0; }
+.save > .save-say { order: 1; }
+.you-tabs { margin-left: calc(var(--space-3) * -1); }
+.wk-switch-track { flex: none; }
+.mail-choices .wk-switch { font-size: var(--text-base); }
+.submit-sheet .form-group .form-input { margin-bottom: 0; }
+.submit-sheet .form-help { margin: var(--space-2) 0 0; color: var(--color-text-muted); font-size: var(--text-base); }
+.edit-page [data-edit-save] { margin-top: var(--space-6); }

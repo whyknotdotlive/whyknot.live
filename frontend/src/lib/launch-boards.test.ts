@@ -603,8 +603,7 @@ describe('the week page renders rows, fallback and empty state from one ternary'
         assert.strictEqual((rows.match(/<EmptyState/g) ?? []).length, 0, 'the rows component renders no EmptyState')
     })
 
-    // Source fault: WeekBoard's own comment promises a dated line for a quiet week,
-    // but WeekRows.astro only says "This is the newest." with no date. Kept failing on purpose.
+    // A quiet week must say from when its newest site is, or it reads as if it opened now.
     it('a quiet week shows its newest launch under a dated line', () => {
         const combined = boardSource() + rowsSource()
         assert.match(
