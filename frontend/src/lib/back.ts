@@ -4,7 +4,8 @@ const PURPOSES: readonly string[] = ['vote', 'comment', 'review', 'claim', 'subm
 
 /** An address on this site: one leading slash, no host, never the sign-in itself. */
 export function safeBack(value: string | null | undefined): string | null {
-    if (!value || value.length > 300 || !/^\/(?![/\\])[^\u0000-\u001f\\]*$/.test(value)) return null
+    // One slash first, then no backslash and no control sign: a browser would read those as another address.
+    if (!value || value.length > 300 || !/^\/(?![/\\])[^\\]*$/.test(value) || [...value].some((sign) => sign < ' ')) return null
     try {
         const url = new URL(value, 'https://here.invalid')
         return url.host === 'here.invalid' && !url.pathname.startsWith('/account/signin') ? url.pathname + url.search + url.hash : null

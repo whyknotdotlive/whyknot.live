@@ -15,7 +15,7 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 700; letter-spacing:
 .btn-primary, .control-button.is-main { background: var(--solid); color: var(--on-solid); }
 .control-button:hover:not(:disabled), .btn-primary:hover:not(:disabled) { box-shadow: var(--shadow-sm); transform: none; }
 .data-table-container, .login-card, .dashboard-controls, .empty-state { border: 0; border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-md); }
-:is(.form-input, .filter-field input, .filter-field select) { min-height: 2.75rem; border: 0; border-radius: var(--radius-md); background: var(--quiet); color: var(--color-text); font-size: 1rem; }
+:is(.form-input, .filter-field input, .filter-field select) { min-height: 2.75rem; border: 0; border-radius: var(--radius-md); background: var(--quiet); color: var(--color-text); font-size: var(--text-base); }
 :focus-visible { outline: 3px solid var(--color-outline-focus); outline-offset: 2px; }
 
 /* Lists of things to edit */

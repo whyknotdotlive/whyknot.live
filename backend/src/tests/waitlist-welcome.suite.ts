@@ -45,7 +45,7 @@ describe('Waitlist welcome email voice and typography', () => {
         }
     })
 
-    it('uses the site's reading letters, loads none from another company, and keeps monospace #position', () => {
+    it('uses the reading letters of the site, loads none from another company, and keeps monospace #position', () => {
         const html = generateWaitlistWelcomeEmail({ email: 'reader@example.com', position: 42 })
 
         assert.match(
