@@ -195,6 +195,9 @@
     --text-home-line: clamp(1.75rem, min(4.7vw, 8.2svh), 5.5rem);
     --text-click: clamp(7.4rem, min(25.4vw, 43svh), 32rem);
     --text-click-phone: clamp(6rem, 32.6vw, 14rem);
+    --text-root-big: 112.5%;
+    --text-click-tablet: clamp(7.4rem, 29vw, 15rem);
+    --text-lost-small: 2.1rem;
     --text-click-price: clamp(6rem, 23vw, 18rem);
     --text-poster: clamp(2.6rem, 7vw, 5.6rem);
     --text-paper: clamp(2.6rem, 7vw, 5.2rem);

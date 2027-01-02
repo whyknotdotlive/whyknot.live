@@ -97,6 +97,9 @@ describe('securityHeaders middleware', () => {
    })
 })
 
+/** One visitor whose address is known. Without one the limit is for everybody, and wide (visitor-limit.test.ts). */
+const VISITOR = { headers: { 'x-real-ip': '203.0.113.7' } }
+
 describe('rateLimitMiddleware', () => {
    const savedEnv = new Map<TrackedEnvKey, string | undefined>()
 
@@ -107,7 +110,7 @@ describe('rateLimitMiddleware', () => {
       }
       delete process.env.REDIS_URL
       delete process.env.USE_REDIS_RATE_LIMIT
-      delete process.env.TRUST_PROXY_FORWARDED
+      process.env.TRUST_PROXY_FORWARDED = '1'
    })
 
    afterEach(() => {
@@ -153,19 +156,19 @@ describe('rateLimitMiddleware', () => {
       )
       app.get('/api/items', (c) => c.json({ ok: true }))
 
-      const first = await app.request('/api/items')
+      const first = await app.request('/api/items', VISITOR)
       assert.equal(first.status, 200)
       assert.equal(first.headers.get('X-RateLimit-Limit'), '2')
       assert.equal(first.headers.get('X-RateLimit-Remaining'), '1')
       assert.equal(first.headers.get('X-RateLimit-Reset'), String(currentTime + 30_000))
 
       currentTime += 5_000
-      const second = await app.request('/api/items')
+      const second = await app.request('/api/items', VISITOR)
       assert.equal(second.status, 200)
       assert.equal(second.headers.get('X-RateLimit-Remaining'), '0')
 
       currentTime += 5_000
-      const blocked = await app.request('/api/items')
+      const blocked = await app.request('/api/items', VISITOR)
       assert.equal(blocked.status, 429)
       assert.equal(blocked.headers.get('X-RateLimit-Limit'), '2')
       assert.equal(blocked.headers.get('X-RateLimit-Remaining'), '0')
@@ -177,7 +180,7 @@ describe('rateLimitMiddleware', () => {
 
       // Advance past window expiry
       currentTime += 20_000
-      const afterReset = await app.request('/api/items')
+      const afterReset = await app.request('/api/items', VISITOR)
       assert.equal(afterReset.status, 200)
       assert.equal(afterReset.headers.get('X-RateLimit-Remaining'), '1')
       assert.equal(afterReset.headers.get('X-RateLimit-Reset'), String(currentTime + 30_000))
@@ -297,7 +300,7 @@ describe('rateLimitMiddleware', () => {
          }
          resetLocalRateLimiter()
 
-         const res = await app.request('/api/items')
+         const res = await app.request('/api/items', VISITOR)
          assert.equal(res.status, 200)
          assert.equal(res.headers.get('X-RateLimit-Limit'), '2')
          assert.equal(res.headers.get('X-RateLimit-Remaining'), '1')
@@ -341,13 +344,13 @@ describe('rateLimitMiddleware', () => {
       )
       app.get('/api/items', (c) => c.json({ ok: true }))
 
-      const allowed = await app.request('/api/items')
+      const allowed = await app.request('/api/items', VISITOR)
       assert.equal(allowed.status, 200)
       assert.equal(allowed.headers.get('X-RateLimit-Limit'), '5')
       assert.equal(allowed.headers.get('X-RateLimit-Remaining'), '0')
       assert.equal(allowed.headers.get('X-RateLimit-Reset'), String(currentTime + 45_000))
 
-      const denied = await app.request('/api/items')
+      const denied = await app.request('/api/items', VISITOR)
       assert.equal(denied.status, 429)
       assert.deepEqual(await denied.json(), {
          error: 'rate_limited',
@@ -357,8 +360,8 @@ describe('rateLimitMiddleware', () => {
 
       assert.deepEqual(connectArgs, ['redis://127.0.0.1:6379', 'redis://127.0.0.1:6379'])
       assert.deepEqual(checkArgs, [
-         { key: 'redis-on:shared', maxRequests: 5, windowSeconds: 60 },
-         { key: 'redis-on:shared', maxRequests: 5, windowSeconds: 60 }
+         { key: 'redis-on:203.0.113.7', maxRequests: 5, windowSeconds: 60 },
+         { key: 'redis-on:203.0.113.7', maxRequests: 5, windowSeconds: 60 }
       ])
    })
 
@@ -390,12 +393,12 @@ describe('rateLimitMiddleware', () => {
       )
       app.get('/api/items', (c) => c.json({ ok: true }))
 
-      const first = await app.request('/api/items')
+      const first = await app.request('/api/items', VISITOR)
       assert.equal(first.status, 200)
       assert.equal(first.headers.get('X-RateLimit-Limit'), '1')
       assert.equal(first.headers.get('X-RateLimit-Remaining'), '0')
 
-      const second = await app.request('/api/items')
+      const second = await app.request('/api/items', VISITOR)
       assert.equal(second.status, 429)
       assert.deepEqual(await second.json(), {
          error: 'rate_limited',

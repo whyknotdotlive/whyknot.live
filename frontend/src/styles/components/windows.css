@@ -3,7 +3,7 @@
    leaves, not the screen. Loaded last. */
 
 /* ---------- big screen: a wider page, a little more of everything, text lines stay short ---------- */
-@media (min-width: 2200px) { html { font-size: 112.5%; } }
+@media (min-width: 2200px) { html { font-size: var(--text-root-big); } }
 
 /* ---------- front page: a part fits one view ---------- */
 @media (min-width: 900px) {
@@ -44,7 +44,7 @@
   .hang-row .hanging--lead .hanging-shot { height: clamp(11rem, 23svh, 22rem); }
   .home-hero { padding-top: 6rem; }
   .home-knot { top: -4.5rem; right: -3rem; width: min(52vw, 26rem); }
-  .home-hero h1 > .click { font-size: clamp(7.4rem, 29vw, 15rem); }
+  .home-hero h1 > .click { font-size: var(--text-click-tablet); }
   .ties { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; }
   .ties li { padding-right: var(--space-4); }
   .ties .cord { width: calc(100% + var(--space-4)); height: 5rem; }
@@ -103,12 +103,14 @@
   .home-knot { top: -3.5rem; right: -2.5rem; width: 11.5rem; }
   .scan-bar { padding-left: var(--space-4); }
   .scan-bar .btn { padding-inline: var(--space-4); }
-  .lost-words h1 { font-size: 2.1rem; }
+  .lost-words h1 { font-size: var(--text-lost-small); }
   /* The bar at the foot carries Submit; up here the name needs the room. */
   .nav-acts .nav-submit { display: none; }
 }
 @media (max-width: 599px) {
   .home-hero { padding-top: min(11.25rem, 17svh); }
+  /* As large as the room above the second line of the heading. */
+  .home-knot { width: calc(min(11.25rem, 17svh) + 6.5rem); }
   .name-tag { padding-bottom: 0; }
   /* The form comes first; the tag shows what it does. */
   .sign-stage .name-tag { order: 2; }

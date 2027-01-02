@@ -54,7 +54,7 @@
       "literal-font-size": 16,
       "off-grid-spacing": 26,
       "raw-border-radius": 2,
-      "raw-color-function": 7
+      "raw-color-function": 6
     },
     "src/styles/components/screener.css": {
       "off-grid-spacing": 1

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { it } from 'node:test';
+import { longDay } from './day';
 import { setupDom } from './widgets/dom-test-helper';
 
 type Transpiler = new (opts: { loader: 'ts' }) => { transformSync(src: string): string };
@@ -8,7 +9,7 @@ type Transpiler = new (opts: { loader: 'ts' }) => { transformSync(src: string): 
 it('pauses claim reads when hidden, in flight, or unmounted; restores exactly one poller', async () => {
     const env = setupDom({ html: '<div data-claim-status="demo" data-poll-ms="20"><span data-claim-badge></span></div><p data-claim-label="demo">Initial</p>' });
     const source = readFileSync(new URL('../components/ClaimStatus.astro', import.meta.url), 'utf8');
-    const script = /<script>([\s\S]*?)<\/script>/.exec(source)![1].replace('import.meta.env.PUBLIC_API_BASE_URL', JSON.stringify('http://localhost:10000'));
+    const script = /<script>([\s\S]*?)<\/script>/.exec(source)![1].replace(/^\s*import \{ longDay \}.*$/m, '').replace('import.meta.env.PUBLIC_API_BASE_URL', JSON.stringify('http://localhost:10000'));
     const { Transpiler } = (globalThis as unknown as { Bun: { Transpiler: Transpiler } }).Bun;
     const js = new Transpiler({ loader: 'ts' }).transformSync(script);
     const timers = new Map<number, () => void>();
@@ -28,7 +29,7 @@ it('pauses claim reads when hidden, in flight, or unmounted; restores exactly on
     const flush = () => new Promise<void>(resolve => setTimeout(resolve, 0));
     const tick = () => { for (const callback of [...timers.values()]) callback(); };
     try {
-        new Function(js)();
+        new Function('longDay', js)(longDay);
         env.dispatchPageLoad();
         await flush();
         assert.equal(reads, 1);
