@@ -7,23 +7,27 @@
 
 /* ---------- front page: a part fits one view ---------- */
 @media (min-width: 900px) {
-  .home-knot { width: clamp(18rem, min(54vw, 90svh), 62rem); }
-  .hang-row .hanging-shot { aspect-ratio: auto; height: clamp(9rem, 27svh, 24rem); }
-  .hang-row .hanging--lead .hanging-shot { height: clamp(11rem, 34svh, 31rem); }
+  /* The knot is as large as the word asks and always crosses its last letter. */
+  .home-knot { top: calc(var(--text-click) * -0.37); right: auto; left: calc(var(--text-click) * 2.12); width: calc(var(--text-click) * 2.15); }
+  .launch-hero { align-items: start; }
+  .hang-row .hanging-shot { aspect-ratio: auto; height: clamp(8rem, 24svh, 24rem); }
+  .hang-row .hanging--lead .hanging-shot { height: clamp(10rem, 31svh, 31rem); }
   .thread-row { grid-template-rows: auto auto; gap: var(--space-5) var(--space-6); }
   .threaded .hanging-shot { aspect-ratio: auto; height: clamp(8rem, 24svh, 22rem); }
   .threaded:first-child .hanging-shot { aspect-ratio: auto; height: clamp(18rem, 58svh, 52rem); }
 }
 @media (min-width: 900px) and (max-height: 800px) {
-  main.site-main { padding-top: 9.5rem; }
+  .hang-row .hanging-shot { height: 20svh; }
+  .hang-row .hanging--lead .hanging-shot { height: 27svh; }
+  .part-head { margin-bottom: var(--space-2); }
   .hang-row .hanging { padding-top: calc(var(--drop, 2rem) * 0.6); }
   .hang-row .hanging-tie { height: calc(var(--drop, 2rem) * 0.6 + 0.5rem); }
   .hang-row .hanging--lead .hanging-tie { height: calc(var(--drop, 2rem) * 0.6); }
   .home-part { padding-top: var(--space-12); }
-  .home-hero h1 { margin-top: 0; }
-  .home-hero h1 > .click { line-height: 0.88; }
 }
 @media (min-width: 900px) and (max-height: 660px) {
+  main.site-main { padding-top: 9.75rem; }
+  .home-hero h1 { margin-top: 0; }
   .home-lede p { font-size: var(--text-md); }
   .hang-row .hanging-words p, .threaded p { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 }
@@ -36,8 +40,8 @@
   .hang-row[data-count="3"] .hanging:nth-child(2) { order: 1; }
   .hang-row[data-count="3"] .hanging:nth-child(3) { order: 2; }
   .hang-row .hanging:not(.hanging--lead) { --drop: 1.5rem !important; }
-  .hang-row .hanging-shot { aspect-ratio: auto; height: clamp(9rem, 17svh, 14rem); }
-  .hang-row .hanging--lead .hanging-shot { height: clamp(12rem, 28svh, 22rem); }
+  .hang-row .hanging-shot { aspect-ratio: auto; height: clamp(8rem, 13svh, 14rem); }
+  .hang-row .hanging--lead .hanging-shot { height: clamp(11rem, 23svh, 22rem); }
   .home-hero { padding-top: 6rem; }
   .home-knot { top: -4.5rem; right: -3rem; width: min(52vw, 26rem); }
   .home-hero h1 > .click { font-size: clamp(7.4rem, 29vw, 15rem); }
@@ -47,7 +51,10 @@
   .sets, .facts { grid-template-columns: 1fr 1fr; }
   .threaded:first-child .hanging-shot { aspect-ratio: 16 / 8; }
   .launch-row p { display: block; }
-  .stats-page .stat-note { max-width: 42em; }
+  .submit-stage { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--space-6); }
+  .claim-side .name-tag { width: 100%; }
+  .claim-side .name-tag > .cord { width: 100%; margin-left: 0; }
+  .claim-side .tag-body { width: 100%; }
 }
 
 /* ---------- phone on its side: two halves, small titles, no tall pictures ---------- */
@@ -62,8 +69,10 @@
   .home-hero { padding-top: 0; }
   .home-hero h1 { margin-top: 0; }
   .home-hero h1 > span:first-child { max-width: none; }
-  .home-hero h1 > .click { font-size: min(18vw, 40svh); line-height: 0.9; }
-  .home-knot { top: -2rem; right: -1rem; width: min(38vw, 82svh); }
+  .home-hero h1 { --text-click: min(20vw, 42svh); }
+  .home-hero { --text-click: min(20vw, 42svh); }
+  .home-hero h1 > .click { font-size: var(--text-click); }
+  .home-knot { top: -1.5rem; right: auto; left: calc(var(--text-click) * 2.12); width: calc(var(--text-click) * 2); }
   .home-lede { flex-direction: row; align-items: center; }
   .home-lede p { flex: 0 1 15em; font-size: var(--text-md); }
   .home-lede .scan-bar { flex: 1; }
@@ -80,22 +89,32 @@
   .threaded:nth-child(n) h3 { font-size: var(--text-base); }
   .ties { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ties .cord { height: 3.5rem; }
-  .free-loop { padding-block: var(--space-6); }
+  .free-loop { margin-top: var(--space-10); padding-block: var(--space-6); }
+  .free-loop p { margin: var(--space-3) 0; }
+  .launch-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: start; gap: var(--space-6); }
   .sign-stage { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--space-6); min-height: 0; }
   .sign-stage .name-tag { order: 2; }
   .name-tag > .cord { width: 100%; margin-left: 0; }
-  .launch-knot, .site-knot { display: none; }
+  .launch-knot { display: none; }
 }
 
 /* ---------- small phone ---------- */
 @media (max-width: 389px) {
-  .home-hero { padding-top: 7.5rem; }
-  .home-knot { top: -3.25rem; right: -2.5rem; width: 13.5rem; }
+  .home-knot { top: -3.5rem; right: -2.5rem; width: 13.5rem; }
   .scan-bar { padding-left: var(--space-4); }
   .scan-bar .btn { padding-inline: var(--space-4); }
-  .nav-submit { padding-inline: var(--space-3); font-size: var(--text-ui); }
+  .lost-words h1 { font-size: 2.1rem; }
+  /* The bar at the foot carries Submit; up here the name needs the room. */
+  .nav-acts .nav-submit { display: none; }
 }
 @media (max-width: 599px) {
-  .home-hero { padding-top: min(11.25rem, 20svh); }
+  .home-hero { padding-top: min(11.25rem, 17svh); }
   .name-tag { padding-bottom: 0; }
 }
+
+/* ---------- everywhere ---------- */
+.lost-words { min-width: 0; }
+.lost-words .scan-bar { width: 100%; }
+.scan-bar .btn { flex: none; }
+.site-hero .btn, .profile-hero .btn, a.btn:has([data-fill="host"]) { max-width: 100%; white-space: normal; overflow-wrap: anywhere; overflow: visible; }
+.launch-maker-link .avatar { margin: 0; }
