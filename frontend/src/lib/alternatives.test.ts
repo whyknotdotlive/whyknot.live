@@ -4,7 +4,10 @@ import { alternativeSites, stackHref, type AlternativeCandidate } from './altern
 import { sitesForStack, stackTerms } from './stack-terms'
 import { slugify } from './slug'
 
-function peer(overrides: Partial<AlternativeCandidate> & { slug: string }): AlternativeCandidate {
+/** A library row also carries a score. The rule's own type has none; the fixtures keep it to prove that it changes nothing. */
+type Scored = AlternativeCandidate & { score: number }
+
+function peer(overrides: Partial<Scored> & { slug: string }): Scored {
     return {
         name: overrides.slug,
         score: 50,
@@ -149,7 +152,7 @@ describe('alternativeSites', () => {
 describe('reciprocity: displayed alternatives link both ways (decider ruling A)', () => {
     // Varied stacks/scores/categories where the old score-tiebreak top-3 was asymmetric:
     // a high-score peer could crowd the subject out of another peer's top 3.
-    const library: AlternativeCandidate[] = [
+    const library: Scored[] = [
         peer({ slug: 'hub', score: 10, stack: ['X', 'Y', 'Z'] }),
         peer({ slug: 'p1', score: 90, stack: ['X'] }),
         peer({ slug: 'p2', score: 85, stack: ['X', 'Y'] }),
@@ -187,7 +190,7 @@ describe('stack links agree in both directions', () => {
     // sides derive from slugify, so this walks the pair the way the two pages do.
     // Typed with a required `stack`, the way `FlatSite` reaches the pages: `stack-terms.ts` reads
     // `site.stack` directly, so a fixture with an optional stack would not be the shape under test.
-    const library: Array<AlternativeCandidate & { stack: readonly string[] }> = [
+    const library: Array<Scored & { stack: readonly string[] }> = [
         { slug: 'alpha', name: 'Alpha', score: 50, category: 'Productivity', stack: ['Next.js', 'Vercel'] },
         { slug: 'beta', name: 'Beta', score: 50, category: 'Productivity', stack: ['Next.js', 'Sentry'] },
         { slug: 'gamma', name: 'Gamma', score: 50, category: 'Productivity', stack: ['Astro'] },

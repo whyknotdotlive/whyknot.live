@@ -22,7 +22,7 @@ const titlePages = [
 // A page may write its own <h1>, or hand its whole body to one component that does: the redesign
 // composes each page by hand instead of with one shared header.
 const hasPageLevelHeading = (source: string): boolean =>
-    /<SectionHeader\s+level=\{1\}|<h1[\s>]/.test(stripAstroComments(source));
+    /<SectionHeader\s+level=\{1\}|<Poster\s[^>]*heading="h1"|<h1[\s>]/.test(stripAstroComments(source));
 const withBodyParts = (source: string): string =>
     source + [...source.matchAll(/from ['"][./]+\/components\/(\w+)\.astro['"]/g)]
         .filter(([, name]) => !['Layout', 'SectionHeader'].includes(name))

@@ -28,6 +28,12 @@ function makeOpenCheckoutCopy(destination: string) {
     const seller = JSON.parse(readFileSync(sellerPath, 'utf8')) as Record<string, string | null>
     for (const field of Object.keys(seller)) seller[field] = 'Test value'
     writeFileSync(sellerPath, `${JSON.stringify(seller, null, 2)}\n`)
+
+    // The second lock in lib/checkout.ts is opened in this throwaway copy only.
+    const checkoutPath = join(destination, 'src/lib/checkout.ts')
+    const checkout = readFileSync(checkoutPath, 'utf8')
+    assert.match(checkout, /PAID_OFFERS_PUBLISHED = false/, 'the real switch stays shut')
+    writeFileSync(checkoutPath, checkout.replace('PAID_OFFERS_PUBLISHED = false', 'PAID_OFFERS_PUBLISHED = true'))
 }
 
 describe('the rendered open pricing page', () => {

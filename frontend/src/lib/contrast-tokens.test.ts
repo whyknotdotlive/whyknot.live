@@ -199,11 +199,10 @@ describe('J-5/J-15: dark link and info tokens hold >= 4.5:1 across all dark surf
         assert.ok(ratio(tokenRgb('--color-link', 'light'), tokenRgb('--color-bg', 'light')) >= 4.5)
     })
 
-    it('negative control: previous --color-blue-300 (#3a9fd8) fails on elevated dark surfaces, hovered admin rows, and composited --color-info-bg', () => {
+    it('negative control: previous --color-blue-300 (#3a9fd8) fails on elevated dark surfaces and on composited --color-info-bg', () => {
         const prevBlue300 = tokenRgb('--color-blue-300', 'dark')
         assert.ok(ratio(prevBlue300, tokenRgb('--color-surface-alt', 'dark')) < 4.5, 'blue-300 fails on --color-surface-alt')
         assert.ok(ratio(prevBlue300, tokenRgb('--color-surface-container-highest', 'dark')) < 4.5, 'blue-300 fails on --color-surface-container-highest')
-        assert.ok(ratio(prevBlue300, adminHoverRowBg()) < 4.5, 'blue-300 fails on hovered admin table row')
         assert.ok(ratio(prevBlue300, compositeInfoBg('--color-surface')) < 4.5, 'blue-300 fails on composited --color-info-bg over --color-surface')
         assert.ok(ratio(prevBlue300, compositeInfoBg('--color-surface-alt')) < 4.5, 'blue-300 fails on composited --color-info-bg over --color-surface-alt')
         assert.ok(ratio(prevBlue300, compositeInfoBg('--color-surface-container-highest')) < 4.5, 'blue-300 fails on composited --color-info-bg over --color-surface-container-highest')

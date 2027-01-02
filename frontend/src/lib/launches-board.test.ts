@@ -36,16 +36,16 @@ function classTokens(source: string): string[] {
 const boards = ['index', 'week', 'month', 'rising'] as const
 type BoardName = (typeof boards)[number]
 
-// The index and the week page both render WeekBoard, which hands its ranked rows to WeekRows.
+// The index and the week page both render WeekBoard, which hands its ranked rows to WeekRows; Rising hands them over itself.
 const rankedBoards: Partial<Record<BoardName, { call: RegExp; rank: RegExp }>> = {
     index: { call: /<LaunchRow launch=\{row\.launch\} /, rank: /rank=\{row\.rank\} / },
-    rising: { call: /<LaunchRow launch=\{launch\} /, rank: /rank=\{index \+ 1\} \/>/ },
+    rising: { call: /<LaunchRow launch=\{row\.launch\} /, rank: /rank=\{row\.rank\} / },
     week: { call: /<LaunchRow launch=\{row\.launch\} /, rank: /rank=\{row\.rank\} / },
 }
 
 // Where each board's row markup lives. The index and week pages no longer hold their own rows.
 const rowSource = (board: BoardName): string =>
-    board === 'index' || board === 'week' ? '../components/WeekRows.astro' : `../pages/launches/${board}.astro`
+    board !== 'month' ? '../components/WeekRows.astro' : `../pages/launches/${board}.astro`
 
 const datedBoards = ['month'] as const
 
@@ -53,7 +53,7 @@ const rendersLaunchRowsNotGrid = (source: string): boolean => {
     const clean = stripAstroComments(source)
     return (
         /import LaunchRow from/.test(clean) &&
-        /<ol class="launch-rows"/.test(clean) &&
+        /<ol class="launch-rows(?: stagger)?"/.test(clean) &&
         !/<LaunchCard/.test(clean) &&
         !classTokens(clean).includes('card-grid')
     )
@@ -98,6 +98,13 @@ describe('every launch board', () => {
     // The week board is ranked by votes now, not by date. Its ranking is computed in WeekBoard.
     it('week is ranked by votes, not by date', () => {
         assert.strictEqual(/rankedBoard\(boardRows\('week'/.test(markup('../components/WeekBoard.astro')), true)
+    })
+
+    it('rising numbers the order it computed and hands it to the shared rows', () => {
+        const page = markup('../pages/launches/rising.astro')
+        assert.match(page, /boardRows\('rising', launches\)/)
+        assert.match(page, /board\.map\(\(launch, index\) => \(\{ launch, rank: index \+ 1 \}\)\)/)
+        assert.match(page, /<WeekRows board=\{places\}/)
     })
 
     it('negative control: a card-grid or <LaunchCard> fails the launch-rows guard', () => {

@@ -68,10 +68,10 @@ describe('describeListing', () => {
         assert.doesNotMatch(copy.body, /reason:/)
     })
 
-    it('says approved publishes on the next build, not live', () => {
+    it('says when an approved site opens, not that it is live', () => {
         const { state, copy } = describeListing({ slug: 'x', status: 'approved' })
         assert.strictEqual(state, 'approved')
-        assert.match(copy.body.toLowerCase(), /next/)
+        assert.match(copy.body.toLowerCase(), /opens on its monday/)
         assert.doesNotMatch(copy.body.toLowerCase(), /is live/)
     })
 
@@ -113,7 +113,7 @@ describe('fetchListing', () => {
         assert.strictEqual(outcome.state, 'ok')
         if (outcome.state !== 'ok') return
         assert.strictEqual(outcome.listing.name, 'Acme Notes')
-        assert.strictEqual(outcome.copy.eyebrow, 'In review')
+        assert.strictEqual(outcome.copy.eyebrow, 'Being read')
         assert.deepStrictEqual(seen, ['https://api.example.test/api/submissions/acme-notes'])
     })
 

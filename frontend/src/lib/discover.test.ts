@@ -29,10 +29,10 @@ function row(overrides: Record<string, unknown> = {}) {
 // working /sites/<slug> pages: the board read the checked-in collection instead of the merged
 // library. With nothing checked in and two rows in the store, the board must show the two rows.
 describe('discover board', () => {
-    it('shows the store rows when the checked-in collection is empty', async () => {
+    it('shows the store rows, newest first, when the checked-in collection is empty', async () => {
         const stored = [
             row({ slug: 'alpha.example', name: 'Alpha', url: 'https://alpha.example/', score: 70 }),
-            row({ slug: 'beta.example', name: 'Beta', url: 'https://beta.example/', score: 95 }),
+            row({ slug: 'beta.example', name: 'Beta', url: 'https://beta.example/', score: 95, scannedAt: '2026-12-04T10:00:00.000Z' }),
         ]
         // The same merge the app runs: curated is empty, the store answers two rows.
         const loadSites = async () => mergeSiteRows([], stored) as unknown as FlatSite[]

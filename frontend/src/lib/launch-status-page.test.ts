@@ -18,13 +18,13 @@ describe('changes-requested launch status', () => {
         })
         assert.strictEqual(outcome.state, 'ok')
         if (outcome.state !== 'ok') return
-        assert.match(outcome.copy.body, /Reviewer note: Use a real product name/)
+        assert.match(outcome.copy.body, /Our reader writes: Use a real product name/)
         assert.match(source, /status\.textContent = copy\.body/)
         assert.match(source, /id="listing-edit" href="\/edit\/"/)
         assert.match(source, /editLink\.setAttribute\('href', `\/edit\/\?slug=\$\{encodeURIComponent\(slug\)\}`\)/)
         assert.match(
             source,
-            /<noscript>[\s\S]*This page needs JavaScript\. <a href="\/contact\/">Contact us<\/a>\.<\/p><\/noscript>/
+            /<noscript>[\s\S]*This page needs JavaScript\. <a href="\/contact\/">Write to us<\/a> and we tell you\.<\/p><\/noscript>/
         )
     })
 })

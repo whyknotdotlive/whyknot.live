@@ -205,7 +205,7 @@ describe('sweep: every verifyState badge everywhere carries its date (F2)', () =
     it('ClaimStatus source has a distinct unavailable branch for load failures (F3)', () => {
         const source = withoutComments(readFileSync(new URL('../components/ClaimStatus.astro', import.meta.url), 'utf8'))
         assert.ok(hasUnavailableBranch(source), 'ClaimStatus render must take a failed flag, label outages distinctly, and call render(null, true) on load error paths')
-        assert.ok(source.includes("'Unclaimed: editor-maintained.'"), 'claim:null must still render the existing Unclaimed label')
+        assert.ok(source.includes("'Nobody has shown yet that this page is theirs.'"), 'claim:null must say that nobody has shown the page is theirs')
     })
 })
 

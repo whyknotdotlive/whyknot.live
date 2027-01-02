@@ -158,6 +158,8 @@ function compoundParts(compound: string): { tag: string | null; classes: string[
 function matchKind(selector: string, el: ElementRef): MatchKind {
     const parts = selector.trim().split(/[\s>+~]+/).filter(Boolean)
     const rightmost = parts[parts.length - 1] ?? ''
+    // A ::before or ::after is a box of its own; its display cannot show the hidden element.
+    if (/::/.test(rightmost)) return 'no'
     const { tag, classes, id, unsupported } = compoundParts(rightmost)
     const classesSubset = classes.every((c) => el.classes.includes(c))
     const tagOk = tag === null || tag === el.tag

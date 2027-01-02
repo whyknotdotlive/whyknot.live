@@ -663,7 +663,7 @@ describe('the month page renders rows, fallback and empty state from one ternary
         )
         assert.match(
             src,
-            /Nothing in the last thirty days\. Showing the most recent launch, from/,
+            /This is the newest site we have, from \{formatDate\(fallback\.publishedAt\)\}/,
             'the fallback branch carries its dated line beside the row',
         )
         assert.strictEqual(monthThreeWay(src), true, 'rows, then fallback, then EmptyState — in one ternary')

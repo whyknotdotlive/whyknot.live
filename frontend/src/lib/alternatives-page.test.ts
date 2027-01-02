@@ -16,11 +16,14 @@ import { buildSitemapPages, type SitemapInput } from './sitemap-pages'
 
 // Fixture library. `subject` runs three tools; peers share 3/2/1 of them, one
 // runs a tool nobody else runs, and the two scan rows pin the indexability gate.
+/** A library row also carries a score; the page's own type has none, and the order must not change with it. */
+type Scored = DerivedAlternativeSite & { score: number }
+
 function site(
     slug: string,
     stack: string[],
-    overrides: Partial<DerivedAlternativeSite> = {},
-): DerivedAlternativeSite {
+    overrides: Partial<Scored> = {},
+): Scored {
     return {
         slug,
         name: slug,
@@ -32,7 +35,7 @@ function site(
 }
 
 const subject = site('subject', ['Next.js', 'Vercel', 'Supabase'], { score: 80 })
-const library: DerivedAlternativeSite[] = [
+const library: Scored[] = [
     subject,
     site('three-shared', ['Next.js', 'Vercel', 'Supabase'], { category: 'Commerce', score: 10 }),
     site('two-shared', ['Next.js', 'Vercel'], { category: 'Commerce', score: 60 }),

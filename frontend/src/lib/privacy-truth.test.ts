@@ -13,7 +13,7 @@ const deployment = readSource(import.meta.url, '../../../docs/DEPLOYMENT.md')
 
 describe('privacy page says what the code does', () => {
     it('names watch alerts in the Resend line', () => {
-        assert.match(privacy, /<strong>Resend<\/strong> delivers the loop[^<]*watch alerts/i)
+        assert.match(privacy, /<strong>Resend<\/strong> delivers[^<]*the loop[^<]*watch alerts/i)
     })
 
     it('states the exact unsubscribe removal promise', () => {

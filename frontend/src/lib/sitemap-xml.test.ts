@@ -5,7 +5,7 @@ import { buildSitemapResponse, buildSitemapXml } from './sitemap-xml';
 describe('buildSitemapXml', () => {
     it('renders valid UTF-8 sitemap XML for standard entries', () => {
         const xml = buildSitemapXml(
-            [{ url: '/sites/linear', lastmod: '2026-12-15', changefreq: 'weekly', priority: '0.9' }],
+            [{ url: '/sites/linear/', lastmod: '2026-12-15', changefreq: 'weekly', priority: '0.9' }],
             'https://www.whyknot.live',
         );
         assert.ok(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>'));
@@ -19,7 +19,7 @@ describe('buildSitemapXml', () => {
         const xml = buildSitemapXml(
             [
                 {
-                    url: `/sites/a&b<"c">'d'`,
+                    url: `/sites/a&b<"c">'d'/`,
                     lastmod: `2026-12-15&<"'>`,
                     changefreq: `weekly&<"'>`,
                     priority: `0.9&<"'>`,

@@ -13,7 +13,12 @@ beforeEach(() => {
     kept = names.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)])
     for (const name of names) Object.defineProperty(globalThis, name, { value: window[name as keyof Window], configurable: true, writable: true })
 })
-afterEach(() => { for (const [name, had] of kept) had ? Object.defineProperty(globalThis, name, had) : delete (globalThis as Record<string, unknown>)[name] })
+afterEach(() => {
+    for (const [name, had] of kept) {
+        if (had) Object.defineProperty(globalThis, name, had)
+        else delete (globalThis as Record<string, unknown>)[name]
+    }
+})
 
 const server = (html: string, status = 200) => (async (url: string) => url.endsWith('/texts.json')
     ? new Response(JSON.stringify({ 'home.lede': 'Published' }))
