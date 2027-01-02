@@ -82,6 +82,11 @@ const selling = isSellerComplete();
   // Run immediately to prevent flash of unstyled content
   (function() {
   document.documentElement.classList.add('js');
+  // A page that is left in a hurry ends its transition early; that is no fault. Here, because it is revealed before the other scripts run.
+  ['pageswap', 'pagereveal'].forEach((moment) => addEventListener(moment, (event) => {
+    const change = event.viewTransition;
+    if (change) [change.ready, change.finished, change.updateCallbackDone].forEach((end) => end?.catch(() => {}));
+  }));
   let savedTheme = null;
  try { savedTheme = localStorage.getItem('theme'); } catch { /* System theme remains available. */ }
  const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;

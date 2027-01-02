@@ -266,14 +266,6 @@ function fly(): void {
         from.dataset.flying = ''
         from.style.viewTransitionName = 'site-picture'
     })
-    // A page that is left in a hurry ends its transition early; that is no fault.
-    for (const moment of ['pageswap', 'pagereveal']) {
-        window.addEventListener(moment, (event) => {
-            const change = (event as Event & { viewTransition?: { ready: Promise<void>; finished: Promise<void> } | null }).viewTransition
-            change?.ready.catch(() => undefined)
-            change?.finished.catch(() => undefined)
-        })
-    }
 }
 
 export function initMotion(): void {
