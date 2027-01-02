@@ -7,7 +7,7 @@ interface Props { issue: ArchiveIssue; heading?: 'h1' | 'h2' }
 const { issue, heading: Heading = 'h1' } = Astro.props;
 ---
 <article class="letter-sheet" aria-labelledby={`letter-${issue.slug}`}>
-    <span class="hole" aria-hidden="true"></span>
+    <span class="tie" aria-hidden="true"></span>
     <p class="letter-when">Letter {issue.number}, <TimeStamp date={new Date(issue.date)} /></p>
     <Heading id={`letter-${issue.slug}`}>{issue.subject}</Heading>
     {issue.intro && <p class="letter-intro">{issue.intro}</p>}

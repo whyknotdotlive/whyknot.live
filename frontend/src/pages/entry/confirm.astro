@@ -48,6 +48,7 @@ import NameTag from '../../components/NameTag.astro';
                 return end('It is out', 'If its page still opens, it goes with our next update. Thank you for having made it.', '0', 'Taken out');
             }
             if (answer.kind === 'refused' && answer.error === 'used') return end('That is done already', 'There is nothing more to do.', '0', 'Taken out');
+            if (answer.kind === 'refused' && answer.error === 'refused') return end('We kept it in', 'A person read your wish and said no. Our mail says why; answer it if that is wrong.', '2', 'Still in the library');
             if (answer.kind === 'refused' && answer.error === 'expired') return end('That link is too old', 'Ask for a new one on the page of your site.', '2', 'Still in the library');
             if (answer.kind === 'refused' && answer.status !== 429) return end('We do not know that link', 'Open the one from our newest mail.', '2', 'Still in the library');
             find('data-out-say').textContent = sayTrouble(answer, 'Your link still works. Press again in a moment.');

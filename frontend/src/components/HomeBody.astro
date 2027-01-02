@@ -43,7 +43,7 @@ const STEPS = [
 <div data-live-from="/home/">
 <section class="home-hero" aria-labelledby="gateway-title">
         <div class="home-knot" aria-hidden="true">
-            <Knot layer="back" eager />
+            <Knot layer="whole" eager />
             <Knot layer="front" eager />
         </div>
         <div class="container">
@@ -89,7 +89,7 @@ const STEPS = [
                 <a href="/discover/">Open the library</a>
             </div>
             <div class="thread">
-                <Cord d="M0 60 C160 0 260 150 430 96 S700 20 860 92 S1120 140 1280 40" h={160} size={16} />
+                <Cord d="M0 60 C160 0 260 150 430 96 S700 20 860 92 S1120 140 1280 40" h={160} size={12} />
                 <ul class="thread-row container" role="list">
                     {template
                         ? <template data-rows="shelf"><ThreadedSite site={SAMPLE_SITE} template /></template>
@@ -116,7 +116,7 @@ const STEPS = [
         <ol class="ties" role="list">
             {STEPS.map((step) => (
                 <li>
-                    <Cord d={step.d} w={320} h={88} size={13} />
+                    <Cord d={step.d} w={320} h={88} size={9} />
                     <h3>{step.title}</h3>
                     <p>{step.words}</p>
                 </li>

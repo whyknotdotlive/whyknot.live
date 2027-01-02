@@ -236,16 +236,13 @@
     --cord-1: #16a89b;
     --cord-2: #40dccd;
     --cord-3: #4fd9f3;
-    --cord-4: #2f8fca;
+    --cord-4: #3a9ad6;
     --cord-shade: rgba(4, 61, 68, .38);
-    --cord-light: rgba(255, 255, 255, .6);
-    --cord-side: linear-gradient(90deg, #14968b, #5fe9db 45%, #2aa9c4);
     --cord-fill: linear-gradient(140deg, #20c5b5, #56e4d5 46%, #55e2fa);
     --on-cord: #04292e;
     /* Words on a block of --on-cord; the same in light and dark. */
     --on-ink: #eafffc;
     --stage: radial-gradient(90% 46rem at 72% 10rem, #ffffff 0, #d9f6f4 55%, #c6eef2 100%);
-    --hole: radial-gradient(circle, #05363c 0 46%, #8fb9bb 48% 70%, #e9f6f5 72%);
     --solid: #062c31;
     --on-solid: #eafffc;
     --quiet: #d3f5f2;

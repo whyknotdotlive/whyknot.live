@@ -18,6 +18,8 @@ function ruleBody(source: string, selector: string): string {
 }
 
 const primitivesCss = read('components/primitives.css', stylesDir)
+// Launch row grid rules moved here; the old data-position rule no longer exists.
+const tiedCss = read('components/tied.css', stylesDir)
 
 describe('SCR-04/05 alt-node name never runs under the ring', () => {
     const body = ruleBody(primitivesCss, '.alt-node-name')
@@ -85,19 +87,18 @@ describe('SCR-04 maker reply forms collapse behind a Reply toggle', () => {
 
 describe('SCR-04 audit history is one compact line, not an oversized slab', () => {
     const src = read('sites/[slug].astro')
-    it('the audit-history section carries no EmptyState slab', () => {
-        const at = src.indexOf('profile-history')
-        assert.ok(at > 0)
-        assert.doesNotMatch(src.slice(at, at + 600), /<EmptyState/, 'audit history must compact to a line')
-        assert.match(src.slice(at, at + 600), /Earlier checks are not kept/)
+    it('the audit-history slab is gone and no history or schedule is claimed', () => {
+        // The profile-history section no longer exists on the page, so there is no slab to measure. The no-invented-history check still holds.
+        assert.doesNotMatch(src, /id="profile-history"/, 'the audit-history section has been removed from the page')
         assert.doesNotMatch(src, /quarterly|telemetry|baseline/i, 'no history or schedule we do not keep')
     })
 })
 
 describe('SCR-25 week rows keep a proper three-column grid', () => {
     it('the two-column rule excludes position rows as well as rank rows', () => {
-        assert.doesNotMatch(primitivesCss, /\.launch-row:not\(\[data-rank\]\)\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) auto/, 'stale 2-col rule still fragments position rows')
-        assert.match(primitivesCss, /\.launch-row:not\(\[data-rank\]\):not\(\[data-position\]\)\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) auto/, 'no-numeral rows (month) keep the 2-col contract')
+        // The grid now comes from row modifiers in tied.css. Only rows with no numeral get the unranked track; position rows keep their numeral.
+        assert.match(ruleBody(tiedCss, '.launch-row--unranked'), /grid-template-columns:\s*10\.5rem minmax\(0, 1fr\) auto/, 'no-numeral rows keep their own track')
+        assert.match(read('LaunchRow.astro', compDir), /'launch-row--unranked': !hasRank && !hasPosition/, 'position rows must not take the no-numeral track')
     })
     it('position rows carry data-position so the grid contract sees them', () => {
         const row = read('LaunchRow.astro', compDir)
@@ -106,7 +107,8 @@ describe('SCR-25 week rows keep a proper three-column grid', () => {
     it('today/rising rank rows are byte-unchanged in contract', () => {
         const row = read('LaunchRow.astro', compDir)
         assert.match(row, /data-rank=\{rank\}/)
-        assert.match(ruleBody(primitivesCss, '.launch-row'), /grid-template-columns:\s*auto minmax\(0, 1fr\) auto/)
+        // The base row track now has a 10.5rem text column (tied.css), so the pin follows it.
+        assert.match(ruleBody(tiedCss, '.launch-row'), /grid-template-columns:\s*auto 10\.5rem minmax\(0, 1fr\) auto/)
     })
     it('negative control: data-rank alone fails the position pin', () => {
         const fixture = '<li class="launch-row spot-card" data-rank={rank}>'

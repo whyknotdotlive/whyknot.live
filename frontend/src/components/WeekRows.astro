@@ -25,7 +25,7 @@ const most = first[0]?.launch.votes ?? 0;
     <>
     {(board.length > 0 || template) && (
     <div class="hang" data-if="any">
-        <Cord d={template || first.length === 3 ? 'M0 14 C240 24 420 104 640 104 S1040 24 1280 14' : 'M0 14 Q640 104 1280 14'} h={120} size={17} />
+        <Cord d={template || first.length === 3 ? 'M0 14 C240 24 420 104 640 104 S1040 24 1280 14' : 'M0 14 Q640 104 1280 14'} h={120} size={12} />
         <ol class="hang-row" data-count={template ? 3 : first.length} data-fill-attr="data-count:count" aria-label="First places, by votes">
             {template ? (
                 <>
@@ -40,7 +40,7 @@ const most = first[0]?.launch.votes ?? 0;
     )}
     {((board.length === 0 && newest) || template) && (
     <div class="hang" data-if="quiet">
-        <Cord d="M0 14 Q640 104 1280 14" h={120} size={17} />
+        <Cord d="M0 14 Q640 104 1280 14" h={120} size={12} />
         <p class="board-quiet">Nothing has opened this week yet. This is the newest.</p>
         <ol class="hang-row" data-count={1}>
             {template

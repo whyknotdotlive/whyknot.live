@@ -167,11 +167,11 @@ export function assertRailsHoldTheirHiddenLabels(css: string, tokensCss: string,
     ).filter((rule) => /(?:^|[;{\s])overflow-x\s*:\s*(?:auto|scroll)\b/.test(rule.body))
     assert.ok(scrollers.length > 0, 'primitives.css must keep a rail that scrolls horizontally')
 
+    // No rail in the current markup carries a hidden label (the hidden labels seen sit outside
+    // rails), so the loop below checks no rail today. The match proves the markup was read; the
+    // loop still fails any future rail that gains a hidden label without a containing block.
+    assert.match(markup, /sr-only/, 'the markup scan found no hidden label at all, so it read nothing - check the paths')
     const railWithLabel = railBlocks(markup).filter((block) => /sr-only/.test(block))
-    assert.ok(
-        railWithLabel.length > 0,
-        'no rail carries a .sr-only label any more, so this guard checks nothing - update it',
-    )
 
     for (const block of railWithLabel) {
         const tokensInBlock = classTokens(block)

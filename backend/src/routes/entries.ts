@@ -145,6 +145,7 @@ export function createEntriesRouter(deps: EntriesDeps = {}): Hono {
             if (!request) return c.json({ ok: false, error: 'unknown' }, 404)
             if (request.status === 'done') return c.json({ ok: false, error: 'used', host: request.host }, 409)
             const at = now()
+            if (request.status === 'refused') return c.json({ ok: false, error: 'refused' }, 409)
             if (request.status !== 'waiting' || new Date(request.linkUntil as Date).valueOf() <= at.valueOf()) return c.json({ ok: false, error: 'expired' }, 410)
             await takeOut(db, String(request.host), at)
             // Marked last, so a stop before this is finished by pressing again.
@@ -159,7 +160,7 @@ export function createEntriesRouter(deps: EntriesDeps = {}): Hono {
             const db = await resolveDb()
             const rows = await db.collection(ENTRY_REQUESTS_COLLECTION).find(done ? { status: { $ne: 'waiting' } } : { status: 'waiting' })
                 .sort({ createdAt: -1 }).limit(LIST_MAX).toArray()
-            const kept = new Set((await db.collection(REMOVED_ENTRIES_COLLECTION).find({}).sort({ removedAt: -1 }).limit(LIST_MAX).toArray()).map((row) => row.host))
+            const kept = new Set((await db.collection(REMOVED_ENTRIES_COLLECTION).find({}).sort({ removedAt: -1 }).limit(LIST_MAX).toArray()).flatMap((row) => removalHosts(bare(String(row.host)))))
             return c.json({
                 ok: true,
                 requests: rows.map((row) => ({
@@ -181,7 +182,7 @@ export function createEntriesRouter(deps: EntriesDeps = {}): Hono {
             const host = String(request.host)
             const at = now()
             const close = (status: string) => requests.updateOne({ requestId }, { $set: { status, decidedAt: at, decidedBy: 'editor' } })
-            if (what === 'remove' && request.status === 'waiting') {
+            if (what === 'remove' && request.status === 'waiting' && request.kind === 'remove') {
                 await takeOut(db, host, at)
                 await close('done')
             } else if (what === 'done' && request.status === 'waiting' && request.kind === 'correct') {
@@ -189,13 +190,20 @@ export function createEntriesRouter(deps: EntriesDeps = {}): Hono {
             } else if (what === 'refuse' && request.status === 'waiting') {
                 await close('refused')
             } else if (what === 'put-back' && request.status === 'done') {
-                const kept = await db.collection(REMOVED_ENTRIES_COLLECTION).findOne({ host })
-                if (!kept) return c.json({ ok: false, error: 'not_found' }, 404)
-                if (typeof kept.jpeg === 'string') await db.collection(SITE_PICTURES_COLLECTION).replaceOne({ host }, { host, jpeg: kept.jpeg }, { upsert: true })
-                await db.collection(SITE_SCANS_COLLECTION).replaceOne({ host }, kept.entry as Row, { upsert: true })
-                // The block on the other spelling goes too, or the entry could never be scanned again.
-                for (const other of removalHosts(host)) if (other !== host) await db.collection(SITE_SCANS_COLLECTION).deleteOne({ host: other, removed: true })
-                await db.collection(REMOVED_ENTRIES_COLLECTION).deleteOne({ host })
+                let restored = 0
+                for (const spelling of removalHosts(host)) {
+                    const kept = await db.collection(REMOVED_ENTRIES_COLLECTION).findOne({ host: spelling })
+                    if (!kept) continue
+                    if (typeof kept.jpeg === 'string') await db.collection(SITE_PICTURES_COLLECTION).replaceOne({ host: spelling }, { host: spelling, jpeg: kept.jpeg }, { upsert: true })
+                    await db.collection(SITE_SCANS_COLLECTION).replaceOne({ host: spelling }, kept.entry as Row, { upsert: true })
+                    restored += 1
+                }
+                if (!restored) return c.json({ ok: false, error: 'not_found' }, 404)
+                for (const spelling of removalHosts(host)) {
+                    // The block on the other spelling goes too, or the entry could never be scanned again.
+                    await db.collection(SITE_SCANS_COLLECTION).deleteOne({ host: spelling, removed: true })
+                    await db.collection(REMOVED_ENTRIES_COLLECTION).deleteOne({ host: spelling })
+                }
                 await close('put-back')
                 forgetLive()
             } else return c.json({ ok: false, error: 'not_now' }, 409)

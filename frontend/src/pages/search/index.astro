@@ -28,7 +28,7 @@ const kinds = [...sites.reduce((found, site) => found.set(site.category, (found.
 
         {kinds.length > 0 && (
             <nav class="container rule-tags" aria-label="Kinds of sites" data-search-kinds>
-                <Cord d="M0 20 C200 60 420 0 640 26 S1080 50 1280 14" h={64} size={11} />
+                <Cord d="M0 20 C200 60 420 0 640 26 S1080 50 1280 14" h={64} size={8} />
                 <ul role="list">{kinds.map(([kind, count]) => <li><a class="swing-tag" href={`/categories/${slugify(kind)}/`}>{kind} <span class="tab-count">{count}</span></a></li>)}</ul>
             </nav>
         )}

@@ -284,7 +284,8 @@ describe('the launch page wiring', () => {
 
     it('builds the strip from launchWeekContext, not the old arbitrary related list', () => {
         assert.match(page, /launchWeekContext\(/);
-        assert.match(page, /More from week/);
+        // The strip heading was reworded in the redesign; pin the new wording.
+        assert.match(page, /Also hanging that week/);
         assert.doesNotMatch(page, /const related =/);
         assert.doesNotMatch(page, /makerLaunches\.map/);
     });

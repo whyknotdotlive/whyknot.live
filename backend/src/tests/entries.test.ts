@@ -77,6 +77,15 @@ describe('an owner asks about their entry', () => {
         assert.equal(t.rows('entry_requests').length, 1)
     })
 
+    it('says plainly when a person refused the wish', async () => {
+        const t = setup()
+        await t.post('/entries/little.garden/request', { kind: 'remove', email: 'me@little.garden' })
+        t.rows('entry_requests')[0].status = 'refused'
+        const answer = await t.post('/entries/confirm', { token: t.token() })
+        assert.deepEqual([answer.status, answer.body.error], [409, 'refused'])
+        assert.equal(t.rows('site_scans')[0].name, 'A little garden')
+    })
+
     it('can be repeated without losing the copy', async () => {
         const t = setup()
         await takeOut(t.db as unknown as EntriesDb, 'little.garden', NOW)

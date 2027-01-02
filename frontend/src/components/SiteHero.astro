@@ -13,7 +13,7 @@ const day = (value: Date) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', 
 ---
 <div class="launch-hero site-hero">
     <div class="launch-media">
-        <div class="launch-knot" aria-hidden="true"><Knot layer="back" /><Knot layer="front" /></div>
+        <div class="launch-knot" aria-hidden="true"><Knot layer="whole" /><Knot layer="front" /></div>
         {(site.screenshot || template) && <div class="site-shot has-shot" data-if="picture"><img src={site.screenshot ?? '/images/og-image.png'} alt={`The front page of ${site.name}`} width="960" height="600" decoding="async" fetchpriority="high" data-fill-attr="src:picture|alt:label" /></div>}
         {(!site.screenshot || template) && <div class="site-shot is-placeholder" data-if="!picture"><span class="shot-name" aria-hidden="true" data-fill="host">{hostOf(site.url)}</span></div>}
     </div>

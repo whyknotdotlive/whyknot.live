@@ -106,7 +106,7 @@ const claimLine =
             <div class="container part-head"><h2 id="maker-launches">{mine.length > 0 ? 'Hung on the cord' : 'Nothing hung yet'}</h2></div>
             {hung.length > 0 && (
                 <div class="container hang">
-                    <Cord d="M0 12 C300 70 520 74 640 74 S980 70 1280 12" h={120} size={16} />
+                    <Cord d="M0 12 C300 70 520 74 640 74 S980 70 1280 12" h={120} size={12} />
                     <ul class="hang-row" data-count={hung.length} role="list">
                         {hung.map((launch, index) => <HangingSite launch={launch} most={most} picture={pictureOf(launch)} lead={index === 0} />)}
                     </ul>

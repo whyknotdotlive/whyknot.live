@@ -435,7 +435,8 @@ describe('steady-state muted text and placeholders keep full opacity (>= 4.5:1 b
             ['footer.css .footer-tagline-small', footerCss, /\.footer-tagline-small/],
             ['tokens.css .form-note', tokensCss, /^\.form-note/],
             ['waitlist.css .form-note', waitlistCss, /^\.form-note/],
-            ['blog.css .blog-card-readtime', blogCss, /\.blog-card-readtime/],
+            // The read-time class was removed from blog.css; guard the live muted excerpt rule instead.
+            ['blog.css .blog-card-excerpt', blogCss, /\.blog-card-excerpt/],
             ['waitlist.css .waitlist-form .form-input::placeholder', waitlistCss, /\.waitlist-form\s+\.form-input::placeholder/],
             ['primitives.css .scan-bar input::placeholder', primitivesCss, /\.scan-bar\s+input::placeholder/],
             ['admin.css .form-input::placeholder', adminCss, /\.form-input::placeholder/],

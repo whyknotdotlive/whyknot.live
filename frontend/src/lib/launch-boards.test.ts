@@ -437,19 +437,12 @@ describe('the today page renders rows, fallback and empty state from one ternary
     const pageSource = () =>
         withoutComments(readFileSync(new URL('../pages/launches/index.astro', import.meta.url), 'utf8'))
 
-    it('keeps one ternary on the real page so the three states cannot co-occur', () => {
+    // The index page is the week board now; it no longer carries a today board,
+    // so the real-page check confirms that instead of looking for the old ternary.
+    it('the index page renders the week board and no longer carries a today ternary', () => {
         const src = pageSource()
-        assert.match(
-            src,
-            /const fallback = board\.length === 0 \? todayFallback\(launches\) : null/,
-            'the fallback is computed from the raw list only for an empty board',
-        )
-        assert.match(
-            src,
-            /Nothing today yet\. Showing the most recent launch, from/,
-            'the fallback branch carries its dated line beside the row',
-        )
-        assert.strictEqual(todayThreeWay(src), true, 'rows, then fallback, then EmptyState — in one ternary')
+        assert.match(src, /<WeekBoard launches=\{launches\} \/>/, 'the index page hands its list to the week board')
+        assert.doesNotMatch(src, /todayFallback\(/, 'the index page holds no today fallback')
     })
 
     it('negative control: a trailing second EmptyState fails the extraction', () => {
@@ -588,22 +581,37 @@ describe('the week page renders rows, fallback and empty state from one ternary'
         return true
     }
 
-    const pageSource = () =>
-        withoutComments(readFileSync(new URL('../pages/launches/week.astro', import.meta.url), 'utf8'))
+    // The week board moved to components/WeekBoard.astro and WeekRows.astro, so the
+    // three states are checked in those two files, with the same rules.
+    const boardSource = () =>
+        withoutComments(readFileSync(new URL('../components/WeekBoard.astro', import.meta.url), 'utf8'))
+    const rowsSource = () =>
+        withoutComments(readFileSync(new URL('../components/WeekRows.astro', import.meta.url), 'utf8'))
 
-    it('keeps one ternary on the real page so the three states cannot co-occur', () => {
-        const src = pageSource()
+    it('keeps the three states in their place so they cannot co-occur', () => {
+        const board = boardSource()
+        const rows = rowsSource()
         assert.match(
-            src,
-            /const fallback = board\.length === 0 \? weekFallback\(launches\) : null/,
+            board,
+            /const fallback = board\.length === 0 && !template \? weekFallback\(launches\) : null/,
             'the fallback is computed from the raw list only for an empty board',
         )
+        assert.match(board, /<WeekRows[^>]*newest=\{fallback\}/, 'the fallback row is handed to the rows component')
+        assert.match(rows, /\{\(\(board\.length === 0 && newest\) \|\| template\) &&/, 'the quiet row shows only for an empty board')
+        assert.match(board, /\(board\.length === 0 && !fallback\) \|\| template/, 'EmptyState shows only when no fallback exists')
+        assert.strictEqual((board.match(/<EmptyState/g) ?? []).length, 1, 'one EmptyState in the week board')
+        assert.strictEqual((rows.match(/<EmptyState/g) ?? []).length, 0, 'the rows component renders no EmptyState')
+    })
+
+    // Source fault: WeekBoard's own comment promises a dated line for a quiet week,
+    // but WeekRows.astro only says "This is the newest." with no date. Kept failing on purpose.
+    it('a quiet week shows its newest launch under a dated line', () => {
+        const combined = boardSource() + rowsSource()
         assert.match(
-            src,
-            /Nothing this week yet\. Showing the most recent launch, from/,
-            'the fallback branch carries its dated line beside the row',
+            combined,
+            /formatDate\(\w+(?:!)?\.publishedAt\)/,
+            'the quiet-week row carries the date of the launch it shows',
         )
-        assert.strictEqual(weekThreeWay(src), true, 'rows, then fallback, then EmptyState — in one ternary')
     })
 
     it('negative control: a trailing second EmptyState fails the extraction', () => {
@@ -707,20 +715,20 @@ describe('no board page keeps a private copy of its filter or its count', () => 
      * it calls the module's own filter and ranks those; every other
      * board reads its rows straight from `boardRows`.
      */
+    // Tab-bar boards: their own page reads rows and counts from the module.
     const PAGES: Record<string, RegExp[]> = {
-        index: [
-            /todayLaunches\(launches\)/,
-            /rankedBoard\(todays\)/,
-        ],
-        week: [/boardRows\('week', launches\)/],
         month: [/boardRows\('month', launches\)/],
         rising: [/boardRows\('rising', launches\)/],
         upcoming: [/boardRows\('upcoming', launches\)/],
-        'winners/index': [/boardRows\('winners', launches\)/],
     }
+    // The index and week pages are wrappers around WeekBoard. WeekBoard holds the rows
+    // and the count, so the checks for those live on WeekBoard below.
+    const WRAPPER_PAGES = ['index', 'week']
     const PRIVATE_FILTERS = [/isIn30dWindow\(/, /isUpcoming\(/, /weeklyWinners\(/, /launchDayBounds\(/]
     const read = (file: string) =>
         withoutComments(readFileSync(new URL(`../pages/launches/${file}.astro`, import.meta.url), 'utf8'))
+    const readComponent = (file: string) =>
+        withoutComments(readFileSync(new URL(`../components/${file}.astro`, import.meta.url), 'utf8'))
 
     for (const [file, rows] of Object.entries(PAGES)) {
         it(`${file} goes through launch-boards and holds one raw launch list`, () => {
@@ -742,6 +750,42 @@ describe('no board page keeps a private copy of its filter or its count', () => 
             }
         })
     }
+
+    // The winners wall has no tab bar, so it has no count to hand over.
+    it('winners/index goes through launch-boards and holds one raw launch list', () => {
+        const src = read('winners/index')
+        assert.match(src, /boardRows\('winners', launches\)/, 'winners reads its rows from the module')
+        assert.strictEqual((src.match(/getFlatLaunches\(/g) ?? []).length, 1, 'winners reads the raw list exactly once')
+        for (const filter of PRIVATE_FILTERS) {
+            assert.doesNotMatch(src, filter, `winners must not own ${filter.source} any more`)
+        }
+    })
+
+    for (const file of WRAPPER_PAGES) {
+        it(`${file} renders the week board and holds one raw launch list`, () => {
+            const src = read(file)
+            assert.match(src, /<WeekBoard launches=\{launches\} \/>/, `${file} renders the week board`)
+            assert.strictEqual(
+                (src.match(/getFlatLaunches\(/g) ?? []).length,
+                1,
+                `${file} reads the raw launch list exactly once`,
+            )
+            for (const filter of PRIVATE_FILTERS) {
+                assert.doesNotMatch(src, filter, `${file} must not own ${filter.source}`)
+            }
+        })
+    }
+
+    it('WeekBoard ranks and counts the same week list, and owns no private filter', () => {
+        const src = readComponent('WeekBoard')
+        assert.match(src, /rankedBoard\(boardRows\('week', launches, now\)\)/, 'the week rows come from the module, ranked by votes')
+        assert.match(src, /boardCounts\(launches\)/, 'the week count comes from the module')
+        assert.match(src, /counts=\{counts\}/, 'the tab bar gets the module counts')
+        assert.strictEqual((src.match(/getFlatLaunches\(/g) ?? []).length, 0, 'WeekBoard takes the list as a prop, it does not read it')
+        for (const filter of PRIVATE_FILTERS) {
+            assert.doesNotMatch(src, filter, `WeekBoard must not own ${filter.source}`)
+        }
+    })
 })
 
 describe('the Today page ranks the very rows the count is taken on', () => {
@@ -761,7 +805,8 @@ describe('the Today page ranks the very rows the count is taken on', () => {
 import { readFileSync as readPageSource } from 'node:fs'
 describe('the week page rail', () => {
     it('asks for last week by the clock, not by a week key', () => {
-        const page = readPageSource(new URL('../pages/launches/week.astro', import.meta.url), 'utf8')
+        // The rail moved from the week page into WeekBoard, so the check reads WeekBoard.
+        const page = readPageSource(new URL('../components/WeekBoard.astro', import.meta.url), 'utf8')
         assert.doesNotMatch(page, /railWinner\(launches,\s*week\)/)
         assert.match(page, /railWinner\(launches\)/)
     })

@@ -8,11 +8,10 @@ interface Props { name?: string; note?: string; step?: 0 | 1 | 2 | 3 }
 const { name = '', note = '', step = 0 } = Astro.props;
 ---
 <div class="name-tag" data-name-tag data-step={step} aria-hidden="true">
-    <Cord d="M0 40 C90 10 170 84 262 62 S430 6 640 44" w={640} h={110} size={15} />
+    <Cord d="M0 40 C90 10 170 84 262 62 S430 6 640 44" w={640} h={110} size={11} />
     <div class="tag-knot"><Knot /></div>
     <div class="tag-tie"></div>
     <div class="tag-body">
-        <span class="hole"></span>
         <strong data-tag-name>{name}</strong>
         <span data-tag-note>{note}</span>
     </div>

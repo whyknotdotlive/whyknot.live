@@ -86,9 +86,9 @@ const FAQS = [
             <p class="price-lede">All of it. Nothing is on sale today, so there is nothing to buy and nothing to cancel.</p>
         </div>
         <div class="price-line">
-            <Cord d="M0 30 C200 88 440 10 640 42 S1080 96 1280 24" h={110} size={15} />
+            <Cord d="M0 30 C200 88 440 10 640 42 S1080 96 1280 24" h={110} size={11} />
             <ul class="container price-tags" role="list">
-                {FREE.map(([name, words]) => <li><span class="hole" aria-hidden="true"></span><h2>{name}</h2><p>{words}</p></li>)}
+                {FREE.map(([name, words]) => <li><span class="tie" aria-hidden="true"></span><h2>{name}</h2><p>{words}</p></li>)}
             </ul>
         </div>
         <section class="container home-part facts" aria-labelledby="price-never">

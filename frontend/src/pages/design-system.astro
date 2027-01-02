@@ -1128,7 +1128,7 @@ const showcaseCollections = (await getCollection('collections'))
  </ol>
  <h3 class="ds-mt-8">Maker + collections</h3>
  <div class="card-grid" data-cols="3">
- <MakerCard handle="maya-chen" name="Maya Chen" bio="Design engineer exploring calm software." products={3} launches={2} verification="verified" />
+ <MakerCard handle="maya-chen" name="Sample maker" bio="Design engineer exploring calm software." products={3} launches={2} verification="verified" />
  {showcaseCollections.slice(0, 2).map((collection) => <CollectionCard slug={collection.slug} name={collection.name} description={collection.description} count={collection.count} />)}
  </div>
  </div>
@@ -1177,9 +1177,9 @@ const showcaseCollections = (await getCollection('collections'))
 
  <h3>Identity, search, forms</h3>
  <div class="cluster">
- <Avatar name="Maya Chen" size="sm" />
- <Avatar name="Maya Chen" />
- <Avatar name="Maya Chen" size="lg" />
+ <Avatar name="Sample maker" size="sm" />
+ <Avatar name="Sample maker" />
+ <Avatar name="Sample maker" size="lg" />
  <StarRating value={4} label="Example rating: 4 out of 5" />
  <TimeStamp date="2026-09-09" />
  </div>
@@ -1245,8 +1245,8 @@ const showcaseCollections = (await getCollection('collections'))
  <h3 class="ds-mt-8">Discussion</h3>
  <CommentThread
  comments={[
- { id: 'c1', author: 'Rowan Bell', handle: 'rowan', time: '2026-09-08', body: 'How does this handle offline-first? The demo glosses over sync.', replies: [{ id: 'c1r1', author: 'Maya Chen', handle: 'maya', time: '2026-09-08', body: 'Great question. Local-first with CRDT sync, documented in the launch notes.', maker: true }] },
- { id: 'c2', author: 'Samir Shah', handle: 'samir', time: '2026-09-07', body: 'Switched our studio site to this stack after reading the performance breakdown.' },
+ { id: 'c1', author: 'First reader', handle: 'rowan', time: '2026-09-08', body: 'How does this handle offline-first? The demo glosses over sync.', replies: [{ id: 'c1r1', author: 'Sample maker', handle: 'maya', time: '2026-09-08', body: 'Great question. Local-first with CRDT sync, documented in the launch notes.', maker: true }] },
+ { id: 'c2', author: 'Second reader', handle: 'samir', time: '2026-09-07', body: 'Switched our studio site to this stack after reading the performance breakdown.' },
  ]}
  />
  <div class="ds-mt-4">

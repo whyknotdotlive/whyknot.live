@@ -1,13 +1,15 @@
 ---
-/* The knot as a solid thing. `layer` lets words, pictures and sheets pass through it:
-   put "back" before them and "front" after them in the same positioned parent. */
+/* The knot as a real thing: a fine weave in studio light. Words, pictures and sheets can pass
+   through it: put layer="whole" before them and layer="front" after them in the same positioned parent.
+   Liquid metal is the surprise, kept for the weekly and yearly wrap. */
 interface Props {
-    layer?: 'whole' | 'back' | 'front';
+    layer?: 'whole' | 'front';
+    material?: 'weave' | 'metal';
     class?: string;
     eager?: boolean;
 }
-const { layer = 'whole', class: className = '', eager = false } = Astro.props;
-const file = layer === 'whole' ? 'knot' : `knot-${layer}`;
+const { layer = 'whole', material = 'weave', class: className = '', eager = false } = Astro.props;
+const file = `${material === 'metal' ? 'metal' : 'knot'}${layer === 'front' ? '-front' : ''}`;
 ---
 <img
     class={`solid-knot solid-knot--${layer} ${className}`.trim()}

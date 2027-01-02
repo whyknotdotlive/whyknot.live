@@ -37,7 +37,7 @@ const schema = {
                 '@type': 'Organization',
                 name: 'WhyKnot',
                 url: 'https://www.whyknot.live',
-                logo: { '@type': 'ImageObject', url: 'https://www.whyknot.live/images/logo-y-knot.png' },
+                logo: { '@type': 'ImageObject', url: 'https://www.whyknot.live/images/logo-512.png' },
             },
         },
         {
@@ -65,7 +65,7 @@ const schema = {
     <div class="section letter-page">
         <div class="container"><Breadcrumbs trail={[{ label: 'Letter', href: '/newsletter/' }, { label: String(issue.number) }]} /></div>
         <div class="letter-line">
-            <Cord d="M0 26 C260 70 430 8 640 38 S1030 84 1280 22" h={100} size={15} />
+            <Cord d="M0 26 C260 70 430 8 640 38 S1030 84 1280 22" h={100} size={11} />
             <LetterSheet issue={issue} />
         </div>
         <div class="container letter-next">

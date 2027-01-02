@@ -30,12 +30,12 @@ const [newest, ...older] = issues;
             <NewsletterSubscribe variant="footer" description="No account. Every letter has a link that ends it at once." />
         </div>
         <div class="letter-line">
-            <Cord d="M0 26 C260 70 430 8 640 38 S1030 84 1280 22" h={100} size={15} />
+            <Cord d="M0 26 C260 70 430 8 640 38 S1030 84 1280 22" h={100} size={11} />
             {newest ? (
                 <LetterSheet issue={newest} heading="h2" />
             ) : (
                 <div class="letter-sheet letter-coming">
-                    <span class="hole" aria-hidden="true"></span>
+                    <span class="tie" aria-hidden="true"></span>
                     <p class="letter-when">The first one is not written yet</p>
                     <h2>Five that rise, three good offers, one that hardly anybody saw</h2>
                     <p class="letter-intro">It goes out on a Sunday, once there are nine things worth your time. You will find it here as well.</p>

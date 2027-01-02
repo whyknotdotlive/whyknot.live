@@ -32,27 +32,27 @@ p { text-wrap: pretty; }
 @media (forced-colors: active) { .click { color: CanvasText; background: none; } }
 
 /* ---------- the cord and the knot ---------- */
-.cord { display: block; width: 100%; overflow: visible; pointer-events: none; }
-.cord path { fill: none; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.cord-a { stop-color: var(--cord-1); }
-.cord-b { stop-color: var(--cord-2); }
-.cord-c { stop-color: var(--cord-3); }
-.cord-d { stop-color: var(--cord-4); }
-.cord-drop { stroke: var(--cord-shade); transform: translateY(3px); }
-.cord-lay { stroke: var(--cord-shade); }
-.cord-glint { stroke: var(--cord-light); transform: translateY(-3px); }
-.solid-knot { display: block; width: 100%; height: auto; pointer-events: none; }
-.hole {
-  position: absolute;
-  top: 0.75rem;
-  left: 50%;
-  z-index: 3;
-  width: 1.375rem;
-  height: 1.375rem;
-  margin-left: -0.6875rem;
-  border-radius: 50%;
-  background: var(--hole);
+:root {
+  /* The weave takes these colours along its length, left to right. */
+  --weave-1: #18b3a5;
+  --weave-2: #35d6c6;
+  --weave-3: #4fcdf2;
+  --weave-4: #3a92e6;
+  --tie: url("/images/knot/tie.avif") 50% 0 / 100% auto repeat-y;
+  --under: url("/images/knot/under.avif") 50% 50% / 100% 100% no-repeat;
 }
+.cord { position: relative; display: block; width: 100%; pointer-events: none; }
+.cord svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.cord canvas { position: absolute; width: 100%; }
+.cord[data-woven] svg { visibility: hidden; }
+.cord path { fill: none; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.cord-a { stop-color: var(--weave-1); }
+.cord-b { stop-color: var(--weave-2); }
+.cord-c { stop-color: var(--weave-3); }
+.cord-d { stop-color: var(--weave-4); }
+.solid-knot { display: block; width: 100%; height: auto; pointer-events: none; }
+/* The string a card hangs on: it comes from above and goes in behind the card. */
+.tie { position: absolute; left: 50%; bottom: 100%; width: 8px; height: 2.25rem; margin-left: -4px; background: var(--tie); }
 
 /* ---------- shared parts ---------- */
 .card, .surface {
@@ -90,41 +90,36 @@ p { text-wrap: pretty; }
 }
 .btn[disabled], .btn[aria-disabled=true] { opacity: 0.55; box-shadow: none; cursor: not-allowed; }
 
-/* Choices and links that hang: a tag with a punched hole. */
+/* Choices and links: plain words. The one you are on is underlined with a piece of the weave. */
 .swing-tag, .chip, .tab {
   position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: var(--chip-height);
+  min-height: max(2.75rem, var(--chip-height));
   height: auto;
-  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-8);
+  padding: var(--space-2) var(--space-3);
   border: 0;
-  border-radius: var(--radius-sm) var(--radius-md) var(--radius-md) var(--radius-sm);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
+  border-radius: var(--radius-sm);
+  background: none;
+  box-shadow: none;
   color: var(--color-text);
   font-family: var(--font-sans);
-  font-size: var(--chip-font-size);
+  font-size: var(--text-base);
   font-weight: 600;
   text-decoration: none;
 }
-.swing-tag::before, .chip::before, .tab::before {
+:is(.chip, .tab, .swing-tag):hover { transform: none; background: var(--quiet); color: var(--color-text); text-decoration: none; box-shadow: none; }
+:is(.chip, .tab, .swing-tag):is([aria-current=page], [aria-pressed=true], [aria-selected=true], [data-selected=true], .selected, .nav-link--active) { background: none; color: var(--color-text); }
+:is(.chip, .tab, .swing-tag):is([aria-current=page], [aria-pressed=true], [aria-selected=true], [data-selected=true], .selected, .nav-link--active)::after {
   content: "";
   position: absolute;
-  left: 0.8125rem;
-  top: 50%;
-  width: 0.5625rem;
-  height: 0.5625rem;
-  margin-top: -0.28125rem;
-  border-radius: 50%;
-  background: var(--color-bg);
-  box-shadow: inset 0 1px 2px var(--cord-shade);
+  inset: auto 0.25rem -1px;
+  height: 0.625rem;
+  background: var(--under);
 }
-.chip:hover, .tab:hover, .swing-tag:hover { transform: none; background: var(--color-surface); color: var(--color-text); text-decoration: none; box-shadow: var(--shadow-md); }
-:is(.chip, .tab, .swing-tag):is([aria-current=page], [aria-pressed=true], [aria-selected=true], [data-selected=true], .selected, .nav-link--active) {
-  background: var(--cord-fill);
-  color: var(--on-cord);
+@media (forced-colors: active) {
+  :is(.chip, .tab, .swing-tag):is([aria-current=page], [aria-pressed=true], [aria-selected=true], [data-selected=true], .selected) { outline: 2px solid Highlight; }
 }
 .tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); border: 0; background: none; padding: 0; box-shadow: none; }
 .tab-count { color: inherit; opacity: 0.75; font-family: inherit; }
@@ -229,14 +224,15 @@ p { text-wrap: pretty; }
   position: absolute;
   top: 0;
   left: 50%;
-  z-index: 4;
-  width: 9px;
-  height: calc(var(--drop, 2rem) + 1.5rem);
-  margin-left: -5px;
-  border-radius: var(--radius-full);
-  background: repeating-linear-gradient(160deg, var(--cord-shade) 0 1.5px, transparent 1.5px 8px), var(--cord-side);
+  z-index: 0;
+  width: 8px;
+  height: calc(var(--drop, 2rem) + 0.5rem);
+  margin-left: -4px;
+  background: var(--tie);
 }
-.hanging-card { position: relative; padding: 2.75rem 0.875rem 0.875rem; border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-md); }
+/* First place hangs from the lowest point of the cord: its string starts behind the weave there. */
+.hanging--lead .hanging-tie { top: 0.5rem; height: var(--drop, 2rem); }
+.hanging-card { position: relative; padding: 0.875rem; border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-md); }
 .hanging-shot { display: grid; place-items: center; aspect-ratio: 16 / 10; overflow: hidden; border-radius: var(--radius-md); background: var(--cord-fill); text-decoration: none; }
 .hanging-shot img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .shot-name { padding: var(--space-4); color: var(--on-cord); font-family: var(--font-display); font-size: var(--text-title); font-weight: 700; letter-spacing: -0.05em; text-align: center; overflow-wrap: anywhere; }
@@ -285,10 +281,12 @@ p { text-wrap: pretty; }
 
 /* ---------- sponsor places: labelled, apart from the board, never ranked ---------- */
 .long-tag { position: relative; margin: var(--space-12) 0; padding-top: var(--space-6); }
-.long-tag::before, .long-tag::after { content: ""; position: absolute; top: -1.25rem; z-index: 2; width: 8px; height: 3.5rem; border-radius: var(--radius-full); background: var(--cord-side); }
+.long-tag::before, .long-tag::after { content: ""; position: absolute; top: -1.25rem; z-index: 0; width: 8px; height: 3.25rem; background: var(--tie); }
 .long-tag::before { left: 2.25rem; }
 .long-tag::after { right: 2.25rem; }
 .long-tag .boost-slot {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
@@ -325,10 +323,11 @@ html { scroll-padding-top: var(--space-6); }
 .nav-logo { position: absolute; left: clamp(1rem, 3.2vw, 2.5rem); top: 1rem; display: flex; align-items: center; gap: var(--space-2); min-height: 2.75rem; color: var(--color-text); font-family: var(--font-display); font-size: var(--text-title-sm); font-weight: 700; letter-spacing: -0.045em; text-decoration: none; }
 .nav-logo:hover { opacity: 1; transform: none; }
 .nav-links { position: absolute; left: 50%; top: 6.625rem; display: flex; gap: var(--space-3); transform: translateX(-50%); }
-.nav-link, .nav-link:hover, .nav-link:focus-visible { padding: var(--space-2) var(--space-4) var(--space-2) var(--space-8); border-radius: var(--radius-sm) var(--radius-md) var(--radius-md) var(--radius-sm); color: var(--color-text); background: var(--color-surface); box-shadow: var(--shadow-sm); transform: none; white-space: nowrap; }
-.nav-links > :nth-child(2), .nav-links > :nth-child(3), .nav-links > :nth-child(4) { translate: 0 6px; }
-.nav-link::after { content: ""; position: absolute; left: 0.875rem; top: -1.125rem; z-index: -1; width: 7px; height: 2.25rem; border-radius: var(--radius-full); background: var(--cord-side); }
-:root:root:root .nav-link--active, :root:root:root .nav-link--active:is(:hover, :focus-visible) { background: var(--cord-fill); color: var(--on-cord); box-shadow: var(--shadow-sm); }
+.nav-link, .nav-link:hover, .nav-link:focus-visible { padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); color: var(--color-text); background: none; box-shadow: none; transform: none; white-space: nowrap; }
+.nav-link:is(:hover, :focus-visible) { background: var(--quiet); }
+.nav-link:not(.nav-link--active)::after { display: none; }
+:root:root:root .nav-link--active, :root:root:root .nav-link--active:is(:hover, :focus-visible) { background: none; color: var(--color-text); box-shadow: none; }
+:root:root .nav-link--active::after { left: 0.25rem; right: 0.25rem; top: auto; bottom: -1px; width: auto; height: 0.625rem; border-radius: 0; background: var(--under); transform: none; opacity: 1; }
 .nav-dropdown-menu { left: auto; right: 0; min-width: 13rem; margin: var(--space-2) 0 0; padding: var(--space-2); border: 0; border-radius: var(--radius-row); background: var(--color-surface); box-shadow: var(--shadow-lg); }
 .nav-dropdown-menu a { display: flex; align-items: center; min-height: 2.75rem; padding: 0 var(--space-4); border-radius: var(--radius-sm); color: var(--color-text); font-weight: 600; text-decoration: none; }
 .nav-dropdown-menu a:is(:hover, :focus-visible, [aria-current=page]) { background: var(--quiet); }
@@ -359,7 +358,6 @@ main.site-main { padding-top: 11rem; }
 /* ---------- narrow screens ---------- */
 @media (max-width: 1060px) {
   .nav-links { gap: var(--space-2); }
-  .nav-link, .nav-link:hover, .nav-link:focus-visible { padding-right: var(--space-3); }
   .launch-row { grid-template-columns: auto 8rem minmax(0, 1fr) auto; gap: var(--space-4); }
 }
 @media (max-width: 768px) {
@@ -372,6 +370,7 @@ main.site-main { padding-top: 11rem; }
   .mobile-menu-btn { position: absolute; right: var(--space-3); top: 0.6875rem; min-width: 2.75rem; min-height: 2.75rem; }
   main.site-main { padding-top: 5rem; }
   .hang > .cord { height: 4.5rem; }
+  .hang-row .hanging:first-child .hanging-tie { top: 2.125rem; height: calc(var(--drop, 2rem) - 1.625rem); }
   .hang-row, .hang-row[data-count="2"] { grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: 1.75rem; }
   .hang-row[data-count] .hanging:nth-child(n) { order: 0; rotate: none; margin-top: 0; }
   .launch-row, .launch-row--bare { grid-template-columns: auto 5.25rem minmax(0, 1fr) auto; gap: var(--space-3); padding: var(--space-3); }

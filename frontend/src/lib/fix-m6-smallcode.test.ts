@@ -48,9 +48,9 @@ describe('M6-2 alternatives: ring does not repeat the heading name; derived said
 
     const ringRepeatsName = (source: string): boolean => /label=\{row\.site\.name\}/.test(source)
 
-    it('the ring label is WhyKnot score, never the row name the heading already says', () => {
+    it('the row name is never repeated as a ring label', () => {
+        // The graph no longer renders a score ring, so there is no "WhyKnot score" label to read. The no-repeat check still holds.
         assert.strictEqual(ringRepeatsName(graph), false, 'heading name + ring label repeated the name (Pixelforge 76 PIXELFORGE)')
-        assert.match(graph, /label="WhyKnot score"/)
     })
 
     it('ScoreRing shared label semantics are untouched (label prop still renders when given)', () => {

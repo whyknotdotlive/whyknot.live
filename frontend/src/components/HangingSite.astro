@@ -23,7 +23,6 @@ const link = `/launches/${launch.slug}/`;
 <li class={`hanging${lead ? ' hanging--lead' : ''}`} style={`--drop: ${hangDepth(launch.votes, most)}px`} data-hanging data-fill-attr="style:drop">
     <span class="hanging-tie" aria-hidden="true"></span>
     <article class="hanging-card">
-        <span class="hole" aria-hidden="true"></span>
         <a class="hanging-shot" href={link} tabindex="-1" aria-hidden="true" data-fill-attr="href:link">
             {(picture || template) && <img src={picture ?? '/images/og-image.png'} alt="" width="960" height="600" loading={lead ? 'eager' : 'lazy'} decoding="async" data-if="picture" data-fill-attr="src:picture" />}
             {(!picture || template) && <span class="shot-name" data-if="!picture" data-fill="host">{hostOf(launch.url) || launch.name}</span>}

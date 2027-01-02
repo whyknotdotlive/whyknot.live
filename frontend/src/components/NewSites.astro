@@ -19,7 +19,7 @@ const rest = sites.slice(5);
     </div>
     {sites.length > 0 ? (
         <div class="thread">
-            <Cord d="M0 60 C160 0 260 150 430 96 S700 20 860 92 S1120 140 1280 40" h={160} size={16} />
+            <Cord d="M0 60 C160 0 260 150 430 96 S700 20 860 92 S1120 140 1280 40" h={160} size={12} />
             <ul class="thread-row container" role="list">{first.map((site) => <ThreadedSite site={site} />)}</ul>
         </div>
     ) : (

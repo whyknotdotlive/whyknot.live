@@ -83,7 +83,8 @@ const hasCareersEmptyState = (src: string): boolean => {
     return (
         /import EmptyState/.test(clean) &&
         /title="No open roles yet"/.test(clean) &&
-        /Future roles will be published here/.test(clean)
+        // The panel body was reworded in the redesign; pin the new wording.
+        /When there is one, it stands here/.test(clean)
     )
 }
 

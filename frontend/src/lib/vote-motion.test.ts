@@ -13,6 +13,12 @@ const primitives = readSource(import.meta.url, '../styles/components/primitives.
 const layoutCss = readSource(import.meta.url, '../styles/components/layout.css')
 const button = readSource(import.meta.url, '../components/BoostButton.astro')
 const layoutAstro = readSource(import.meta.url, '../layouts/Layout.astro')
+// The lists that render board rows. The stagger class must be on one of them.
+const boardListSources = [
+    readSource(import.meta.url, '../components/WeekRows.astro'),
+    readSource(import.meta.url, '../pages/launches/month.astro'),
+    readSource(import.meta.url, '../pages/launches/rising.astro'),
+].join('\n')
 
 const ruleOf = (source: string, selector: string): string | null => {
     const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -154,13 +160,15 @@ const hasVoteBeats = (primitivesCss: string): boolean => {
     )
 }
 
+// The stagger rule moved from `.launch-rows > *` with per-child --i rungs to the generic
+// `.stagger > *` rule, which reads --i set by the list's own markup.
 const hasPageInAndStagger = (layoutSrc: string, layoutStyle: string, primitivesCss: string): boolean => {
     const cleanLayout = stripAstroComments(layoutSrc)
     const cleanLayoutCss = stripCssComments(layoutStyle)
     const cleanPrim = stripCssComments(primitivesCss)
     const pageIn = ruleOf(cleanLayoutCss, '.page-in')
     const enter = keyframesOf(cleanLayoutCss, 'page-in')
-    const allRows = extractCssRuleBlocks(cleanPrim, /^\.launch-rows > \*/)
+    const allRows = extractCssRuleBlocks(cleanPrim, /^\.stagger > \*/)
     const rows = allRows.find((body) => body.includes('stagger-in')) ?? ''
     const staggerFrames = keyframesOf(cleanPrim, 'stagger-in')
     if (!pageIn || !enter || !rows || !staggerFrames) return false
@@ -171,12 +179,13 @@ const hasPageInAndStagger = (layoutSrc: string, layoutStyle: string, primitivesC
         /translateY\(8px\)/.test(enter) &&
         /animation:[^;]*stagger-in 0\.52s var\(--ease-out-soft\) backwards/.test(rows) &&
         /animation-delay:\s*calc\(var\(--i,\s*0\) \* 55ms\)/.test(rows) &&
-        !/\.launch-rows > :nth-child\(1\) \{/.test(cleanPrim) &&
-        /nth-child\(2\)[^{]*\{\s*--i:\s*1;/.test(cleanPrim) &&
-        /nth-child\(20\)[^{]*\{\s*--i:\s*19/.test(cleanPrim) &&
         /translateY\(8px\)/.test(staggerFrames)
     )
 }
+
+// A board list must carry the stagger class, or its rows never rise. No list does today
+// (checked across components, pages and layouts), so this guard reports that fault.
+const boardListStaggers = (sources: string): boolean => /class="[^"]*\bstagger\b[^"]*"/.test(sources)
 
 const killsVoteReducedMotion = (primitivesCss: string, layoutStyle: string): boolean => {
     const primReduced =
@@ -191,8 +200,9 @@ const killsVoteReducedMotion = (primitivesCss: string, layoutStyle: string): boo
     const primInner = primReduced.slice(primReduced.indexOf('{') + 1, -1)
     const hoverChip = extractCssRuleBlocks(primInner, /\.boost-button:hover \.boost-chip/)[0] ?? ''
     const hoverArrow = extractCssRuleBlocks(primInner, /\.boost-button:hover \.boost-arrow/)[0] ?? ''
+    // The row stagger is now the generic `.stagger` class, so the reduced-motion list names that.
     return (
-        ['is-celebrating', 'boost-shine', 'is-dropping', 'is-unvoting', 'launch-rows', 'is-rolling', 'is-settling'].every((n) => primReduced.includes(n)) &&
+        ['is-celebrating', 'boost-shine', 'is-dropping', 'is-unvoting', 'stagger','is-rolling', 'is-settling'].every((n) => primReduced.includes(n)) &&
         /animation:\s*none/.test(primReduced) &&
         /transform:\s*none/.test(hoverChip) &&
         /transform:\s*none/.test(hoverArrow) &&
@@ -238,9 +248,14 @@ describe('page-in and stagger (§6.1)', () => {
         assert.strictEqual(hasPageInAndStagger(layoutAstro, layoutCss, primitives), true)
     })
 
-    it('negative control: adding an explicit nth-child(1) --i rung fails the stagger guard', () => {
+    it('board lists carry the stagger class so their rows rise one after another', () => {
+        // Source fault on purpose: no board list uses the class yet, so this fails until one does.
+        assert.strictEqual(boardListStaggers(boardListSources), true)
+    })
+
+    it('negative control: a 40ms step instead of 55ms fails the stagger guard', () => {
         assert.strictEqual(
-            hasPageInAndStagger(layoutAstro, layoutCss, `${primitives}\n.launch-rows > :nth-child(1) { --i: 0; }`),
+            hasPageInAndStagger(layoutAstro, layoutCss, primitives.replace('var(--i, 0) * 55ms', 'var(--i, 0) * 40ms')),
             false,
         )
     })

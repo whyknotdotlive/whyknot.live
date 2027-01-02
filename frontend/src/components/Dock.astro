@@ -12,7 +12,7 @@ const PLACES = [
 ];
 ---
 <nav class="dock" aria-label="Main places" data-pagefind-ignore>
-    <Cord class="dock-cord" d="M0 22 H150 C175 22 170 8 195 8 S215 22 240 22 H390" w={390} h={34} size={9} />
+    <Cord class="dock-cord" d="M0 22 H150 C175 22 170 8 195 8 S215 22 240 22 H390" w={390} h={34} size={6} />
     {PLACES.map((place) => (
         <a href={place.href} class:list={['dock-place', { 'dock-place--big': place.big }]} aria-current={place.on ? 'page' : undefined}>
             <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d={place.icon} /></svg>

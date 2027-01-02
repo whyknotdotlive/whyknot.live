@@ -31,7 +31,7 @@ const LOOKS = [
             <p class="checker-try">Or try {sampleSites.map((site, index) => <>{index > 0 && ' or '}<a href={`/screener/scan/?url=${encodeURIComponent(site.url)}`}>{site.label}</a></>)}. We open the one page you name, nothing more.</p>
         </div>
         <section class="checker-looks" aria-labelledby="checker-looks">
-            <Cord d="M0 60 C160 0 260 150 430 96 S700 20 860 92 S1120 140 1280 40" h={160} size={16} />
+            <Cord d="M0 60 C160 0 260 150 430 96 S700 20 860 92 S1120 140 1280 40" h={160} size={12} />
             <div class="container">
                 <h2 id="checker-looks">What it looks at</h2>
                 <ol role="list">{LOOKS.map(([name, words]) => <li><h3>{name}</h3><p>{words}</p></li>)}</ol>
