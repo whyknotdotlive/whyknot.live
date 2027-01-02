@@ -73,8 +73,8 @@ const sight = 'IntersectionObserver' in window ? new IntersectionObserver((entri
         one.el.dataset.swung = ''
         const way = cards.has(entry.target) ? (turn % 2 ? -1 : 1) : 0
         window.setTimeout(() => {
-            if (way) push(one.spring, way * (small() ? 16 : 30), 60)
-            else push(one.spring, 1.1, 2.4)
+            if (way) push(one.spring, way * (small() ? 26 : 44), 60)
+            else push(one.spring, 1.7, 2.4)
             wake(one)
         }, 90 * turn)
         turn += 1
@@ -103,7 +103,7 @@ function hangUp(root: ParentNode): void {
             if (event.pointerType !== 'mouse') return
             const box = card.getBoundingClientRect()
             const overButton = (event.target as Element | null)?.closest('button, input')
-            one.spring.to = overButton ? one.spring.to : ((event.clientX - box.left) / box.width - 0.5) * -1.6
+            one.spring.to = overButton ? one.spring.to : ((event.clientX - box.left) / box.width - 0.5) * -2.4
             wake(one)
         })
         card.addEventListener('pointerleave', () => { one.spring.to = 0; wake(one) })
@@ -114,10 +114,19 @@ function hangUp(root: ParentNode): void {
                 const now = vote.getAttribute('aria-pressed')
                 if (now === was) return
                 was = now
-                strike(card, now === 'true' ? 26 : -16, now === 'true' ? 1.6 : -0.9)
+                strike(card, now === 'true' ? 40 : -24, now === 'true' ? 2.2 : -1.3)
             }).observe(vote, { attributes: true, attributeFilter: ['aria-pressed'] })
         }
     }
+}
+
+/** The loose loop low on the first page hangs too; its place is set by the stylesheet, so only its turn moves. */
+function looseLoop(): void {
+    const loop = document.querySelector<HTMLElement>('.free-loop-knot')
+    if (!loop || !sight || cards.has(loop)) return
+    const one: Hanging = { el: loop, spring: swing(), seen: false, show: (x) => { loop.style.rotate = Math.abs(x) < 0.01 ? '' : `${x.toFixed(3)}deg` } }
+    cards.set(loop, one)
+    sight.observe(loop)
 }
 
 /* ---------- forces from the whole page ---------- */
@@ -130,7 +139,7 @@ function listenToPage(): void {
         let turn = 0
         for (const one of cards.values()) {
             if (!one.seen) continue
-            push(one.spring, by * (turn % 2 ? -0.05 : 0.05) * (small() ? 0.5 : 1), 14)
+            push(one.spring, by * (turn % 2 ? -0.09 : 0.09) * (small() ? 0.6 : 1), 22)
             wake(one)
             turn += 1
         }
@@ -143,7 +152,7 @@ function listenToPage(): void {
         if (!one || !cord || event.pointerType !== 'mouse') return
         const box = cord.getBoundingClientRect()
         const near = event.clientY > box.top - 14 && event.clientY < box.bottom
-        const to = near ? 0.22 : 0
+        const to = near ? 0.38 : 0
         if (one.spring.to === to) return
         one.spring.to = to
         wake(one)
@@ -154,28 +163,27 @@ function listenToPage(): void {
     })
 }
 
-/* ---------- the knot on the first page: it arrives once, then answers the hand ---------- */
-function knot(): void {
-    const big = document.querySelector<HTMLElement>('.home-knot')
+/* ---------- the knots: the one on the first page arrives once, and each answers the hand ---------- */
+function knot(big: HTMLElement | null, arrives: boolean): void {
     const stage = big?.parentElement
     if (!big || !stage) return
     const turn: Hanging = { el: big, spring: swing(), seen: true, show: () => place() }
     const drop: Hanging = { el: big, spring: { ...swing(), stiffness: 70, damping: 9 }, seen: true, show: () => place() }
     const place = () => { big.style.transform = `translateY(${drop.spring.x.toFixed(2)}px) rotate(${turn.spring.x.toFixed(3)}deg)` }
     big.style.transformOrigin = '60% 0'
-    let met = false
-    try { met = sessionStorage.getItem('whyknot:knot') === '1'; sessionStorage.setItem('whyknot:knot', '1') } catch { /* It may arrive twice then. */ }
+    let met = !arrives
+    if (arrives) try { met = sessionStorage.getItem('whyknot:knot') === '1'; sessionStorage.setItem('whyknot:knot', '1') } catch { /* It may arrive twice then. */ }
     if (!met && window.scrollY < 80) {
-        drop.spring.x = small() ? -22 : -46
-        turn.spring.x = -5
+        drop.spring.x = small() ? -60 : -130
+        turn.spring.x = -11
         wake(drop)
     }
     wake(turn)
     stage.addEventListener('pointermove', (event) => {
         if (event.pointerType !== 'mouse') return
         const box = stage.getBoundingClientRect()
-        turn.spring.to = ((event.clientX - box.left) / box.width - 0.5) * -5
-        drop.spring.to = ((event.clientY - box.top) / box.height - 0.5) * 10
+        turn.spring.to = ((event.clientX - box.left) / box.width - 0.5) * -11
+        drop.spring.to = ((event.clientY - box.top) / box.height - 0.5) * 18
         wake(turn)
         wake(drop)
     })
@@ -227,14 +235,24 @@ function fly(): void {
         from.dataset.flying = ''
         from.style.viewTransitionName = 'site-picture'
     })
+    // A page that is left in a hurry ends its transition early; that is no fault.
+    for (const moment of ['pageswap', 'pagereveal']) {
+        window.addEventListener(moment, (event) => {
+            const change = (event as Event & { viewTransition?: { ready: Promise<void>; finished: Promise<void> } | null }).viewTransition
+            change?.ready.catch(() => undefined)
+            change?.finished.catch(() => undefined)
+        })
+    }
 }
 
 export function initMotion(): void {
     if (calm()) return
     hangUp(document)
+    looseLoop()
     settle(document)
     listenToPage()
-    knot()
+    knot(document.querySelector('.home-knot'), true)
+    knot(document.querySelector('.launch-knot'), false)
     fly()
 }
 
