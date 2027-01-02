@@ -117,6 +117,20 @@ describe('getClientAddress', () => {
       assert.equal(fromClientAddress, '203.0.113.55')
    })
 
+   it('on Render takes the address Cloudflare wrote, and never one the caller typed', async () => {
+      const before = process.env.RENDER
+      process.env.RENDER = 'true'
+      try {
+         assert.equal(await probeIp({ 'cf-connecting-ip': '203.0.113.10', 'x-forwarded-for': '1.2.3.4, 203.0.113.10, 10.0.0.1' }), '203.0.113.10')
+         assert.equal(await probeIp({ 'true-client-ip': '203.0.113.11', 'x-forwarded-for': '1.2.3.4' }), '203.0.113.11')
+         process.env.TRUST_PROXY_FORWARDED = '1'
+         assert.equal(await probeIp({ 'x-forwarded-for': '1.2.3.4', 'x-real-ip': '1.2.3.4' }), 'shared')
+      } finally {
+         if (before === undefined) delete process.env.RENDER
+         else process.env.RENDER = before
+      }
+   })
+
    it('falls back to "shared" when neither forwarded headers nor socket address are available', async () => {
       assert.equal(await probeIp(), 'shared')
 

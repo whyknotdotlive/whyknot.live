@@ -31,7 +31,25 @@ function extractBunRemoteAddress(request: Request): string | null {
  return addr
 }
 
+/**
+ * Render puts every public request through Cloudflare, which writes these two headers itself and
+ * refuses a request that brings its own. X-Forwarded-For is never read there: its first entry is
+ * whatever the caller typed. Render sets RENDER=true, so nothing depends on a remembered setting.
+ */
+function renderVisitor(c: Context): string | null {
+ const found = [c.req.header('cf-connecting-ip'), c.req.header('true-client-ip')]
+  .map(value => value?.trim())
+  .find(value => value && value !== 'unknown')
+ return found ?? null
+}
+
+/** What everybody is called when no address can be known. */
+export const UNKNOWN_VISITOR = 'shared'
+
 export function getClientAddress(c: Context): string {
+ if (process.env.RENDER === 'true') {
+  return renderVisitor(c) ?? UNKNOWN_VISITOR
+ }
  const forwardedAllowed = shouldTrustForwardedHeaders()
  const forwardedCandidates: Array<string | null> = []
  if (forwardedAllowed) {
@@ -48,6 +66,6 @@ export function getClientAddress(c: Context): string {
   return remote
  }
  // Last resort: bind all callers together. This prevents spoofed header bypasses at the cost of tighter limits.
- return 'shared'
+ return UNKNOWN_VISITOR
 }
 

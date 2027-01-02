@@ -5,7 +5,7 @@ import {
    setRateLimitHeaders,
    type RateLimit
 } from '../utils/rate-limit'
-import { getClientAddress } from '../utils/request'
+import { UNKNOWN_VISITOR, getClientAddress } from '../utils/request'
 import { securityLogger } from '../utils/logger'
 
 export {
@@ -66,7 +66,7 @@ export type RateLimitOptions = {
 // Rate limiting middleware factory
 export function rateLimitMiddleware(options: RateLimitOptions = {}) {
    const {
-      maxRequests = 100,
+      maxRequests: perVisitor = 100,
       windowSeconds = 60,
       keyPrefix = 'global',
       now = Date.now,
@@ -82,6 +82,9 @@ export function rateLimitMiddleware(options: RateLimitOptions = {}) {
       }
 
       const ip = getClientAddress(c)
+      // Nobody's address is known: this is one count for everybody, so it must be wide, or a few
+      // visitors would lock out the rest.
+      const maxRequests = ip === UNKNOWN_VISITOR ? perVisitor * 20 : perVisitor
       const rateLimitKey = `${keyPrefix}:${ip}`
 
       securityLogger.debug('Rate limit check', { ip, path: c.req.path, keyPrefix })
