@@ -196,33 +196,62 @@ function knot(big: HTMLElement | null, arrives: boolean): void {
 const SETTLE = '.thread-row > *, .library-grid > *, .bundles > *, .launch-rows > *, .pick, .alt-node, .card-grid > *, .finder-site, .saved-list > *, .you-list > *, .wall > *, .checker-looks li, .poster-stand'
 const ARRIVE = 'cubic-bezier(0.16, 1, 0.3, 1)'
 
+/**
+ * The way in of one thing, held at its start until it is seen. What the visitor already sees has no way in:
+ * it would vanish in front of them first.
+ */
+const held = new Map<Element, Animation>()
+function hold(el: HTMLElement, frames: Keyframe[], timing: KeyframeAnimationOptions): boolean {
+    const seen = el.getClientRects().length > 0 && el.getBoundingClientRect().top < window.innerHeight
+    if (seen && performance.getEntriesByType('paint').length > 0) return false
+    const way = el.animate(frames, { ...timing, fill: 'backwards' })
+    way.pause()
+    held.set(el, way)
+    return true
+}
+function letIn(el: Element, delay: number): void {
+    const way = held.get(el)
+    held.delete(el)
+    way?.effect?.updateTiming({ delay })
+    way?.play()
+}
+// On paper everything is there.
+window.addEventListener('beforeprint', () => {
+    held.forEach((way) => way.cancel())
+    held.clear()
+})
+
 function settle(root: ParentNode): void {
     if (!sight) return
+    held.forEach((_, el) => el.isConnected || held.delete(el))
     const waiting = [...root.querySelectorAll<HTMLElement>(SETTLE)].filter((el) => !('settled' in el.dataset))
     const watch = new IntersectionObserver((entries) => {
         let turn = 0
         for (const { target, isIntersecting } of entries) {
             if (!isIntersecting) continue
             watch.unobserve(target)
-            // Until this moment it stands there, whole and readable; the way in is only played on top.
-            target.animate([{ translate: '0 22px', opacity: 0 }, { translate: '0 0', opacity: 1 }], { duration: 520, delay: Math.min(turn, 6) * 60, easing: ARRIVE, fill: 'backwards' })
+            letIn(target, Math.min(turn, 6) * 60)
             turn += 1
         }
     }, { rootMargin: '0px 0px -4% 0px' })
     for (const el of waiting) {
         el.dataset.settled = ''
-        watch.observe(el)
+        if (hold(el, [{ translate: '0 22px', opacity: 0 }, { translate: '0 0', opacity: 1 }], { duration: 520, easing: ARRIVE })) watch.observe(el)
     }
     // The three steps: the cord is drawn from left to right, as a hand would lay it.
     const draw = new IntersectionObserver((entries) => entries.forEach(({ target, isIntersecting }) => {
         if (!isIntersecting) return
         draw.unobserve(target)
-        const turn = [...(target.closest('.ties, .told')?.querySelectorAll('.cord') ?? [])].indexOf(target)
-        target.animate([{ clipPath: 'inset(-20% 100% -20% 0)' }, { clipPath: 'inset(-20% 0 -20% 0)' }], { duration: 900, delay: Math.max(0, turn) * 260, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'backwards' })
-    }), { threshold: 0.5 })
+        // Side by side they follow one another; below one another each has its own moment.
+        const cord = target.querySelector(':scope > .cord')
+        if (cord) letIn(cord, Math.max(0, [...(cord.closest('.ties')?.querySelectorAll('.cord') ?? [])].indexOf(cord)) * 260)
+    }), { rootMargin: '0px 0px -20% 0px' })
     for (const cord of root.querySelectorAll<HTMLElement>('.ties .cord:not([data-drawn]), .told .cord:not([data-drawn])')) {
         cord.dataset.drawn = ''
-        draw.observe(cord)
+        if (hold(cord, [{ clipPath: 'inset(-20% 100% -20% 0)' }, { clipPath: 'inset(-20% 0 -20% 0)' }], { duration: 900, easing: 'cubic-bezier(0.65, 0, 0.35, 1)' })) {
+            // Clipped away, the cord itself never counts as seen; the step it belongs to does.
+            draw.observe(cord.parentElement!)
+        }
     }
 }
 

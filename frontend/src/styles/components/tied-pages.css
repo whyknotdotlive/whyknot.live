@@ -8,7 +8,7 @@
 .home-hero h1 { position: relative; z-index: 2; margin: var(--space-4) 0 0; }
 .home-hero h1 > span:first-child { display: block; max-width: 11em; font-size: var(--text-home-line); font-weight: 700; letter-spacing: -0.055em; line-height: 1.02; }
 .home-hero h1 > .click { display: block; width: max-content; margin: 0 0 0 -0.045em; padding: 0 0.1em 0.12em 0; font-size: var(--text-click); font-weight: 900; letter-spacing: -0.085em; line-height: 0.94; }
-.home-knot { position: absolute; top: -7.5rem; right: max(-7.5rem, calc(50% - 47rem)); z-index: 3; width: clamp(20rem, 54vw, 43.75rem); aspect-ratio: 1; pointer-events: none; }
+.home-knot { position: absolute; top: -7.5rem; right: max(-7.5rem, calc(50% - 47rem)); z-index: 3; width: clamp(20rem, 54vw, 43.75rem); aspect-ratio: 1; pointer-events: none; will-change: transform; }
 .home-knot .solid-knot { position: absolute; inset: 0; }
 .home-knot[data-waits] { transform: translateY(-130px) rotate(-11deg); transform-origin: 60% 0; }
 .home-lede { position: relative; z-index: 4; display: flex; align-items: center; gap: var(--space-8); }

@@ -1,12 +1,13 @@
-import { expect, test } from 'bun:test'
+import assert from 'node:assert'
+import { test } from 'node:test'
 import { isLongTag, tagParts } from './tag-name'
 
 test('an address breaks after its dots and keeps every letter', () => {
-    expect(tagParts('pinenote.example.test')).toEqual(['pinenote.', 'example.', 'test'])
-    expect(tagParts('Your site')).toEqual(['Your site'])
-    expect(tagParts('').join('')).toBe('')
+    assert.deepStrictEqual(tagParts('pinenote.example.test'), ['pinenote.', 'example.', 'test'])
+    assert.deepStrictEqual(tagParts('Your site'), ['Your site'])
+    assert.strictEqual(tagParts('').join(''), '')
 })
 test('only a part that is too wide makes the letters smaller', () => {
-    expect(isLongTag('pinenote.example.test')).toBe(false)
-    expect(isLongTag('averyveryverylongname.com')).toBe(true)
+    assert.strictEqual(isLongTag('pinenote.example.test'), false)
+    assert.strictEqual(isLongTag('averyveryverylongname.com'), true)
 })

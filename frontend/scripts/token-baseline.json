@@ -51,7 +51,7 @@
       "raw-color-function": 4
     },
     "src/styles/components/primitives.css": {
-      "literal-font-size": 16,
+      "literal-font-size": 15,
       "off-grid-spacing": 26,
       "raw-border-radius": 2,
       "raw-color-function": 6
