@@ -193,8 +193,8 @@
     --text-section: clamp(1.8rem, 3.6vw, 2.75rem);      /* .section-title */
     --text-display: clamp(2.7rem, 8.4vw, 6.6rem);    /* site-header h1 */
     /* Large lettering, one size for each place that has its own. */
-    --text-home-line: clamp(2.05rem, 4.7vw, 3.75rem);
-    --text-click: clamp(7.4rem, 25.4vw, 20.4rem);
+    --text-home-line: clamp(1.75rem, min(4.7vw, 8.2svh), 5.5rem);
+    --text-click: clamp(7.4rem, min(25.4vw, 43svh), 32rem);
     --text-click-phone: clamp(6rem, 32.6vw, 14rem);
     --text-click-price: clamp(6rem, 23vw, 18rem);
     --text-poster: clamp(2.6rem, 7vw, 5.6rem);
@@ -265,7 +265,7 @@
     --note-rotate: -1.5deg;
 
     /* Layout */
-    --page-max-width: 80rem;
+    --page-max-width: max(80rem, min(84vw, 120rem));
 
     /* The cord: turquoise to blue, the gradient of the word "click" with depth at both ends. */
     --cord-1: #16a89b;

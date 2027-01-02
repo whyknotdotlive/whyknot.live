@@ -8,7 +8,7 @@
 /* ---------- front page: a part fits one view ---------- */
 @media (min-width: 900px) {
   /* The knot is as large as the word asks and always crosses its last letter. */
-  .home-knot { top: calc(var(--text-click) * -0.37); right: auto; left: calc(var(--text-click) * 2.12); width: calc(var(--text-click) * 2.15); }
+  .home-knot { top: calc(var(--text-click) * -0.37); right: auto; left: calc(var(--text-click) * 2.35); width: calc(var(--text-click) * 2.15); }
   .launch-hero { align-items: start; }
   .hang-row .hanging-shot { aspect-ratio: auto; height: clamp(8rem, 24svh, 24rem); }
   .hang-row .hanging--lead .hanging-shot { height: clamp(10rem, 31svh, 31rem); }
@@ -72,7 +72,7 @@
   .home-hero h1 { --text-click: min(20vw, 42svh); }
   .home-hero { --text-click: min(20vw, 42svh); }
   .home-hero h1 > .click { font-size: var(--text-click); }
-  .home-knot { top: -1.5rem; right: auto; left: calc(var(--text-click) * 2.12); width: calc(var(--text-click) * 2); }
+  .home-knot { top: 0.5rem; right: auto; left: calc(var(--text-click) * 2.4); width: calc(var(--text-click) * 1.8); }
   .home-lede { flex-direction: row; align-items: center; }
   .home-lede p { flex: 0 1 15em; font-size: var(--text-md); }
   .home-lede .scan-bar { flex: 1; }
@@ -100,7 +100,7 @@
 
 /* ---------- small phone ---------- */
 @media (max-width: 389px) {
-  .home-knot { top: -3.5rem; right: -2.5rem; width: 13.5rem; }
+  .home-knot { top: -3.5rem; right: -2.5rem; width: 11.5rem; }
   .scan-bar { padding-left: var(--space-4); }
   .scan-bar .btn { padding-inline: var(--space-4); }
   .lost-words h1 { font-size: 2.1rem; }
@@ -110,10 +110,14 @@
 @media (max-width: 599px) {
   .home-hero { padding-top: min(11.25rem, 17svh); }
   .name-tag { padding-bottom: 0; }
+  /* The form comes first; the tag shows what it does. */
+  .sign-stage .name-tag { order: 2; }
 }
 
 /* ---------- everywhere ---------- */
-.lost-words { min-width: 0; }
+.lost, .lost-words { min-width: 0; max-width: 100%; }
+.lost { width: 100%; }
+@media (max-width: 599px) { .lost-words { max-width: calc(100vw - 2rem); } }
 .lost-words .scan-bar { width: 100%; }
 .scan-bar .btn { flex: none; }
 .site-hero .btn, .profile-hero .btn, a.btn:has([data-fill="host"]) { max-width: 100%; white-space: normal; overflow-wrap: anywhere; overflow: visible; }
