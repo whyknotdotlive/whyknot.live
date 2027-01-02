@@ -61,6 +61,17 @@ function hang(cord: HTMLElement, line: Point[], pad: number): void {
         // A card in a later row hangs from the card above it and keeps the height of the stylesheet.
         tie.style.height = gap > 0 && gap < 160 ? `${Math.round(gap)}px` : ''
     })
+    // A voted site keeps its own depth; only the upper end of its string moves, to sit behind the weave.
+    cord.parentElement?.querySelectorAll<HTMLElement>('.hanging-tie').forEach((tie) => {
+        const site = tie.parentElement
+        if (!site || site.offsetParent !== cord.offsetParent) return
+        const sides = site.getBoundingClientRect()
+        const above = line.find((point) => point.x >= sides.left + sides.width / 2 - box.left)
+        const top = above ? cord.offsetTop + above.y - pad - site.offsetTop : Number.NaN
+        if (!(Math.abs(top) < 120)) return
+        tie.style.top = `${Math.round(top)}px`
+        tie.style.height = `calc(var(--drop, 2rem) + 0.5rem - ${Math.round(top)}px)`
+    })
 }
 
 function draw(cord: HTMLElement, strip: HTMLImageElement): void {

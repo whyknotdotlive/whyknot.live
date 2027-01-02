@@ -422,6 +422,7 @@
   .wrap { margin-top: 0; }
   .poster { min-height: 30rem; padding-top: var(--space-8); }
   .poster-stand { margin: -1vw -1.5rem 6rem auto; width: 88vw; }
+  .poster-stand > .solid-knot { top: -26%; right: 9%; width: 42%; }
   .wrap-facts { grid-template-columns: 1fr 1fr; }
   .wrap-facts > * { min-height: 6.5rem; }
   .wrap-facts > :first-child { grid-column: 1 / -1; }
