@@ -46,6 +46,17 @@ const STEPS = [
             <Knot layer="whole" eager />
             <Knot layer="front" eager />
         </div>
+        {/* On a first visit it waits above its place before anything is painted; widgets/motion.ts lets it drop. */}
+        {!template && <script is:inline>
+            try {
+                if (sessionStorage.getItem('whyknot:knot') !== '1' && !matchMedia('(prefers-reduced-motion: reduce)').matches && scrollY < 80) {
+                    const knot = document.querySelector('.home-knot');
+                    knot.dataset.waits = '';
+                    // If the rest never loads, it takes its place by itself.
+                    setTimeout(() => { delete knot.dataset.waits; }, 2500);
+                }
+            } catch { /* It stands in its place. */ }
+        </script>}
         <div class="container">
             <h1 id="gateway-title"><span>Discover websites worth a</span> <span class="click">click.</span></h1>
             <div class="home-lede">

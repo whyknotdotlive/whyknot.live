@@ -10,6 +10,7 @@
 .home-hero h1 > .click { display: block; width: max-content; margin: 0 0 0 -0.045em; padding: 0 0.1em 0.12em 0; font-size: var(--text-click); font-weight: 900; letter-spacing: -0.085em; line-height: 0.94; }
 .home-knot { position: absolute; top: -7.5rem; right: max(-7.5rem, calc(50% - 47rem)); z-index: 3; width: clamp(20rem, 54vw, 43.75rem); aspect-ratio: 1; pointer-events: none; }
 .home-knot .solid-knot { position: absolute; inset: 0; }
+.home-knot[data-waits] { transform: translateY(-130px) rotate(-11deg); transform-origin: 60% 0; }
 .home-lede { position: relative; z-index: 4; display: flex; align-items: center; gap: var(--space-8); }
 .home-lede p { margin: 0; max-width: 17em; font-size: var(--text-title-sm); line-height: 1.35; }
 .home-lede .scan-bar { flex: 1; }

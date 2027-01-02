@@ -152,7 +152,7 @@ function listenToPage(): void {
         if (!one || !cord || event.pointerType !== 'mouse') return
         const box = cord.getBoundingClientRect()
         const near = event.clientY > box.top - 14 && event.clientY < box.bottom
-        const to = near ? 0.38 : 0
+        const to = near ? 0.16 : 0
         if (one.spring.to === to) return
         one.spring.to = to
         wake(one)
@@ -173,12 +173,14 @@ function knot(big: HTMLElement | null, arrives: boolean): void {
     big.style.transformOrigin = '60% 0'
     let met = !arrives
     if (arrives) try { met = sessionStorage.getItem('whyknot:knot') === '1'; sessionStorage.setItem('whyknot:knot', '1') } catch { /* It may arrive twice then. */ }
-    if (!met && window.scrollY < 80) {
-        drop.spring.x = small() ? -60 : -130
+    if (!met && 'waits' in big.dataset) {
+        drop.spring.x = -130
         turn.spring.x = -11
+        place()
+        delete big.dataset.waits
         wake(drop)
+        wake(turn)
     }
-    wake(turn)
     stage.addEventListener('pointermove', (event) => {
         if (event.pointerType !== 'mouse') return
         const box = stage.getBoundingClientRect()
