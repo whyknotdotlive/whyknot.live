@@ -158,6 +158,7 @@
     --radius-xs: 4px;
     --radius-sm: 8px;
     --radius-md: 14px;
+    --radius-vote: 18px;
     /* One launch row on the ranked board. */
     --radius-row: 22px;
     --radius-lg: 26px;
@@ -190,6 +191,40 @@
     --text-display-sm: 2.5rem;
     --text-section: clamp(1.8rem, 3.6vw, 2.75rem);      /* .section-title */
     --text-display: clamp(2.7rem, 8.4vw, 6.6rem);    /* site-header h1 */
+    /* Large lettering, one size for each place that has its own. */
+    --text-home-line: clamp(2.05rem, 4.7vw, 3.75rem);
+    --text-click: clamp(7.4rem, 25.4vw, 20.4rem);
+    --text-click-phone: clamp(6rem, 32.6vw, 14rem);
+    --text-click-price: clamp(6rem, 23vw, 18rem);
+    --text-poster: clamp(2.6rem, 7vw, 5.6rem);
+    --text-paper: clamp(2.6rem, 7vw, 5.2rem);
+    --text-launch: clamp(2.4rem, 5vw, 4rem);
+    --text-sign: clamp(2.6rem, 6vw, 4.6rem);
+    --text-tag: clamp(1.5rem, 3vw, 2.3rem);
+    --text-you: clamp(2.4rem, 5.6vw, 4.2rem);
+    --text-wrap-fact: clamp(2.5rem, 6vw, 5rem);
+    --text-wrap-place: clamp(6rem, 12vw, 11rem);
+    --text-wrap-name: clamp(1.5rem, 3.2vw, 2.9rem);
+    --text-finder: clamp(2rem, 5.6vw, 4.4rem);
+    --text-finder-input: clamp(1.25rem, 3.4vw, 2.4rem);
+    --text-letter: clamp(2.4rem, 6vw, 4.8rem);
+    --text-letter-sheet: clamp(1.9rem, 4.6vw, 3.4rem);
+    --text-letter-place: 2.6rem;
+    --text-checker: clamp(2.4rem, 6.4vw, 5rem);
+    --text-report: clamp(2.2rem, 7vw, 5.6rem);
+    --text-report-number: clamp(2.6rem, 5vw, 4rem);
+    --text-told: clamp(1.9rem, 4.6vw, 3.6rem);
+    --text-mailbox: clamp(1.25rem, 4vw, 2.5rem);
+    --text-calm: clamp(2rem, 4vw, 3.25rem);
+    --text-place: 3.5rem;
+    --text-section-head: clamp(2.5rem, 6.6vw, 5.2rem);
+    --text-stat: clamp(2rem, 4.4vw, 3.4rem);
+    --text-admin: clamp(2.2rem, 5vw, 3.6rem);
+    /* The weave, left to right along a cord. */
+    --weave-1: #18b3a5;
+    --weave-2: #35d6c6;
+    --weave-3: #4fcdf2;
+    --weave-4: #3a92e6;
     --leading-tight: 1.15;
     --leading-base: 1.55;
 

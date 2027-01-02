@@ -1,9 +1,6 @@
 {
   "version": 1,
   "files": {
-    "src/layouts/AdminLayout.astro": {
-      "disallowed-google-fonts": 1
-    },
     "src/pages/mail.astro": {
       "raw-border-radius": 1,
       "raw-hex-color": 1

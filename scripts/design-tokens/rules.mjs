@@ -24,9 +24,8 @@ export const BLUR_ALLOWED_FILES = new Set([
 
 // Allowed family names and generic/system keywords inside CSS font-family declarations.
 export const FONT_ALLOWED = new Set([
-    'bebas neue',
-    'outfit',
-    'caveat',
+    'unbounded',
+    'onest',
     // system stack used by --font-sans / --font-hand / --font-mono
     'system-ui',
     '-apple-system',
@@ -52,8 +51,8 @@ export const FONT_ALLOWED = new Set([
     'revert',
 ]);
 
-// Allowed brand families in Google Fonts <link> stylesheets.
-export const GOOGLE_FONT_ALLOWED = new Set(['bebas neue', 'outfit', 'caveat']);
+// Families allowed in a Google Fonts <link>: none, both families are served from our own host.
+export const GOOGLE_FONT_ALLOWED = new Set();
 
 export const RULES = Object.freeze({
     'guarded-root-tokens': {
@@ -76,14 +75,14 @@ export const RULES = Object.freeze({
     },
     'disallowed-font-family': {
         id: 'disallowed-font-family',
-        title: 'font-family outside Bebas Neue / Outfit / Caveat / system mono',
+        title: 'font-family outside Unbounded / Onest / system stacks',
         guidance: 'Use var(--font-display), var(--font-sans), var(--font-hand), or var(--font-mono).',
         strictlyUnbaselined: false,
     },
     'disallowed-google-fonts': {
         id: 'disallowed-google-fonts',
-        title: 'Google Fonts <link> family outside Bebas Neue / Outfit / Caveat',
-        guidance: 'Load only Bebas Neue, Outfit, and Caveat from Google Fonts (see DESIGN.md §4).',
+        title: 'Google Fonts <link>',
+        guidance: 'Serve Unbounded and Onest from /fonts/ (see DESIGN.md).',
         strictlyUnbaselined: false,
     },
     'raw-color-function': {
@@ -284,7 +283,7 @@ export function scanCssChunk(text, file, options = {}) {
 
     // 3. backdrop-filter outside allowed overlay stylesheets
     if (!BLUR_ALLOWED_FILES.has(base)) {
-        for (const m of css.matchAll(/(?<![\w-])backdrop-filter\s*:/g)) {
+        for (const m of css.matchAll(/(?<![\w-])backdrop-filter\s*:(?!\s*none\s*[;}])/g)) { // taking a blur off is always fine
             violations.push({
                 rule: 'disallowed-backdrop-filter',
                 file,
@@ -371,7 +370,7 @@ export function scanCssChunk(text, file, options = {}) {
 }
 
 /**
- * Scans Google Fonts <link> tags in an .astro file for families outside Bebas Neue / Outfit / Caveat.
+ * Scans Google Fonts <link> tags in an .astro file ; the site serves its own letters.
  */
 export function scanAstroLinks(raw, file) {
     const violations = [];

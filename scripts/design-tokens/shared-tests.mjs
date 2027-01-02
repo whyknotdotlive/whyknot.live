@@ -88,20 +88,25 @@ export function registerSharedTokenLinterTests(packageLabel) {
             );
         });
 
+        it('lets a stylesheet take a blur off, and nothing else', () => {
+            const count = (css) => scanCssChunk(css, 'src/styles/components/pages.css').filter((h) => h.rule === 'disallowed-backdrop-filter').length;
+            assert.equal(count('.bar { backdrop-filter: none; }'), 0);
+            assert.equal(count('.bar { backdrop-filter: blur(2px) none; }'), 1);
+        });
+
         it('flags disallowed font-family declarations and allows brand/system stacks', () => {
             const css = `
                 .ok-1 { font-family: var(--font-sans); }
-                .ok-2 { font-family: "Bebas Neue", "Outfit", sans-serif; }
+                .ok-2 { font-family: "Unbounded", "Onest", sans-serif; }
                 .ok-3 { font-family: var(--font-mono, ui-monospace, monospace); }
                 .bad-1 { font-family: 'Inter', var(--font-sans); }
                 .bad-2 { font-family: var(--font-sans, "Plus Jakarta Sans", sans-serif); }
+                .bad-3 { font-family: 'Bebas Neue', var(--font-sans); }
             `;
             const hits = scanCssChunk(css, 'src/styles/type.css').filter(
                 (h) => h.rule === 'disallowed-font-family',
             );
-            assert.equal(hits.length, 2);
-            assert.equal(hits[0].value, 'inter');
-            assert.equal(hits[1].value, 'plus jakarta sans');
+            assert.deepEqual(hits.map((h) => h.value), ['inter', 'plus jakarta sans', 'bebas neue']);
         });
 
         it('flags disallowed Google Fonts families in .astro <link> tags', () => {
@@ -113,9 +118,8 @@ export function registerSharedTokenLinterTests(packageLabel) {
                 </head>
             `;
             const hits = scanAstroLinks(astro, 'src/layouts/AdminLayout.astro');
-            assert.equal(hits.length, 1);
-            assert.equal(hits[0].rule, 'disallowed-google-fonts');
-            assert.equal(hits[0].value, 'Inter');
+            assert.ok(hits.every((h) => h.rule === 'disallowed-google-fonts'));
+            assert.deepEqual(hits.map((h) => h.value), ['Bebas Neue', 'Outfit', 'Caveat', 'Bebas Neue', 'Inter']);
         });
 
         it('flags literal font-size values while allowing var(--text-*) and control tokens', () => {

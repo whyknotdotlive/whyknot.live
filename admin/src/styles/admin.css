@@ -74,7 +74,7 @@ body {
 
 /* Login Titles */
 .login-card h1 {
-  font-family: 'Bebas Neue', var(--font-sans);
+  font-family: var(--font-display);
   font-size: clamp(2rem, 5vw, 2.5rem);
   margin-bottom: 0.5rem;
   color: var(--color-text);
@@ -241,7 +241,7 @@ body {
 }
 
 .admin-header h1 {
-  font-family: 'Bebas Neue', var(--font-sans);
+  font-family: var(--font-display);
   font-size: clamp(1.75rem, 4vw, 2.5rem);
   margin-bottom: 0.5rem;
   letter-spacing: 0.02em;
@@ -427,7 +427,7 @@ body {
 
 .interest-card-header h2 {
   margin: 0;
-  font-family: 'Bebas Neue', var(--font-sans);
+  font-family: var(--font-display);
   font-size: 1.25rem;
   letter-spacing: 0.02em;
 }
@@ -664,7 +664,7 @@ body {
 }
 
 .empty-state h3 {
-  font-family: 'Bebas Neue', var(--font-sans);
+  font-family: var(--font-display);
   font-size: 1.5rem;
   margin-bottom: 0.5rem;
   color: var(--color-text);
@@ -728,7 +728,7 @@ body {
 }
 
 .config-error h1 {
-  font-family: 'Bebas Neue', var(--font-sans);
+  font-family: var(--font-display);
   color: var(--color-danger);
   margin-bottom: 1rem;
 }

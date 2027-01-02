@@ -307,7 +307,7 @@
 }
 
 /* ---------- Handmade props: tape notes, rubber stamp, doodle arrow ----
-   House rules: Caveat only, always tilted, never body copy. */
+   House rules: the letters of the text, straight, never body copy. */
 .tape-note {
     display: inline-block;
     background: color-mix(in srgb, var(--note-paper) 88%, var(--color-bg));
