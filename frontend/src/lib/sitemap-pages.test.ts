@@ -77,8 +77,8 @@ describe('buildSitemapPages', () => {
     })
 
     it('uses an actual publication date and omits invalid dates', () => {
-        const pages = buildSitemapPages(input({ sites:[{slug:'good',publishedAt:'2024-03-17'},{slug:'bad',publishedAt:'invalid'}], issues: [{slug:'issue',date:'2025-07-29'}] }));
-        assert.equal(pages.find(x=>x.url==='/sites/good')?.lastmod,'2024-03-17'); assert.equal(pages.find(x=>x.url==='/sites/bad')?.lastmod,undefined); assert.equal(pages.find(x=>x.url==='/newsletter/issue')?.lastmod,'2025-07-29');
+        const pages = buildSitemapPages(input({ sites:[{slug:'good',publishedAt:new Date('2024-03-17')},{slug:'bad',publishedAt:new Date('invalid')}], issues: [{slug:'issue',date:'2025-07-29'}] }));
+        assert.equal(pages.find(x=>x.url==='/sites/good/')?.lastmod,'2024-03-17'); assert.equal(pages.find(x=>x.url==='/sites/bad/')?.lastmod,undefined); assert.ok(pages.some(x=>x.url==='/sites/bad/')); assert.equal(pages.find(x=>x.url==='/newsletter/issue/')?.lastmod,'2025-07-29');
     })
 
     it('forbids a page without a sitemap line for the launch, maker and issue lists it is given', () => {

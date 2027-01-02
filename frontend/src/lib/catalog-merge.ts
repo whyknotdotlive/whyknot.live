@@ -197,9 +197,10 @@ export function mergeLaunches<T extends LaunchLike>(staticLaunches: T[], rows: u
             votes: replacement.votes,
             comments: replacement.comments,
             submittedAt: replacement.submittedAt,
-            url: replacement.url,
+            // A stored link that may not be published arrives empty; the curated one stays.
+            url: replacement.url || entry.url,
             // The curated profile belongs to the curated link, not to whatever replaced it.
-            ...(replacement.url && entry.url && sameHost(replacement.url, entry.url) ? {} : { siteSlug: undefined }),
+            ...(!replacement.url || (entry.url && sameHost(replacement.url, entry.url)) ? {} : { siteSlug: undefined }),
             ...(replacement.makerHandle ? { makerHandle: replacement.makerHandle } : {}),
         }
     })

@@ -94,7 +94,11 @@ export const STATIC_PAGES: ReadonlyArray<Omit<SitemapEntry, 'lastmod'>> = [
 export function buildSitemapPages(input: SitemapInput): SitemapEntry[] {
     const { sites, categories, stacks, collections, topics, launches, makers, issues, alternatives, industries, intents, styles } = input
     const pages: SitemapEntry[] = STATIC_PAGES.map((page) => ({ ...page }))
-    const day = (value?: ScoredLaunchInput['publishedAt']) => (value ? new Date(value).toISOString().slice(0, 10) : undefined)
+    // A date nobody can read is left out; it must not stop the build.
+    const day = (value?: ScoredLaunchInput['publishedAt']) => {
+        const date = value ? new Date(value) : undefined
+        return date && !Number.isNaN(date.getTime()) ? date.toISOString().slice(0, 10) : undefined
+    }
 
     for (const site of sites) {
         // An unreviewed scan is a noindex profile (pages/sites/[slug].astro), so inviting a search
