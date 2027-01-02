@@ -105,16 +105,11 @@ const ORDERING_SPANS: OrderingSpan[] = [
         to: 'if (!apiBase) return curated;',
     },
     {
-        label: "today's board delegation (frontend/src/pages/launches/index.astro:24-26)",
-        file: '../pages/launches/index.astro',
-        from: 'const todays = todayLaunches(launches);',
-        to: 'const board = rankedBoard(todays);',
-    },
-    {
-        label: 'week board newest-first sort (frontend/src/pages/launches/week.astro:19-21)',
-        file: '../pages/launches/week.astro',
-        from: "const board = boardRows('week', launches).sort(",
-        to: "(a, b) => b.publishedAt.valueOf() - a.publishedAt.valueOf()\n);",
+        // The week page is now a wrapper; its ranking lives in WeekBoard.astro.
+        label: 'week board ranking by votes (frontend/src/components/WeekBoard.astro:25)',
+        file: '../components/WeekBoard.astro',
+        from: "const board = template ? [] : rankedBoard(boardRows('week'",
+        to: 'const counts = boardCounts(launches);',
     },
     {
         label: 'month board newest-first sort (frontend/src/pages/launches/month.astro:22-24)',
@@ -323,15 +318,16 @@ describe('C3: no sponsored field reaches a ranking input', () => {
     })
 
     it('goes red when a real ordering site is planted with a sponsored comparator (negative control)', () => {
-        const week = ORDERING_SPANS.find((span) => span.file.endsWith('week.astro'))
+        // Plant a sponsored sort into the WeekBoard ranking line and expect the guard to catch it.
+        const week = ORDERING_SPANS.find((span) => span.file.endsWith('WeekBoard.astro'))
         assert.ok(week, 'the week board is in the span table')
         const planted = withoutComments(read(week.file)).replace(
-            "const board = boardRows('week', launches).sort(",
-            "const board = boardRows('week', launches).sort((a, b) => Number(b.sponsored) - Number(a.sponsored) || (",
+            "rankedBoard(boardRows('week', launches, now))",
+            "rankedBoard(boardRows('week', launches, now).sort((a, b) => Number(b.sponsored) - Number(a.sponsored)))",
         )
         assert.notStrictEqual(planted, withoutComments(read(week.file)), 'the fixture planted a leak')
         assert.throws(
-            () => assertNoSponsoredIn(sliceSpan(week, planted), 'week.astro planted'),
+            () => assertNoSponsoredIn(sliceSpan(week, planted), 'WeekBoard.astro planted'),
             /reads a sponsored field/,
         )
     })
