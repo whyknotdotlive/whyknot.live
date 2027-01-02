@@ -176,7 +176,6 @@ export interface SponsorDeps {
     db?: () => Promise<SponsorDb>
     /** The maker-session key; a test signs its own tokens with a fixed secret. */
     secret?: () => string
-    checkoutOpen?: () => boolean
     paymentsConfigured?: () => boolean
     /** Whether new orders are taken at all. The served router passes the CHECKOUT_OPEN switch. */
     checkoutOpen?: () => boolean
