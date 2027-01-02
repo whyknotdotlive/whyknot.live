@@ -185,6 +185,13 @@ export const INDEX_SPECS: readonly IndexSpec[] = [
     { collection: 'watches', keys: { slug: 1, deviceKey: 1 }, options: unique, required: true },
     { collection: 'watch_alert_sends', keys: { slug: 1, alertKey: 1, eventId: 1, email: 1 }, options: unique, required: true },
     { collection: 'watch_alert_sends', keys: { status: 1 }, options: { background: true }, required: false },
+    { collection: 'saves', keys: { makerId: 1, kind: 1, target: 1 }, options: unique, required: false },
+    { collection: 'saves', keys: { kind: 1, target: 1 }, options: { background: true }, required: false },
+    // Without this fence one notice could go out twice.
+    { collection: 'notices', keys: { key: 1 }, options: unique, required: true },
+    { collection: 'notices', keys: { expiresAt: 1 }, options: { expireAfterSeconds: 0, background: true }, required: false },
+    { collection: 'launch_pictures', keys: { pictureId: 1 }, options: unique, required: false },
+    { collection: 'launch_pictures', keys: { slug: 1, createdAt: 1 }, options: { background: true }, required: false },
     { collection: 'comment_reports', keys: { commentId: 1, reporterHandle: 1 }, options: unique, required: true },
 ]
 

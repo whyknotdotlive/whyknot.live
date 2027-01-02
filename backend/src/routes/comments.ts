@@ -19,6 +19,8 @@ import { apiLogger } from '../utils/logger'
 import { verifyMakerAuthSession } from '../utils/maker-session'
 import { isSessionCurrent } from '../utils/maker-handle'
 import { extractBearerToken, makerSessionSecret } from './submit'
+import { CLAIMS_COLLECTION, isOwnLaunch } from '../utils/votes'
+import { makerOf, notify, questionKey, questionLetter, type NoticeDb, type SendLetter } from '../utils/notices'
 import {
     COMMENT_PAGE_SIZE,
     COMMENTS_COLLECTION,
@@ -58,6 +60,7 @@ export interface CommentsDeps {
     secret?: () => string
     /** The clock, so a test can assert the stored `createdAt`. */
     now?: () => Date
+    sendLetter?: SendLetter
 }
 
 async function defaultDb(): Promise<CommentsDb> {
@@ -203,9 +206,9 @@ export function createCommentsRouter(deps: CommentsDeps = {}): Hono {
         const slug = (c.req.param('slug') ?? '').trim()
         if (!slug) return c.json({ error: 'not_found' }, 404)
 
-        let payload: { body?: unknown; parentId?: unknown }
+        let payload: { body?: unknown; parentId?: unknown; news?: unknown }
         try {
-            payload = (await c.req.json()) as { body?: unknown; parentId?: unknown }
+            payload = (await c.req.json()) as { body?: unknown; parentId?: unknown; news?: unknown }
         } catch {
             return c.json({ error: 'invalid_request' }, 400)
         }
@@ -243,6 +246,17 @@ export function createCommentsRouter(deps: CommentsDeps = {}): Hono {
                 }
             }
 
+            // News is a comment of the maker that the page also shows on its own: one a day, no reply.
+            const ownLaunch = await isOwnLaunch(db.collection(CLAIMS_COLLECTION), launch, session)
+            const news = payload.news === true
+            if (news) {
+                if (!ownLaunch || parentId) return c.json({ error: 'not_your_launch' }, 403)
+                const dayAgo = new Date(now().valueOf() - 86_400_000)
+                if (await db.collection(COMMENTS_COLLECTION).findOne({ slug, news: true, createdAt: { $gt: dayAgo } })) {
+                    return c.json({ error: 'one_a_day' }, 429)
+                }
+            }
+
             await ensureCommentIndex(db)
             const doc = buildCommentDocument({
                 slug,
@@ -253,7 +267,7 @@ export function createCommentsRouter(deps: CommentsDeps = {}): Hono {
             })
             if (!doc) return c.json({ error: 'invalid_request' }, 400)
 
-            const result = await db.collection(COMMENTS_COLLECTION).insertOne({ ...doc })
+            const result = await db.collection(COMMENTS_COLLECTION).insertOne({ ...doc, ...(news ? { news: true } : {}) })
             const insertedId = result.insertedId === undefined ? '' : String(result.insertedId)
             if (!insertedId) {
                 // Never answer with a comment that has no id: the page would render it and then
@@ -274,6 +288,15 @@ export function createCommentsRouter(deps: CommentsDeps = {}): Hono {
                     .deleteOne({ commentId: doc.commentId })
                     .catch(() => undefined)
                 throw err
+            }
+
+            if (!ownLaunch) {
+                // The comment is stored; a mail that fails must not turn it into an error.
+                const at = now()
+                await makerOf(db as unknown as NoticeDb, launch)
+                    .then((makerId) => notify(db as unknown as NoticeDb, makerId, questionKey(slug, at), 'questions',
+                        (stopUrl) => questionLetter(launch, session.makerHandle, doc.body, stopUrl), { now: at, secret: resolveSecret(), send: deps.sendLetter }))
+                    .catch((err: unknown) => apiLogger.error('Question mail failed', { error: err instanceof Error ? err.message : 'Unknown error' }))
             }
 
             return c.json({

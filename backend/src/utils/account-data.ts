@@ -30,6 +30,7 @@ export const CLEARED = [
     MAKERS_COLLECTION, MAKER_CHALLENGES_COLLECTION, 'submissions', LAUNCH_VOTES_COLLECTION, COMMENTS_COLLECTION, COMMENT_REPORTS_COLLECTION,
     REVIEWS_COLLECTION, REVIEW_REPLIES_COLLECTION, REVIEW_HELPFUL_COLLECTION, CLAIMS_COLLECTION, 'watches', 'watch_alert_sends',
     'waitlist', 'newsletter_subscribers', 'newsletter_sends', 'entry_requests',
+    'saves', 'notices', 'launch_pictures',
 ]
 /** Proof of a sale, which the law makes us keep, and letters a person wrote to us. */
 export const KEPT = [
@@ -64,7 +65,7 @@ export async function exportAccount(db: AccountDb, account: Account, now: Date):
     const key = makerHandleKey(account.handle)
     const written = { authorHandle: key, ...(await ownRowFilter(db as never, account)) }
     const all = (name: string, filter: Row) => db.collection(name).find(filter).toArray()
-    const [maker, launches, votes, comments, reviews, replies, claims, watches, loop, letter] = await Promise.all([
+    const [maker, launches, votes, comments, reviews, replies, claims, watches, loop, letter, saves] = await Promise.all([
         db.collection(MAKERS_COLLECTION).findOne({ makerId: account.makerId }),
         all('submissions', ownListings(account)),
         all(LAUNCH_VOTES_COLLECTION, ownVotes(account)),
@@ -72,6 +73,7 @@ export async function exportAccount(db: AccountDb, account: Account, now: Date):
         all(CLAIMS_COLLECTION, ownClaims(account)),
         all('watches', { email: account.email }),
         all('waitlist', { email: account.email }), all('newsletter_subscribers', { email: account.email }),
+        all('saves', { makerId: account.makerId }),
     ])
     return {
         madeAt: now.toISOString(),
@@ -83,6 +85,7 @@ export async function exportAccount(db: AccountDb, account: Account, now: Date):
         replies: replies.map((row) => ({ site: row.slug, text: row.body, at: row.createdAt })),
         claims: claims.map((row) => ({ domain: row.domain, status: row.status, method: row.method, at: row.createdAt })),
         watches: watches.map((row) => ({ site: row.slug, alerts: row.alerts })),
+        saved: saves.map((row) => ({ kind: row.kind, what: row.target, at: row.createdAt })),
         letters: { loop: loop.length > 0, newsletter: letter.map((row) => row.status)[0] ?? null },
         notHere: 'Payments and letters you wrote to us are kept apart. Write to us for a copy.',
     }
@@ -128,9 +131,12 @@ export async function deleteAccount(db: AccountDb, account: Account, now: Date):
         }
     })
 
-    await each('submissions', ownListings(account), (row, at) => row.status === 'approved'
-        ? db.collection('submissions').updateOne(at, { $set: { makerHandle: FORMER_MAKER, story: '', handleUnproven: true }, $unset: { submittedBy: '' } })
-        : db.collection('submissions').deleteOne(at))
+    await each('submissions', ownListings(account), async (row, at) => {
+        await drop('launch_pictures', { slug: row.slug })
+        return row.status === 'approved'
+            ? db.collection('submissions').updateOne(at, { $set: { makerHandle: FORMER_MAKER, story: '', handleUnproven: true }, $unset: { submittedBy: '', offer: '' } })
+            : db.collection('submissions').deleteOne(at)
+    })
 
     await each(COMMENTS_COLLECTION, written, (_row, at) => db.collection(COMMENTS_COLLECTION).updateOne(at, {
         $set: { body: DELETED_TEXT, authorName: 'Someone' }, $unset: { authorHandle: '', authorMakerId: '' },
@@ -142,6 +148,7 @@ export async function deleteAccount(db: AccountDb, account: Account, now: Date):
     await each(REVIEW_HELPFUL_COLLECTION, { voterHandle: key }, (_row, at) =>
         db.collection(REVIEW_HELPFUL_COLLECTION).updateOne(at, { $set: { voterHandle: nobody() } }))
 
+    for (const name of ['saves', 'notices']) await drop(name, { makerId: account.makerId })
     await drop(CLAIMS_COLLECTION, ownClaims(account))
     for (const name of ['watches', 'watch_alert_sends', 'waitlist', 'newsletter_sends', 'entry_requests']) await drop(name, { email: account.email })
     await each('newsletter_subscribers', { email: account.email }, async (row, at) => {
@@ -156,7 +163,7 @@ export async function deleteAccount(db: AccountDb, account: Account, now: Date):
 
     // Last, because the steps above need it: the address goes and the name stays reserved.
     await db.collection(MAKERS_COLLECTION).updateOne({ makerId: account.makerId }, {
-        $set: { email: `gone:${account.makerId}`, gone: true, updatedAt: now }, $unset: { verifiedAt: '', previousOwners: '' },
+        $set: { email: `gone:${account.makerId}`, gone: true, updatedAt: now }, $unset: { verifiedAt: '', previousOwners: '', mutedMail: '' },
     })
     const paid = await db.collection('entitlements').findOne({ email: account.email })
     return { kept: paid ? ['payments'] : [] }

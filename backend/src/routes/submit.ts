@@ -71,12 +71,23 @@ const submitSchema = z.object({
     slotDate: z.unknown().optional()
 })
 
+/** Something for the people who come: what, with which code, and until when. */
+export const offerSchema = z.object({
+    text: z.string().trim().min(1).max(80),
+    code: z.string().trim().max(40).regex(/^[\w.-]*$/).default(''),
+    until: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((day) => {
+        const at = new Date(`${day}T00:00:00Z`)
+        return !Number.isNaN(at.valueOf()) && at.toISOString().slice(0, 10) === day
+    }),
+}).strict()
+
 const patchSchema = z
     .object({
         name: z.string().trim().min(1).max(MAX_NAME_LENGTH).optional(),
         tagline: z.string().trim().min(1).max(TAGLINE_MAX_LENGTH).optional(),
         topics: z.array(topicSchema).max(MAX_TOPICS).optional(),
-        story: z.string().trim().max(MAX_STORY_LENGTH).optional()
+        story: z.string().trim().max(MAX_STORY_LENGTH).optional(),
+        offer: offerSchema.nullable().optional()
     })
     .refine((obj) => Object.keys(obj).length > 0, { message: 'empty_patch' })
 
@@ -102,6 +113,14 @@ export function extractBearerToken(header: string | undefined | null): string | 
  * The listing key for this listing, or the sign-in of the account it belongs to. A name nobody
  * proved does not make a listing somebody's.
  */
+/** Who may change this listing: the holder of its key, or the account it belongs to. */
+export async function mayChange(db: SubmitDb, token: string | null, secret: string, doc: Record<string, unknown>): Promise<boolean> {
+    const key = token ? await verifyMakerSession(token, secret) : null
+    if (!key) return Boolean(await listingOwner(db, token, secret, doc))
+    const own = authorizeSubmissionPatch({ token, session: key, doc: { slug: String(doc.slug), makerHandle: String(doc.makerHandle) } })
+    return own.ok && !(await isListingKeyVoid(db, doc))
+}
+
 async function listingOwner(
     db: SubmitDb,
     token: string | null,
@@ -573,6 +592,7 @@ export function createSubmitRouter(deps: SubmitDeps = {}): Hono {
                 return c.json({
                     ...view,
                     story: String(doc.story ?? ''),
+                    offer: doc.offer ?? null,
                     ...(doc.status === 'changes_requested'
                         ? { reviewReason: String(doc.reviewReason ?? '') }
                         : {})
@@ -653,6 +673,9 @@ export function createSubmitRouter(deps: SubmitDeps = {}): Hono {
             }
             if (parsed.data.story !== undefined) {
                 update.story = parsed.data.story
+            }
+            if (parsed.data.offer !== undefined) {
+                update.offer = parsed.data.offer
             }
             // Only while it still waits: an approval that landed meanwhile is not taken back.
             await db.collection('submissions').updateOne(

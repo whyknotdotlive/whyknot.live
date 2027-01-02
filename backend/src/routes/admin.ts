@@ -16,6 +16,7 @@ import { authLogger, apiLogger } from '../utils/logger'
 import type { NewsletterSubscriberDoc } from './newsletter'
 import { getSiteBase } from '../utils/email'
 import { isHttpUrl } from '../utils/sites'
+import { decisionLetter, makerOf, notify, type NoticeDb, type SendLetter } from '../utils/notices'
 
 type Row = Record<string, unknown>
 
@@ -176,6 +177,7 @@ export interface AdminDeps {
   sendNewsletterEmail?: (input: AdminNewsletterEmailInput) => Promise<{ ok: boolean }>
   now?: () => Date
   siteBase?: () => string
+  sendLetter?: SendLetter
 }
 
 async function defaultDb(): Promise<AdminDb> {
@@ -205,6 +207,17 @@ export function createAdminRouter(deps: AdminDeps = {}): Hono {
   const sendNewsletter = deps.sendNewsletterEmail ?? defaultSendNewsletterEmail
   const now = deps.now ?? (() => new Date())
   const resolveSiteBase = deps.siteBase ?? getSiteBase
+
+  /** Our answer to the maker. Never throws: the decision is already stored. */
+  async function tellMaker(db: NoticeDb, launch: Record<string, unknown>, status: string, reason: string | null, at: Date): Promise<string> {
+    try {
+      const key = `decision:${String(launch.slug)}:${status}:${at.toISOString()}`
+      return await notify(db, await makerOf(db, launch), key, null, () => decisionLetter(launch, status, reason), { now: at, secret: '', send: deps.sendLetter })
+    } catch (err) {
+      apiLogger.error('Decision mail failed', { error: err instanceof Error ? err.message : 'Unknown error' })
+      return 'failed'
+    }
+  }
 
   // Admin login - verify password and return JWT token
   // Apply strict rate limiting: 5 attempts per 15 minutes
@@ -533,7 +546,7 @@ export function createAdminRouter(deps: AdminDeps = {}): Hono {
       // Approval gives an unvoted launch its full Monday-to-Monday week. A voted launch keeps its
       // day and result; a future legacy off-Monday moves to the Monday after that stored day.
       // Read once: the slot is chosen from the same row the write below insists on.
-      const row = status === 'rejected' ? null : await db.collection('submissions').findOne({ slug: c.req.param('slug') })
+      const row = await db.collection('submissions').findOne({ slug: c.req.param('slug') })
       const before = status === 'approved' ? row : null
       const storedDay = String(before?.slotDate ?? '')
       const storedAt = new Date(storedDay)
@@ -550,9 +563,9 @@ export function createAdminRouter(deps: AdminDeps = {}): Hono {
       // live again; when somebody else has it by now, the unique index refuses and nothing changes.
       // The write matches the row exactly as read here (status and address), so a review that waited
       // while the owner replaced the pitch, or another review landed, changes nothing (M35).
-      const takesBack = typeof row?.releasedUrl === 'string' && row.urlNormalized !== row.releasedUrl ? row.releasedUrl : null
+      const takesBack = status !== 'rejected' && typeof row?.releasedUrl === 'string' && row.urlNormalized !== row.releasedUrl ? row.releasedUrl : null
       const res = await db.collection('submissions').updateOne(
-        { slug: c.req.param('slug'), ...(row ? { status: row.status, urlNormalized: row.urlNormalized ?? { $exists: false } } : {}), ...(movedSlot && !row?.votes ? { votes: { $in: [null, 0] } } : {}) },
+        { slug: c.req.param('slug'), ...(row && status !== 'rejected' ? { status: row.status, urlNormalized: row.urlNormalized ?? { $exists: false } } : {}), ...(movedSlot && !row?.votes ? { votes: { $in: [null, 0] } } : {}) },
         {
           $set: {
             status, reviewReason: parsed.data.reason ?? null, reviewedAt: at, ...(movedSlot ? { slotDate: movedSlot } : {}),
@@ -564,7 +577,10 @@ export function createAdminRouter(deps: AdminDeps = {}): Hono {
       if (res.matchedCount === 0) return c.json({ error: row ? 'changed_meanwhile' : 'not_found' }, row ? 409 : 404)
       // Note: paid-skip refund on reject is wired when Razorpay refunds land (submit-flow follow-up).
       forgetLive()
-      return c.json({ ok: true, status })
+      // The decision stands whatever happens to the mail; the admin is told whether it went out.
+      const decided = { ...row, slug: c.req.param('slug'), ...(movedSlot ? { slotDate: movedSlot } : {}) } as Record<string, unknown>
+      const mail = await tellMaker(db as unknown as NoticeDb, decided, status, parsed.data.reason?.trim() || null, at)
+      return c.json({ ok: true, status, mail })
     } catch (err) {
       if (err && typeof err === 'object' && 'code' in err && err.code === 11000) return c.json({ error: 'address_taken' }, 409)
       apiLogger.error('Admin submission review error', { error: err instanceof Error ? err.message : 'Unknown error' })

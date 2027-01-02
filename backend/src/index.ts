@@ -1,4 +1,6 @@
 // oxlint-disable-next-line import/no-unassigned-import
+import { startOpenings } from './jobs/send-openings'
+import type { NoticeDb } from './utils/notices'
 import { reconcileOldPayments } from './jobs/reconcile-old-payments'
 import type { SalesDb } from './utils/sales'
 import 'dotenv/config'
@@ -12,7 +14,7 @@ import adminRouter from './routes/admin'
 import paymentsRouter from './routes/payments'
 import refundsRouter from './routes/refunds'
 import scrapeRouter from './routes/scrape'
-import submitRouter from './routes/submit'
+import submitRouter, { makerSessionSecret } from './routes/submit'
 import slotsRouter from './routes/slots'
 import sponsorRouter from './routes/sponsor'
 import claimRouter from './routes/claim'
@@ -33,6 +35,8 @@ import reviewsRouter from './routes/reviews'
 import watchesRouter from './routes/watches'
 import makerAuthRouter from './routes/maker-auth'
 import meRouter from './routes/me'
+import savesRouter from './routes/saves'
+import launchExtrasRouter from './routes/launch-extras'
 import entriesRouter from './routes/entries'
 import { mailRouter, internalMailRouter } from './routes/mail'
 import livePagesRouter from './routes/live-pages'
@@ -129,6 +133,8 @@ app.route('/api', reviewsRouter)
 app.route('/api', watchesRouter)
 app.route('/api', makerAuthRouter)
 app.route('/api', meRouter)
+app.route('/api', savesRouter)
+app.route('/api', launchExtrasRouter)
 app.route('/api', entriesRouter)
 app.route('/api', mailRouter)
 app.route('/api', adminLibraryRouter)
@@ -210,6 +216,7 @@ async function startup() {
             await connectMongo(env.MONGODB_URI, env.MONGODB_DB)
             // What the version before acknowledged without granting (jobs/reconcile-old-payments.ts).
             void reconcileOldPayments(getDb() as unknown as SalesDb).catch((error) => apiLogger.error('old payments not settled', { error: error instanceof Error ? error.message : 'Unknown' }))
+            startOpenings(() => getDb() as unknown as NoticeDb, makerSessionSecret(env))
             logger.info('MongoDB connected successfully')
 
             return // Success

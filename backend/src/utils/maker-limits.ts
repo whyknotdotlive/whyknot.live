@@ -30,6 +30,9 @@ export const claimStartCaps = () => ({
 /** Emails a stranger can cause to one address each day, per kind of email. */
 export const inboxMailCap = () => setting('MAIL_PER_INBOX_PER_DAY', 3)
 
+/** Reminders and questions together. With sign-in (60) and claims (30) the plan's 100 a day are full. */
+export const noticeMailCap = () => setting('NOTICE_MAIL_OVERALL_PER_DAY', 10)
+
 export const DAY_MS = 24 * 60 * 60 * 1000
 
 export interface SlotStore {
