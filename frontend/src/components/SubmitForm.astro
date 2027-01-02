@@ -142,6 +142,7 @@ const checkoutOpen = isCheckoutOpen(import.meta.env);
 </form>
 <script>
     import { getApiBaseUrl } from '../lib/api-base';
+    import { longDay } from '../lib/day';
     import { listingHref } from '../lib/runtime-address';
     import { dropDraft, readDraft, saveDraft } from '../lib/draft';
     import { clearMakerSignIn, readMakerSignIn, saveMakerSession } from '../lib/maker-session';
@@ -406,7 +407,7 @@ const checkoutOpen = isCheckoutOpen(import.meta.env);
             const editLink = document.querySelector('[data-edit-link]');
             // The page exists from day one (a permanent URL), but it is a status page until
             // the listing is approved and the site rebuilds - never call it live here.
-            if (text) text.textContent = `You asked for ${data.slotDate}. A person reads it first. ${readMakerSignIn() ? 'We mail you yes, or what to change.' : 'You are not signed in, so we cannot mail you: the answer stands on its page.'}`;
+            if (text) text.textContent = `You asked for ${longDay(data.slotDate)}. A person reads it first. ${readMakerSignIn() ? 'We mail you yes, or what to change.' : 'You are not signed in, so we cannot mail you: the answer stands on its page.'}`;
             if (link && typeof data.slug === 'string' && /^[a-z0-9-]+$/.test(data.slug)) {
                 // Opens without any rule on the host; the launch's own address is built later.
                 link.setAttribute('href', listingHref(data.slug));
