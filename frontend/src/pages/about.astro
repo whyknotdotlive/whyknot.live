@@ -5,18 +5,18 @@ import Cord from '../components/Cord.astro';
 import Knot from '../components/Knot.astro';
 
 const TOLD = [
-    { d: 'M0 60 C200 60 300 20 520 34 S980 70 1280 56', title: 'The web is still full of wonderful places.', words: 'Somebody builds a globe that plays every radio station. Somebody draws a wind map of the whole earth. You will not meet them in a feed.' },
-    { d: 'M0 56 C300 56 700 96 690 40 C684 0 420 0 412 40 C402 100 900 64 1280 52', title: 'So a person goes and looks.', words: 'We open a site, use it and ask whether it was worth the click. If yes, we write down what it is and who made it. If we cannot tell, we do not list it. An empty shelf is better than an invented one.' },
-    { d: 'M0 52 C240 52 360 92 520 54 C680 16 840 6 856 46 C872 96 560 96 540 58 C520 16 720 8 812 40 C900 66 1060 62 1280 56', title: 'And makers hang up what they made.', words: 'Every Monday a new week opens. Everybody has one vote for each site. Nobody can buy a better place, and the result of a finished week stays as it is.' },
+    { h: 100, d: 'M0 60 C200 60 300 20 520 34 S980 70 1280 56', title: 'The web is still full of wonderful places.', words: 'Somebody builds a globe that plays every radio station. Somebody draws a wind map of the whole earth. You will not meet them in a feed.' },
+    { h: 210, d: 'M0 176 C220 176 400 200 500 150 C590 104 560 24 480 24 C400 24 370 104 460 150 C560 200 900 170 1280 172', title: 'So a person goes and looks.', words: 'We open a site, use it and ask whether it was worth the click. If yes, we write down what it is and who made it. If we cannot tell, we do not list it. An empty shelf is better than an invented one.' },
+    { h: 210, d: 'M0 166 C200 166 420 200 520 150 C610 104 580 24 500 24 C420 24 390 104 480 150 C560 190 700 195 780 150 C870 104 840 24 760 24 C680 24 650 104 740 150 C840 200 1060 176 1280 172', title: 'And makers hang up what they made.', words: 'Every Monday a new week opens. Everybody has one vote for each site. Nobody can buy a better place, and the result of a finished week stays as it is.' },
 ];
 ---
 
 <Layout title="About WhyKnot" description="Real websites worth a click, found and read by people. Why we do it and how." constrainContent>
     <article class="section told">
         <h1 class="container">Somebody has to look</h1>
-        {TOLD.map(({ d, title, words }) => (
+        {TOLD.map(({ d, h, title, words }) => (
             <section>
-                <Cord d={d} h={100} size={13} />
+                <Cord d={d} h={h} size={13} class={h > 100 ? 'cord--looped' : ''} />
                 <div class="container"><h2>{title}</h2><p>{words}</p></div>
             </section>
         ))}

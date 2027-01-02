@@ -26,6 +26,7 @@ import NameTag from '../../components/NameTag.astro';
 </Layout>
 
 <script>
+    import { writeTagName } from '../../lib/tag-name';
     import { getApiBaseUrl } from '../../lib/api-base';
     import { reportHref } from '../../lib/runtime-address';
 
@@ -69,8 +70,8 @@ import NameTag from '../../components/NameTag.astro';
             window.location.href = '/screener/';
             return;
         }
-        const name = tag?.querySelector('[data-tag-name]');
-        if (name) name.textContent = targetUrl.replace(/^https?:\/\//i, '').replace(/\/$/, '');
+        const name = tag?.querySelector<HTMLElement>('[data-tag-name]');
+        if (name) writeTagName(name, targetUrl.replace(/^https?:\/\//i, '').replace(/\/$/, ''));
 
         let apiBase = '';
         try {

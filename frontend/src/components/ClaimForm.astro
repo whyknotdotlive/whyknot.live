@@ -81,6 +81,7 @@ const WAYS = [
 </div>
 
 <script>
+    import { writeTagName } from '../lib/tag-name';
     import { ask, sayTrouble } from '../lib/ask';
     import { signInHref } from '../lib/back';
     import { readMakerSignIn } from '../lib/maker-session';
@@ -103,7 +104,7 @@ const WAYS = [
             const part = document.querySelector<HTMLElement>('[data-name-tag]');
             if (!part) return;
             part.dataset.step = String(step);
-            part.querySelector('[data-tag-name]')!.textContent = name;
+            writeTagName(part.querySelector<HTMLElement>('[data-tag-name]')!, name);
             part.querySelector('[data-tag-note]')!.textContent = note;
         };
         const handle = () => input('handle').value.trim().replace(/^@+/, '');

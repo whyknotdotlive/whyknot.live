@@ -150,7 +150,7 @@ import ErrorState from './ErrorState.astro';
                 // not clipped.
                 const sparkSeries = dailyViewsSeries(body.stats.viewsByDay);
                 const spark = document.getElementById('board-stats-spark');
-                if (spark && sparkSeries) {
+                if (spark && sparkSeries?.some((views) => views > 0)) {
                     const width = 280;
                     const height = 72;
                     const padX = 6;

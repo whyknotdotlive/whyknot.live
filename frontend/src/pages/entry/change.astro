@@ -50,6 +50,7 @@ const KINDS = [
 </Layout>
 
 <script>
+    import { writeTagName } from '../../lib/tag-name';
     import { ask, sayTrouble } from '../../lib/ask';
 
     const stage = document.querySelector<HTMLElement>('[data-entry]');
@@ -59,7 +60,7 @@ const KINDS = [
         const host = () => field('site').value.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/[/?#].*$/, '');
         const kind = () => find('[data-radiogroup]').dataset.value ?? 'correct';
         const paint = () => {
-            find('[data-tag-name]').textContent = host() || 'Your site';
+            writeTagName(find('[data-tag-name]'), host() || 'Your site');
             find('[data-entry-words]').hidden = kind() === 'remove';
         };
         field('site').value = new URLSearchParams(location.search).get('site')?.slice(0, 253) ?? '';
