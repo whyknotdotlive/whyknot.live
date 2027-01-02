@@ -4,7 +4,7 @@
 import Layout from '../../layouts/Layout.astro';
 import NameTag from '../../components/NameTag.astro';
 import Modal from '../../components/Modal.astro';
-const TABS = [['launches', 'My launches'], ['votes', 'My votes'], ['account', 'Account']];
+const TABS = [['launches', 'My launches'], ['votes', 'My votes'], ['saved', 'Saved'], ['account', 'Account']];
 ---
 
 <Layout title="Your page | WhyKnot" description="Your launches, your votes and your account." canonical="https://www.whyknot.live/account/" noindex constrainContent>
@@ -38,11 +38,26 @@ const TABS = [['launches', 'My launches'], ['votes', 'My votes'], ['account', 'A
                 <a class="btn" href="/launches/">This week</a>
             </section>
 
+            <section data-panel="saved" aria-labelledby="you-saved" hidden>
+                <h2 id="you-saved" class="sr-only">Saved</h2>
+                <ul class="saved-list" role="list" data-saved></ul>
+                <p class="you-empty" data-saved-say role="status">Reading your list.</p>
+                <a class="btn" href="/discover/">Open the library</a>
+            </section>
+
             <section data-panel="account" aria-labelledby="you-account" hidden>
                 <h2 id="you-account" class="sr-only">Account</h2>
                 <dl class="you-rows">
                     <div><dt>Name</dt><dd data-me-handle></dd><dd class="field-hint">It stands beside your votes and words, and stays as it is.</dd></div>
                     <div><dt>Email</dt><dd data-me-email></dd><dd class="field-hint">Only for signing in and for mail you asked for. Nobody else sees it.</dd></div>
+                    <div>
+                        <dt>Mails</dt>
+                        <dd class="mail-choices">
+                            <button type="button" class="wk-switch" role="switch" aria-checked="false" data-mail="openings" disabled><span class="wk-switch-track" aria-hidden="true"><span class="wk-switch-thumb"></span></span><span class="wk-switch-label">When something I wait for opens</span></button>
+                            <button type="button" class="wk-switch" role="switch" aria-checked="false" data-mail="questions" disabled><span class="wk-switch-track" aria-hidden="true"><span class="wk-switch-thumb"></span></span><span class="wk-switch-label">When somebody asks about my launch</span></button>
+                        </dd>
+                        <dd class="field-hint">Our answer on your own launch always comes.</dd>
+                    </div>
                     <div>
                         <dt>Sign out</dt>
                         <dd class="cluster"><button type="button" class="btn btn-ghost" data-out>On this browser</button><button type="button" class="btn btn-ghost" data-out-all>On every device</button></dd>
@@ -84,6 +99,7 @@ const TABS = [['launches', 'My launches'], ['votes', 'My votes'], ['account', 'A
     import { getApiBaseUrl } from '../../lib/api-base';
     import { hostOf } from '../../lib/hang';
     import { MAKER_SESSION_KEY_PREFIX, clearMakerSignIn, readMakerSignIn } from '../../lib/maker-session';
+    import { utcMoment } from '../../lib/vote-rules';
     import { signOutEverywhere } from '../../lib/maker-sign-in';
 
     const page = document.querySelector<HTMLElement>('[data-you]');
@@ -196,9 +212,66 @@ const TABS = [['launches', 'My launches'], ['votes', 'My votes'], ['account', 'A
                     go.textContent = step.label;
                     go.href = step.href;
                     if (launch.status === 'approved') at<HTMLAnchorElement>('data-name').href = `/launches/${encodeURIComponent(launch.slug)}/`;
-                    if (step.change) { at('data-change').hidden = false; at<HTMLAnchorElement>('data-change').href = step.change; }
+                    if (step.change) {
+                        at('data-change').hidden = false;
+                        at<HTMLAnchorElement>('data-change').href = step.change;
+                        if (launch.status === 'approved') at('data-change').textContent = 'News and more';
+                    }
                     return part;
                 }));
+            },
+            async saved() {
+                const answer = await ask<{ saves: Array<{ kind: 'site' | 'maker' | 'launch'; target: string; name: string; line: string; link: string; opens?: string; state?: string }> }>('/api/me/saves?names=1', { token });
+                if (answer.kind !== 'ok') {
+                    loaded.delete('saved');
+                    say('data-saved-say', sayTrouble(answer, 'Your list is safe. Open this tab again to see it.'));
+                    return;
+                }
+                const empty = () => say('data-saved-say', find('data-saved').children.length === 0 ? 'Nothing here yet. Save a site, follow a maker, or ask for a reminder.' : '');
+                const kinds = { site: 'Site', maker: 'You follow', launch: 'Reminder' };
+                find('data-saved').replaceChildren(...answer.data.saves.map((one) => {
+                    const item = document.createElement('li');
+                    const words = document.createElement('div');
+                    const link = document.createElement('a');
+                    link.href = one.link;
+                    link.textContent = one.name;
+                    const line = document.createElement('p');
+                    line.textContent = one.kind === 'launch' && one.opens && one.state === 'not_open' ? `Opens ${utcMoment(one.opens).split(',')[0]}` : one.line;
+                    words.append(link, line);
+                    const kind = document.createElement('span');
+                    kind.textContent = kinds[one.kind];
+                    const out = document.createElement('button');
+                    out.type = 'button';
+                    out.className = 'btn btn-ghost';
+                    out.textContent = 'Take out';
+                    out.setAttribute('aria-label', `Take ${one.name} out`);
+                    out.addEventListener('click', async () => {
+                        out.disabled = true;
+                        const gone = await ask(`/api/me/saves/${one.kind}/${encodeURIComponent(one.target)}`, { method: 'DELETE', token });
+                        out.disabled = false;
+                        if (gone.kind !== 'ok') return say('data-saved-say', sayTrouble(gone, 'It is still in your list.'));
+                        item.remove();
+                        empty();
+                    });
+                    item.append(words, kind, out);
+                    return item;
+                }));
+                empty();
+            },
+            async account() {
+                const boxes = [...page.querySelectorAll<HTMLButtonElement>('[data-mail]')];
+                const answer = await ask<{ mails: Record<string, boolean> }>('/api/me/saves', { token });
+                if (answer.kind !== 'ok') { loaded.delete('account'); return say('data-account-say', sayTrouble(answer, 'Your mail choices do not load.')); }
+                for (const box of boxes) {
+                    box.setAttribute('aria-checked', String(answer.data.mails[box.dataset.mail!] !== false));
+                    box.disabled = false;
+                    box.onclick = async () => {
+                        const on = box.getAttribute('aria-checked') !== 'true';
+                        const set = await ask('/api/me/mails', { method: 'PATCH', body: { [box.dataset.mail!]: on }, token });
+                        if (set.kind === 'ok') box.setAttribute('aria-checked', String(on));
+                        say('data-account-say', set.kind === 'ok' ? 'Kept.' : sayTrouble(set, 'Nothing was changed.'));
+                    };
+                }
             },
             async votes() {
                 const [mine, all] = await Promise.all([

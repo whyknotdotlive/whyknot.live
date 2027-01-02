@@ -1,0 +1,34 @@
+---
+/* /account/stop: from the foot of a mail. One press ends that kind of mail, without a sign-in. */
+import Layout from '../../layouts/Layout.astro';
+---
+<Layout title="Stop these mails | WhyKnot" description="End one kind of mail from WhyKnot." noindex constrainContent>
+    <div class="container section">
+        <div class="stage-center">
+            <h1 data-stop-title tabindex="-1">No more of these?</h1>
+            <p data-stop-say role="status">One press ends this kind of mail. Everything else stays as it is.</p>
+            <div class="cluster"><button type="button" class="btn btn-lg" data-stop>Stop them</button><a class="btn btn-ghost" href="/account/?tab=account">All my mails</a></div>
+            <noscript><p>This needs JavaScript. Or sign in and switch the mails off on your page.</p></noscript>
+        </div>
+    </div>
+</Layout>
+
+<script>
+    import { ask, sayTrouble } from '../../lib/ask';
+    const title = document.querySelector<HTMLElement>('[data-stop-title]')!;
+    const told = document.querySelector('[data-stop-say]')!;
+    const button = document.querySelector<HTMLButtonElement>('[data-stop]')!;
+    const token = new URLSearchParams(location.hash.slice(1)).get('token') ?? '';
+    // The link is a key: it leaves the address bar before anybody looks over a shoulder.
+    history.replaceState(null, '', location.pathname);
+    const end = (head: string, words: string) => { title.textContent = head; told.textContent = words; button.hidden = true; title.focus(); };
+    if (!token) end('Part of that link is missing', 'Open the link from the mail again, or sign in and switch the mails off on your page.');
+    button.addEventListener('click', async () => {
+        button.disabled = true;
+        const answer = await ask<{ kind: string }>('/api/mails/stop', { method: 'POST', body: { token } });
+        button.disabled = false;
+        if (answer.kind === 'ok') return end('Done', answer.data.kind === 'questions' ? 'You get no more mails about questions. They still wait on your launch.' : 'You get no more mails about openings. Your list stays.');
+        if (answer.kind === 'refused' && answer.status === 404) return end('We do not know that link', 'Sign in and switch the mails off on your page.');
+        told.textContent = sayTrouble(answer, 'The mails are still on. Press again in a moment.');
+    });
+</script>

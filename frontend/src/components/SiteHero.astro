@@ -4,6 +4,7 @@
 import Knot from './Knot.astro';
 import VerifyBadge from './VerifyBadge.astro';
 import WatchButton from './WatchButton.astro';
+import SaveButton from './SaveButton.astro';
 import { hostOf } from '../lib/hang';
 import type { FlatSite } from '../lib/content';
 
@@ -25,6 +26,7 @@ const day = (value: Date) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', 
         </div>
         <div class="launch-actions">
             <a class="btn" href={site.url} data-fill-attr="href:url">Visit <span data-fill="host">{hostOf(site.url)}</span></a>
+            <SaveButton kind="site" target={site.slug} name={site.name} template={template} />
             <WatchButton slug={site.slug} name={site.name} />
             {hasReport && <a class="launch-action-link" href="./report.md">Text version</a>}
         </div>

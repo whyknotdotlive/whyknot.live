@@ -6,6 +6,7 @@ import Layout from '../../layouts/Layout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import LaunchBoardTabs from '../../components/LaunchBoardTabs.astro';
 import Countdown from '../../components/Countdown.astro';
+import SaveButton from '../../components/SaveButton.astro';
 import EmptyState from '../../components/EmptyState.astro';
 import { getFlatLaunches, getFlatSites } from '../../lib/content';
 import { hostOf, picturesByHost } from '../../lib/hang';
@@ -68,6 +69,7 @@ const dayOf = (date: Date) => date.toLocaleDateString('en-GB', { weekday: 'long'
                                             <h3><a href={`/launches/${launch.slug}/`}>{launch.name}</a></h3>
                                             <p class="card-tagline">{launch.tagline}</p>
                                         </div>
+                                        <SaveButton kind="launch" target={launch.slug} name={launch.name} />
                                     </li>
                                 );
                             })}

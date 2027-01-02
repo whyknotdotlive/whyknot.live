@@ -38,13 +38,13 @@ export function nextStep(launch: OwnLaunch): NextStep {
         return { where: 'Being read', words: `A person reads it first.${launch.slotDate ? ` You asked for ${day(launch.slotDate)}.` : ''}`, label: 'See it', href: `/launch-status/?slug=${slug}`, change: edit }
     }
     if (launch.state === 'closed') {
-        return { where: place || 'Finished', words: `Your week is over. ${count(launch.votes, 'vote')}.`, label: 'Get the badge', href: `/badges/?launch=${slug}` }
+        return { where: place || 'Finished', words: `Your week is over. ${count(launch.votes, 'vote')}.`, label: 'Get the badge', href: `/badges/?launch=${slug}`, change: edit }
     }
     if (launch.state === 'open') {
         const until = launch.closesAt ? `Voting is open until ${day(launch.closesAt)}.` : 'Voting is open.'
         return launch.unanswered > 0
-            ? { where: place || 'On the cord', words: `${until} ${count(launch.votes, 'vote')}.`, label: `Answer ${count(launch.unanswered, 'question')}`, href: `${page}#comments` }
-            : { where: place || 'On the cord', words: `${until} ${count(launch.votes, 'vote')}.`, label: 'Open your page', href: page }
+            ? { where: place || 'On the cord', words: `${until} ${count(launch.votes, 'vote')}.`, label: `Answer ${count(launch.unanswered, 'question')}`, href: `${page}#comments`, change: edit }
+            : { where: place || 'On the cord', words: `${until} ${count(launch.votes, 'vote')}.`, label: 'Open your page', href: page, change: edit }
     }
     return { where: 'Said yes', words: launch.slotDate ? `Opens ${day(launch.slotDate)}, 00:00 UTC.` : 'Opens on its Monday.', label: 'Open your page', href: page }
 }

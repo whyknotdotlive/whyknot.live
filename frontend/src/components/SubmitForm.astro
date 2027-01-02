@@ -143,6 +143,7 @@ const checkoutOpen = isCheckoutOpen(import.meta.env);
 <script>
     import { getApiBaseUrl } from '../lib/api-base';
     import { listingHref } from '../lib/runtime-address';
+    import { dropDraft, readDraft, saveDraft } from '../lib/draft';
     import { clearMakerSignIn, readMakerSignIn, saveMakerSession } from '../lib/maker-session';
 
     const form = document.getElementById('submit-form');
@@ -229,6 +230,17 @@ const checkoutOpen = isCheckoutOpen(import.meta.env);
     storyInput?.addEventListener('input', () => {
         if (storyCount) storyCount.textContent = String(countWords(storyInput.value));
     });
+
+    // What was typed comes back after a closed tab. It stays in this browser until it is sent.
+    const kept: Array<[string, HTMLInputElement | HTMLTextAreaElement | null]> = [['url', urlInput], ['name', nameInput], ['tagline', taglineInput], ['topics', topicsInput], ['handle', handleInput], ['story', storyInput]];
+    const draft = readDraft('submit');
+    for (const [name, input] of kept) {
+        if (input && draft?.[name] && !input.value) {
+            input.value = draft[name];
+            input.dispatchEvent(new Event('input'));
+        }
+        input?.addEventListener('input', () => saveDraft('submit', Object.fromEntries(kept.map(([key, at]) => [key, at?.value ?? '']))));
+    }
 
     previewBtn?.addEventListener('click', async () => {
         clearStepError(1);
@@ -386,6 +398,7 @@ const checkoutOpen = isCheckoutOpen(import.meta.env);
                 if (data.error === 'no_slots') throw new Error('No Monday could be found. Please try again later.');
                 throw new Error('Submit failed. Please check your details and retry.');
             }
+            dropDraft('submit');
             for (const panel of panels) panel.hidden = true;
             const box = document.querySelector('[data-success-box]');
             const text = document.querySelector('[data-success-text]');
@@ -393,7 +406,7 @@ const checkoutOpen = isCheckoutOpen(import.meta.env);
             const editLink = document.querySelector('[data-edit-link]');
             // The page exists from day one (a permanent URL), but it is a status page until
             // the listing is approved and the site rebuilds - never call it live here.
-            if (text) text.textContent = `You asked for ${data.slotDate}. A person reads it first. We mail you yes, or what to change.`;
+            if (text) text.textContent = `You asked for ${data.slotDate}. A person reads it first. ${readMakerSignIn() ? 'We mail you yes, or what to change.' : 'You are not signed in, so we cannot mail you: the answer stands on its page.'}`;
             if (link && typeof data.slug === 'string' && /^[a-z0-9-]+$/.test(data.slug)) {
                 // Opens without any rule on the host; the launch's own address is built later.
                 link.setAttribute('href', listingHref(data.slug));

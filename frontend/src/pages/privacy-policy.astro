@@ -181,7 +181,7 @@ const schema = {
               <ul>
                 <li><strong>Render</strong> hosts the site and our server, with <strong>Cloudflare</strong> in front of them. Both see each request, with your IP address, and keep their own logs.</li>
                 <li><strong>MongoDB Atlas</strong> keeps our database: addresses, messages, submissions, maker accounts, watches and page counts.</li>
-                <li><strong>Resend</strong> delivers the loop, the emails that confirm a sign-up or a watch, and watch alerts.</li>
+                <li><strong>Resend</strong> delivers sign-in links, our answer on a launch, mails about questions and reminders, the loop, the emails that confirm a sign-up or a watch, and watch alerts.</li>
                 <li><strong>Cloudflare</strong> also receives the mail you send us, and <strong>Brevo</strong> sends our replies.</li>
                 <li><strong>Razorpay</strong> is our payment company. {isCheckoutOpen(import.meta.env) ? 'It takes your payment and any refund. We never see your card number.' : 'Nothing is on sale today; it holds the records of any earlier payment.'}</li>
                 {counting && <li><strong>PostHog</strong> counts visits, clicks and page errors, as described <a href="#visitor-numbers">above</a>.</li>}
@@ -201,6 +201,8 @@ const schema = {
               <h2>How long we keep it</h2>
               <ul>
                 <li><strong>Loop address:</strong> until you unsubscribe, then removed. Unsubscribing deletes your address from that list. We keep only a scrambled mark so the same address is not added again by someone else.</li>
+                <li><strong>Your list:</strong> the sites you save, the makers you follow and the reminders you set, until you take them out or delete your account. Nobody else sees them.</li>
+                <li><strong>Pictures you add to a launch:</strong> as long as the launch is here, or until you delete your account.</li>
                 <li><strong>Messages and submissions:</strong> until you ask us to delete them, unless the law requires us to keep them. There is no automatic deletion.</li>
                 <li><strong>Screener reports:</strong> kept on our server and removed after three years.</li>
                 <li><strong>Page-view counts:</strong> numbers with nothing personal in them, kept as long as the page exists.</li>

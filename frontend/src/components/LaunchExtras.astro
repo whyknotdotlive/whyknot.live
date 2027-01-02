@@ -1,0 +1,33 @@
+---
+/* What a maker adds to a launch: an offer, more pictures, news, and the way to a later launch.
+   All of it comes from the server when the page opens, so an offer ends by itself. */
+interface Props { slug: string; template?: boolean }
+const { slug, template = false } = Astro.props;
+---
+<div class="launch-extras" data-extras data-launch={slug} data-fill-attr={template ? 'data-launch:slug' : undefined}>
+    <p class="extra-next" data-part="next" hidden>There is a newer launch of this site. <a data-next>Go there</a></p>
+    <section class="extra-again" data-part="again" hidden>
+        <h2>What changed</h2>
+        <p data-again-changed></p>
+        <a data-again-first>The launch before this one</a>
+    </section>
+    <section class="extra-offer" data-part="offer" hidden>
+        <h2 class="sr-only">Offer</h2>
+        <p><strong data-offer-text></strong><span data-offer-until></span></p>
+        <button type="button" class="btn btn-ghost" data-offer-code aria-label="Copy the code"></button>
+        <span role="status" data-offer-said></span>
+    </section>
+    <section data-part="pictures" hidden>
+        <h2>More pictures</h2>
+        <ul class="extra-pictures" role="list"></ul>
+    </section>
+    <section data-part="news" hidden>
+        <h2>News</h2>
+        <ol class="extra-news" role="list"></ol>
+    </section>
+</div>
+
+<script>
+    import { initLaunchExtras } from '../lib/launch-extras';
+    void initLaunchExtras();
+</script>

@@ -13,6 +13,8 @@ import MakerCard from '../../components/MakerCard.astro';
 import SponsoredTag from '../../components/SponsoredTag.astro';
 import CommentThread from '../../components/CommentThread.astro';
 import CommentForm from '../../components/CommentForm.astro';
+import LaunchExtras from '../../components/LaunchExtras.astro';
+import SaveButton from '../../components/SaveButton.astro';
 import CommentWiring from '../../components/CommentWiring.astro';
 import ScreenshotViewer from '../../components/ScreenshotViewer.astro';
 import TimeStamp from '../../components/TimeStamp.astro';
@@ -129,6 +131,7 @@ const ogImageAlt = ogImage ? `${launch.name} website preview on WhyKnot` : undef
                             {launch.comments === 0 ? 'Join the discussion' : plural(launch.comments, 'comment', 'comments')}
                         </a>
                         {visitUrl && <a class="btn" href={visitUrl}>Visit website</a>}
+                        {launch.status === 'scheduled' && <SaveButton kind="launch" target={launch.slug} name={launch.name} />}
                         {maker && (
                             <a href={`/maker/${maker.slug}/`} class="cluster launch-maker-link">
                                 <Avatar name={maker.name} size="sm" />
@@ -153,6 +156,8 @@ const ogImageAlt = ogImage ? `${launch.name} website preview on WhyKnot` : undef
                     </dl>
                 </div>
             </div>
+
+            <LaunchExtras slug={launch.slug} />
 
             {hasStory({ makerStory }) && (
                 <section aria-labelledby="launch-story" style="margin-top: var(--space-8)">

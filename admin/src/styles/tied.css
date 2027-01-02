@@ -46,3 +46,6 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 700; letter-spacing:
 :root .form-input, :root textarea.form-input { border: 0; background: var(--quiet); color: var(--color-text); box-shadow: none; }
 .form-label { letter-spacing: 0; text-transform: none; }
 .logout-btn { border: 0; border-radius: var(--radius-md); background: none; }
+
+.sub-pictures { display: grid; grid-template-columns: repeat(2, minmax(0, 9rem)); gap: var(--space-2); margin-top: var(--space-2); }
+.sub-pictures img { width: 100%; border-radius: var(--radius-sm); }

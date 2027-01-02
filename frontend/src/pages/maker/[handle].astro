@@ -7,6 +7,7 @@ import NameTag from '../../components/NameTag.astro';
 import Cord from '../../components/Cord.astro';
 import HangingSite from '../../components/HangingSite.astro';
 import SiteCard from '../../components/SiteCard.astro';
+import SaveButton from '../../components/SaveButton.astro';
 import ClaimStatus from '../../components/ClaimStatus.astro';
 import MakerLaunchRow from '../../components/MakerLaunchRow.astro';
 import { formatDate, getFlatMakers, getFlatLaunches, getFlatSites, launchesForMaker } from '../../lib/content';
@@ -91,6 +92,7 @@ const claimLine =
                             {linkEntries.map(([network, href]) => <a class="btn btn-ghost" href={href} rel="noopener">{NETWORKS[network] ?? network}</a>)}
                         </div>
                     )}
+                    <SaveButton kind="maker" target={maker.slug} name={maker.name} class="maker-follow" />
                     {/* One chip, owned by ClaimStatus: state and day from the build, then kept up to date. */}
                     <div class="maker-proof">
                         <ClaimStatus makerHandle={maker.slug} initialState={maker.verifyState ?? (maker.verified ? 'verified' : 'unverified')} initialDate={maker.verifiedAt ? formatDate(maker.verifiedAt) : undefined} domain={maker.domain} />

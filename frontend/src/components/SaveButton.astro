@@ -1,0 +1,20 @@
+---
+/* Save a site, follow a maker, be told when a launch opens. Without a sign-in it leads there first
+   and finishes on the way back (lib/widgets/save-button.ts). */
+import { SAVE_WORDS, type SaveKind } from '../lib/widgets/save-button';
+interface Props { kind: SaveKind; target: string; name: string; class?: string; template?: boolean }
+const { kind, target, name, class: className = '', template = false } = Astro.props;
+---
+<span class={`save ${className}`.trim()}>
+    <button type="button" class="btn btn-ghost save-button" data-save data-kind={kind} data-target={target} aria-pressed="false" data-fill-attr={template ? 'data-target:slug' : undefined}>
+        <span data-save-label>{SAVE_WORDS[kind].off}</span><span class="sr-only">{template ? '' : `: ${name}`}</span>
+    </button>
+    <span class="save-say" role="status" data-save-say></span>
+</span>
+
+<script>
+    import { initSaveButtons } from '../lib/widgets/save-button';
+    import { LIVE_EVENT } from '../lib/live';
+    void initSaveButtons();
+    document.addEventListener(LIVE_EVENT, () => void initSaveButtons());
+</script>

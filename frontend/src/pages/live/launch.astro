@@ -8,6 +8,8 @@ import Knot from '../../components/Knot.astro';
 import LaunchRow from '../../components/LaunchRow.astro';
 import CommentThread from '../../components/CommentThread.astro';
 import CommentForm from '../../components/CommentForm.astro';
+import LaunchExtras from '../../components/LaunchExtras.astro';
+import SaveButton from '../../components/SaveButton.astro';
 import CommentWiring from '../../components/CommentWiring.astro';
 import { SAMPLE_LAUNCH } from '../../lib/live-samples';
 ---
@@ -30,6 +32,7 @@ import { SAMPLE_LAUNCH } from '../../lib/live-samples';
                         <BoostButton boosts={0} slug="sample" launchDay={new Date(0)} />
                         <a class="launch-action-link" href="#comments" data-fill="comments">0 comments</a>
                         <a class="btn" href="/" data-if="url" data-fill-attr="href:url">Visit website</a>
+                        <span data-if="waiting"><SaveButton kind="launch" target="sample" name="" template /></span>
                     </div>
                     <p class="card-tagline" data-if="waiting">Opens on Monday <span data-fill="opens">day</span>. Voting starts then.</p>
                     <p class="card-tagline" data-if="open">Voting is open until Monday <span data-fill="closes">day</span>, 00:00 UTC. One vote each, and you can take it back until then. <a href="/legal/methodology/#method-votes">Voting rules</a></p>
@@ -40,6 +43,7 @@ import { SAMPLE_LAUNCH } from '../../lib/live-samples';
                     </dl>
                 </div>
             </div>
+            <LaunchExtras slug="sample" template />
             <section aria-labelledby="launch-discussion" id="comments" data-comment-section data-launch="sample" data-fill-attr="data-launch:slug" style="margin-top: var(--space-8)">
                 <h2 id="launch-discussion">Ask the maker</h2>
                 <CommentThread comments={[]} slug="sample" />
