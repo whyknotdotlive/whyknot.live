@@ -30,7 +30,7 @@ const make = (fetchImpl = (async () => new Response(TEMPLATE)) as unknown as typ
 describe('live pages', () => {
     it('shows only the launches of this week, most votes first, without any job', async () => {
         const html = await (await make().request('/launches/')).text()
-        assert.deepEqual([...html.matchAll(/<li[^>]*>([^<]*)</g)].map((m) => m[1]), ['top', 'low'])
+        assert.deepEqual([...html.matchAll(/<li(?:\s[^>]*)?>([^<]*)</g)].map((m) => m[1]), ['top', 'low'])
         assert.match(html, /New words\./)
     })
     it('gives a new launch a page of its own, with its standing once the week is open', async () => {

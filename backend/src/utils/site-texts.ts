@@ -23,7 +23,7 @@ export interface StoredText {
 
 /** Plain words: no line breaks, no markup, no double spaces. */
 export function cleanWords(value: string): string {
-    return value.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim()
+    return value.replace(/[<>]/g, ' ').replace(/\s+/g, ' ').trim()
 }
 
 /** What the site shows now, for every place. */

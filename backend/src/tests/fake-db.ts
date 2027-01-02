@@ -30,6 +30,8 @@ function matches(row: Row, filter: Row): boolean {
 export function fakeDb(stores: Record<string, Row[]> = {}) {
     const unique: Record<string, string[][]> = {}
     let ids = 0
+    // Rows handed in get an id too, as every stored row has one.
+    for (const rows of Object.values(stores)) for (const row of rows) row._id ??= `id${(ids += 1)}`
     const collection = (name: string) => {
         const rows = (stores[name] ??= [])
         const keys = (unique[name] ??= [['_id']])

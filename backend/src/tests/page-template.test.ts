@@ -10,7 +10,10 @@ const head = { title: 'T & <b>', description: 'D "q"', canonical: 'https://www.e
 describe('fillTemplate', () => {
     it('writes text as text, whatever it looks like', () => {
         const html = fillTemplate(PAGE, { fields: { name: '<img src=x onerror=alert(1)>', url: 'https://example.com/', note: null } })
-        assert.ok(!html.includes('<img'))
+        // Inside a quoted attribute the words are harmless; as an element they must not exist.
+        let pictures = 0
+        new HTMLRewriter().on('img', { element() { pictures += 1 } }).transform(html)
+        assert.equal(pictures, 0)
         assert.match(html, /<h1[^>]*>&lt;img/)
     })
     it('refuses addresses that could run something', () => {

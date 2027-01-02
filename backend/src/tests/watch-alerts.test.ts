@@ -313,6 +313,11 @@ describe('review-approved watch alerts', () => {
     })
 })
 
+/** The sends run after the answer; this waits for what they do, for a second at most. */
+async function until(done: () => boolean): Promise<void> {
+    for (let i = 0; i < 200 && !done(); i += 1) await new Promise((resolve) => setTimeout(resolve, 5))
+}
+
 describe('moderation trigger (admin-reviews)', () => {
     it('approving queues and sends to eligible watchers; a duplicate moderate cannot re-fire', async () => {
         await withEnv(async () => {
@@ -327,6 +332,7 @@ describe('moderation trigger (admin-reviews)', () => {
             assert.strictEqual(first.status, 200)
             assert.strictEqual(state.reviews[0].status, 'approved')
             assert.strictEqual(state.sends.length, 1)
+            await until(() => state.sends[0].status === 'pending')
             assert.strictEqual(state.sends[0].status, 'pending')
             assert.strictEqual(state.sends[0].eventId, '64b64c000000000000000001:2026-12-05T12:00:00.000Z')
 
@@ -661,6 +667,7 @@ describe('round-2 hardening: moderation does not await sends (F3)', () => {
             assert.strictEqual(state.reviews[0].status, 'approved')
             assert.strictEqual(state.sends.length, 1)
             assert.strictEqual(state.sends[0].status, 'sending')
+            await until(() => sendCalls >= 1)
             assert.ok(sendCalls >= 1, 'the drain kicked off its first send without blocking the response')
             // A flush while that send is still in flight must not mail the same row again (M35).
             const flushed = await flushPendingWatchAlerts(db, { send: async () => ({ ok: true }), now: () => new Date('2026-12-05T12:01:00.000Z') })

@@ -66,7 +66,7 @@ describe('one equal vote per person per launch', () => {
         assert.strictEqual(answers.filter((answer) => answer.body.created === true).length, 1)
         assert.strictEqual(t.rows().length, 1)
         assert.strictEqual(t.count(), 1)
-        assert.strictEqual(t.db.stores.maker_mail_slots[0].count, 1, 'and as one of the day’s votes')
+        assert.strictEqual((t.db.stores.maker_mail_slots[0].held as unknown[]).length, 1, 'and as one of the day’s votes')
     })
 
     it('does not count without the unique index', async () => {

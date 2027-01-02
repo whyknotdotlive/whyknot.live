@@ -165,7 +165,7 @@ export function createEntriesRouter(deps: EntriesDeps = {}): Hono {
                 ok: true,
                 requests: rows.map((row) => ({
                     id: row.requestId, host: row.host, kind: row.kind, email: row.email, text: row.text, way: row.way, status: row.status,
-                    at: row.createdAt, decidedAt: row.decidedAt ?? null, canPutBack: row.kind === 'remove' && row.status === 'done' && kept.has(row.host),
+                    at: row.createdAt, decidedAt: row.decidedAt ?? null, canPutBack: row.kind === 'remove' && row.status === 'done' && kept.has(String(row.host)),
                 })),
             })
         } catch (error) { return failed(c, 'listing', error) }
