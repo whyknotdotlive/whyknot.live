@@ -1,6 +1,7 @@
 ---
 /* The top of a library page: the real site, large, with the knot through it; its words; who made
    it and how to have it taken out. Also drawn as the server's template (pages/live/site.astro). */
+import { categoryLabel } from '../lib/category-label';
 import Knot from './Knot.astro';
 import VerifyBadge from './VerifyBadge.astro';
 import WatchButton from './WatchButton.astro';
@@ -20,11 +21,11 @@ const day = (value: Date) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', 
     </div>
     <div class="launch-identity">
         <div data-live="words">
-            <p class="card-kicker"><span data-fill="category">{site.category}</span></p>
+            <p class="card-kicker"><span data-fill="category">{categoryLabel(site.category)}</span></p>
             <h1 data-fill="name">{site.name}</h1>
             <p class="profile-tagline" data-fill="tagline">{site.tagline}</p>
         </div>
-        <div class="launch-actions">
+        <div class="launch-actions" data-pagefind-ignore>
             <a class="btn" href={site.url} data-fill-attr="href:url">Visit <span data-fill="host">{hostOf(site.url)}</span></a>
             <SaveButton kind="site" target={site.slug} name={site.name} template={template} />
             <WatchButton slug={site.slug} name={site.name} />

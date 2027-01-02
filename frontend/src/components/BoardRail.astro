@@ -43,12 +43,12 @@ const checkoutOpen = isCheckoutOpen(import.meta.env);
         </section>
     )}
 
-    <section class="card board-rail-slots" aria-label="Sponsor slot availability">
+    {checkoutOpen && <section class="card board-rail-slots" aria-label="Sponsor slot availability">
         <p class="eyebrow">Sponsor slots</p>
         <p class="board-rail-chip" data-slot-chip="launch-boost">Launch boost: {sponsorSlotAvailabilityLabel({ checkoutOpen, summary: null })}</p>
         <p class="board-rail-chip" data-slot-chip="newsletter">Newsletter: {sponsorSlotAvailabilityLabel({ checkoutOpen, summary: null })}</p>
         <p class="method-note">Always labelled, never part of a ranking. <a href="/sponsor/">Sponsorship details</a></p>
-    </section>
+    </section>}
 </aside>
 
 <script>

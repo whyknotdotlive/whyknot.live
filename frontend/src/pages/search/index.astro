@@ -74,6 +74,7 @@ const kinds = [...sites.reduce((found, site) => found.set(site.category, (found.
 </style>
 
 <script>
+    import { placeName } from '../../lib/place-name';
     /* excerptSegments:start */
     // Pagefind excerpts carry <mark> highlights plus plain text. Split into
     // text/mark segments without handing the raw string to the DOM as HTML:
@@ -307,10 +308,10 @@ const kinds = [...sites.reduce((found, site) => found.set(site.category, (found.
                     excerpt.appendChild(document.createTextNode(seg.text));
                 }
             }
+            // Two pages can share a title; the address tells them apart. A bare "/" says nothing.
             const meta = document.createElement('span');
             meta.className = 'search-result-meta';
-            // Two pages can share a title; the address tells them apart. A bare "/" says nothing.
-            meta.textContent = item.url === '/' ? 'Home · /' : item.url;
+            meta.textContent = placeName(item.url);
             line.append(name, excerpt, meta);
             (isSite ? sites : pages).append(line);
         }

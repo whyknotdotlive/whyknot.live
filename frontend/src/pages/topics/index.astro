@@ -7,10 +7,13 @@ import { getFlatSites, getFlatTopics, slugify } from '../../lib/content';
 import { inLibrary } from '../../lib/hang';
 
 const sites = (await getFlatSites()).filter(inLibrary);
-const topics = (await getFlatTopics())
+const all = (await getFlatTopics())
     .map((topic) => ({ ...topic, inIt: sites.filter((site) => slugify(site.category) === topic.slug) }))
-    // Full shelves first; an empty one still says what will stand there.
+    // Full shelves first.
     .sort((a, b) => b.inIt.length - a.inIt.length || a.name.localeCompare(b.name));
+const filled = all.filter((topic) => topic.inIt.length > 0);
+// An empty shelf says what will stand there, but only while every shelf is empty.
+const topics = filled.length > 0 ? filled : all;
 ---
 
 <Layout title="Topics | WhyKnot" description="The library by topic, with the sites in each." noindex={topics.every((topic) => topic.inIt.length === 0)} constrainContent>

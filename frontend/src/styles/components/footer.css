@@ -145,9 +145,6 @@
 }
 
 /* Footer Bottom */
-.site-footer .newsletter-button {
-  border-radius: var(--btn-radius);
-}
 .footer-bottom {
   display: flex;
   flex-direction: column;

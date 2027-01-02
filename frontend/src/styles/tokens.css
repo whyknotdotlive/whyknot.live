@@ -198,6 +198,7 @@
     --text-root-big: 112.5%;
     --text-click-tablet: clamp(7.4rem, 29vw, 15rem);
     --text-lost-small: 2.1rem;
+    --text-initial: 1.75rem;
     --text-click-price: clamp(6rem, 23vw, 18rem);
     --text-poster: clamp(2.6rem, 7vw, 5.6rem);
     --text-paper: clamp(2.6rem, 7vw, 5.2rem);
@@ -328,23 +329,6 @@
     box-shadow: var(--shadow-sm);
 }
 
-:root:not([data-theme=dark]) .card[data-tone=accent] {
-    color: var(--color-accent-contrast);
-    border: 1px solid color-mix(in srgb, var(--color-accent-300) 36%, var(--color-border));
-    background: linear-gradient(180deg, var(--color-accent-50), var(--color-accent-100));
-}
-
-:root:not([data-theme=dark]) .card[data-tone=accent] a {
-    color: var(--color-accent-600);
-}
-
-/* M13: outline buttons on the featured card sat at accent-600 (4.53:1 on the
-   accent-100 gradient stop). The deeper solid step restores margin in light;
-   the dark rules below this block are untouched. */
-:root:not([data-theme=dark]) .card[data-tone=accent] .btn-outline {
-    color: var(--color-accent-700);
-}
-
 /* Light mode background gradient overrides */
 :root:not([data-theme=dark]) {
     --gradient-accent: linear-gradient(125deg,
@@ -398,13 +382,13 @@
     --color-on-surface: var(--color-text);
     --color-on-surface-variant: var(--color-text-muted);
     --color-on-surface-emphasis: #ffffff;
-    --color-surface-container-lowest: #0a1918;
-    --color-surface-container-low: #122928;
+    --color-surface-container-lowest: var(--color-bg);
+    --color-surface-container-low: var(--color-surface);
     --color-surface-container: var(--color-surface);
     --color-surface-container-high: var(--color-surface-alt);
-    --color-surface-container-highest: #204845;
+    --color-surface-container-highest: var(--color-surface-alt);
     --color-outline: color-mix(in srgb, var(--color-neutral-600) 55%, transparent);
-    --color-outline-variant: #1e4e4b;
+    --color-outline-variant: var(--color-border);
     --color-outline-focus: #2dd4bf;
     --color-inverse-surface: var(--color-neutral-50);
     --color-inverse-on-surface: var(--color-text-inverse);
@@ -443,9 +427,6 @@
     --note-ink: var(--color-accent-150);
 
     --gradient-radial-hero: radial-gradient(circle at 32% 24%, rgba(32, 197, 181, .30), #031015 70%);
-    --shadow-sm: 0 1px 2px -1px rgba(49, 67, 72, .55);
-    --shadow-md: 0 4px 14px -2px rgba(49, 67, 72, .55);
-    --shadow-lg: 0 10px 34px -6px rgba(49, 67, 72, .70);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -2133,11 +2114,6 @@ select {
     color: var(--color-accent-300);
 }
 
-.nav-link::after {
-    /* Remove decorative underline: keep pseudo element for layout stability but make it invisible */
-    content: none;
-    display: none;
-}
 
 /* Ensure hover doesn't try to expand an underline elsewhere */
 .nav-link:hover::after {
@@ -3688,7 +3664,6 @@ select {
     height: 44px;
     border-radius: 50%;
     border: 3px solid var(--color-bg);
-    margin-left: -12px;
     display: flex;
     align-items: center;
     justify-content: center;

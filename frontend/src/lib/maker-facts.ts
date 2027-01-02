@@ -33,7 +33,7 @@ export interface MakerFacts {
 function monthYear(value: Date | string): string {
     const date = value instanceof Date ? value : new Date(value);
     if (Number.isNaN(date.valueOf())) return '';
-    return date.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    return date.toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 
 function weekLabel(key: string): string {

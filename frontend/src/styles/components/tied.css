@@ -5,6 +5,9 @@
 
 /* ---------- ground and type ---------- */
 html { background: var(--color-bg); }
+/* Scrollbars and native menus follow the theme chosen here, not only the system's. */
+html[data-theme=light] { color-scheme: light; }
+html[data-theme=dark] { color-scheme: dark; }
 /* Both: on body alone the browser hands the rule to the window, which then still grows sideways. */
 html, body { overflow-x: clip; }
 /* A container inside the page's own container adds no second margin: every page starts at the same edge. */
@@ -22,7 +25,8 @@ h1, h2, h3, h4, .section-title {
 }
 h1 { font-size: var(--text-display); font-weight: 800; letter-spacing: -0.065em; line-height: 1; }
 h2, section h2, .section .section-title { font-size: var(--text-section); }
-h3, .card h3 { font-size: var(--text-title-sm); font-weight: 600; letter-spacing: -0.03em; line-height: 1.2; }
+h3, .card h3 { font-size: var(--text-title-sm); font-weight: 600; letter-spacing: -0.015em; word-spacing: 0.08em; line-height: 1.2; }
+h4 { letter-spacing: -0.01em; word-spacing: 0.08em; }
 p { text-wrap: pretty; }
 .eyebrow, .eyebrow-mono, .card-kicker {
   font-family: var(--font-sans);
@@ -142,11 +146,11 @@ p { text-wrap: pretty; }
   color: var(--color-text);
   box-shadow: inset 0 2px 4px var(--cord-shade);
 }
-:is(.card, .footer-letter, .dialog, .modal) :is(input:not([type=checkbox], [type=radio], [type=range]), textarea, .select-trigger) { background: var(--quiet); box-shadow: none; }
+:is(.card, .footer-letter, .dialog, .modal, .alert-prefs-card, .tool-panel, .waitlist-section, .reviews-form) :is(input:not([type=checkbox], [type=radio], [type=range]), textarea, .select-trigger) { background: var(--quiet); box-shadow: none; }
 :is(input, textarea)::placeholder { color: var(--color-text-muted); opacity: 1; }
 [aria-invalid=true] { outline: 2px solid var(--color-danger); outline-offset: 1px; }
 :is(a, button, input, textarea, [tabindex]):focus-visible { outline: 3px solid var(--color-outline-focus); outline-offset: 3px; }
-#main-content:focus { outline: 0; }
+#main-content:focus, h1[tabindex="-1"]:focus { outline: 0; }
 
 /* One search field, everywhere the same. */
 .scan-bar {
@@ -239,7 +243,7 @@ p { text-wrap: pretty; }
 .hanging-foot { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-1) 0; }
 .hanging-words { flex: 1; min-width: 0; }
 .hanging-words p { margin: var(--space-1) 0 0; color: var(--color-text-muted); font-size: var(--text-ui); line-height: 1.35; }
-.hanging-words :is(h2, h3) { margin: 0; font-size: var(--text-lead); letter-spacing: -0.03em; line-height: 1.2; }
+.hanging-words :is(h2, h3) { margin: 0; font-size: var(--text-lead); letter-spacing: -0.015em; word-spacing: 0.08em; line-height: 1.2; }
 .hanging--lead .hanging-words :is(h2, h3) { font-size: var(--text-title); }
 .hanging-words a { color: inherit; text-decoration: none; }
 .hanging-words a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
@@ -327,7 +331,7 @@ html { scroll-padding-top: var(--space-6); }
 .nav-link:is(:hover, :focus-visible) { background: var(--quiet); }
 .nav-link:not(.nav-link--active)::after { display: none; }
 :root:root:root .nav-link--active, :root:root:root .nav-link--active:is(:hover, :focus-visible) { background: none; color: var(--color-text); box-shadow: none; }
-:root:root .nav-link--active::after { left: 0.25rem; right: 0.25rem; top: auto; bottom: -1px; width: auto; height: 0.625rem; border-radius: 0; background: var(--under); transform: none; opacity: 1; }
+:root:root .nav-link--active::after { content: ""; display: block; position: absolute; left: 0.25rem; right: 0.25rem; top: auto; bottom: -1px; width: auto; height: 0.625rem; border-radius: 0; background: var(--under); transform: none; opacity: 1; }
 .nav-dropdown-menu { left: auto; right: 0; min-width: 13rem; margin: var(--space-2) 0 0; padding: var(--space-2); border: 0; border-radius: var(--radius-row); background: var(--color-surface); box-shadow: var(--shadow-lg); }
 .nav-dropdown-menu a { display: flex; align-items: center; min-height: 2.75rem; padding: 0 var(--space-4); border-radius: var(--radius-sm); color: var(--color-text); font-weight: 600; text-decoration: none; }
 .nav-dropdown-menu a:is(:hover, :focus-visible, [aria-current=page]) { background: var(--quiet); }

@@ -78,8 +78,8 @@ describe('SCR-37 search: honest count and showing line', () => {
         assert.doesNotMatch(search, /— \$\{item\.url\}/, 'no title suffix duplicates the meta-line URL')
     })
 
-    it('keeps the mono URL line under every row', () => {
-        assert.match(search, /meta\.textContent = item\.url/, 'meta line paints item.url')
+    it('says under every row what the page is, not its raw address', () => {
+        assert.match(search, /meta\.textContent = placeName\(item\.url\)/)
     })
 
     // The field's label is the page's own question now, in display letters, so it cannot be pale.

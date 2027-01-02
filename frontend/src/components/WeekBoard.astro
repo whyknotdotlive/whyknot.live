@@ -7,6 +7,7 @@ import LaunchBoardTabs from './LaunchBoardTabs.astro';
 import WeekRows from './WeekRows.astro';
 import Text from './Text.astro';
 import BoostSlot from './BoostSlot.astro';
+import { isCheckoutOpen } from '../lib/checkout';
 import BoardRail from './BoardRail.astro';
 import BoardStatFrame from './BoardStatFrame.astro';
 import EmptyState from './EmptyState.astro';
@@ -69,7 +70,7 @@ const rail = railWinner(launches);
     </div>
 
     <!-- Paid inventory: labelled, outside the ranked list, no part in any order. -->
-    <div class="long-tag"><BoostSlot /></div>
+    {isCheckoutOpen(import.meta.env) && <div class="long-tag"><BoostSlot /></div>}
 
     <div data-live="week-rest">
         {(board.length > 3 || template) && <WeekRows board={board} pictureOf={pictureOf} part="rest" template={template} />}

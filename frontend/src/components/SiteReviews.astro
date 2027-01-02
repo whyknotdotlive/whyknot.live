@@ -7,6 +7,7 @@
    testimonial nobody wrote. */
 import ReviewStars from './ReviewStars.astro';
 import ReviewCard from './ReviewCard.astro';
+import Select from './Select.astro';
 import { MIN_BODY, MAX_BODY } from '../lib/reviews';
 
 interface Props {
@@ -16,6 +17,7 @@ interface Props {
 }
 
 const { slug, siteName } = Astro.props;
+const RATINGS = [{ value: '', label: 'Choose' }, ...[5, 4, 3, 2, 1].map((n) => ({ value: String(n), label: n === 1 ? '1 star' : `${n} stars` }))];
 ---
 
 <section class="site-reviews" data-reviews-wrap data-slug={slug} aria-labelledby="profile-reviews">
@@ -29,15 +31,7 @@ const { slug, siteName } = Astro.props;
     <form class="reviews-form" data-reviews-form hidden>
         <h3 class="reviews-form-title">Write a review</h3>
         <div class="reviews-form-row">
-            <label class="reviews-label" for={`reviews-rating-${slug}`}>Rating</label>
-            <select class="reviews-select" id={`reviews-rating-${slug}`} data-reviews-rating required>
-                <option value="">Choose</option>
-                <option value="5">5 stars</option>
-                <option value="4">4 stars</option>
-                <option value="3">3 stars</option>
-                <option value="2">2 stars</option>
-                <option value="1">1 star</option>
-            </select>
+            <Select id={`reviews-rating-${slug}`} label="Rating" showLabel options={RATINGS} data-reviews-rating />
         </div>
         <label class="reviews-label" for={`reviews-body-${slug}`}>Your review</label>
         <textarea
@@ -75,8 +69,7 @@ const { slug, siteName } = Astro.props;
     }
     .reviews-summary {
         margin: 0;
-        font-family: var(--font-mono);
-        font-size: var(--text-sm);
+        font-size: var(--text-base);
         color: var(--color-text-muted);
     }
     .reviews-list {
@@ -87,9 +80,9 @@ const { slug, siteName } = Astro.props;
     .reviews-form {
         margin-top: var(--space-5);
         padding: var(--space-4);
-        border: 1px solid var(--color-border);
-        border-radius: var(--radius-md);
+        border-radius: var(--radius-lg);
         background: var(--color-surface);
+        box-shadow: var(--shadow-sm);
         display: grid;
         gap: var(--space-2);
     }
@@ -106,14 +99,10 @@ const { slug, siteName } = Astro.props;
         font-size: var(--text-sm);
         color: var(--color-text-muted);
     }
-    .reviews-select,
     .reviews-textarea {
         font: inherit;
-        color: var(--color-text);
-        background: var(--color-bg);
-        border: 1px solid var(--color-border);
-        border-radius: var(--radius-sm);
-        padding: var(--space-2);
+        border-radius: var(--radius-md);
+        padding: var(--space-3) var(--space-4);
         max-width: 100%;
     }
     .reviews-textarea {
@@ -167,7 +156,7 @@ const { slug, siteName } = Astro.props;
         vertical-align: -0.15em;
     }
     .reviews-gate a {
-        color: var(--color-accent);
+        color: var(--color-link);
     }
 </style>
 
@@ -175,6 +164,7 @@ const { slug, siteName } = Astro.props;
     import { readSiteReviews, averageLabel, replyFormProblem, reviewFormProblem, writeHelpfulVote, writeMakerReply, writeReview, MAX_BODY, MAX_REPLY_BODY } from '../lib/reviews';
     import { clearMakerSignIn, readMakerSignIn } from '../lib/maker-session';
     import { resolveApiBaseUrl } from '../lib/api-base';
+    import { longDay } from '../lib/day';
 
     const apiBase = resolveApiBaseUrl();
 
@@ -187,7 +177,7 @@ const { slug, siteName } = Astro.props;
         const when = new Date(review.date);
         const readable = Number.isNaN(when.getTime())
             ? review.date
-            : when.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+            : longDay(when);
         // Custom svg stars (same 24-grid polygon as Icon/ReviewStars), never text glyphs.
         const starSvg = (filled: boolean) =>
             `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"${filled ? '' : ' opacity="0.25"'} aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>`;
@@ -300,7 +290,7 @@ const { slug, siteName } = Astro.props;
         const note = el<HTMLElement>(wrap, '[data-reviews-note]');
         const count = el<HTMLElement>(wrap, '[data-reviews-count]');
         const bodyField = el<HTMLTextAreaElement>(wrap, '[data-reviews-body]');
-        const ratingField = el<HTMLSelectElement>(wrap, '[data-reviews-rating]');
+        const ratingField = el<HTMLElement>(wrap, '[data-reviews-rating]');
         const submit = el<HTMLButtonElement>(wrap, '[data-reviews-submit]');
         if (!slug || !list || !summary || !form || !gate) continue;
 
@@ -425,7 +415,7 @@ const { slug, siteName } = Astro.props;
         form.addEventListener('submit', async (event) => {
             event.preventDefault();
             if (!bodyField || !ratingField || !submit) return;
-            const rating = ratingField.value === '' ? null : Number(ratingField.value);
+            const rating = ratingField.dataset.value ? Number(ratingField.dataset.value) : null;
             const problem = reviewFormProblem(rating, bodyField.value);
             if (problem) {
                 say(problem);
@@ -459,7 +449,9 @@ const { slug, siteName } = Astro.props;
                           : 'Your review was updated.',
                 );
                 bodyField.value = '';
-                ratingField.value = '';
+                ratingField.dataset.value = '';
+                const shown = ratingField.querySelector('[data-select-value]');
+                if (shown) shown.textContent = 'Choose';
                 if (count) count.textContent = `0 / ${MAX_BODY}`;
                 return;
             }

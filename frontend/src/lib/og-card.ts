@@ -274,7 +274,7 @@ export function drawKnot(ctx: CanvasRenderingContext2D, x: number, y: number, si
 }
 
 export interface DrawOptions {
-    fonts: { sans: string; mono: string }
+    fonts: { sans: string; display: string }
 }
 
 /** Paint one card. Everything drawn is local text and local paths: no image, no network. */
@@ -284,7 +284,7 @@ export function drawCard(
     palette: CardPalette,
     options: DrawOptions,
 ): void {
-    const { sans, mono } = options.fonts
+    const { sans, display } = options.fonts
     ctx.save()
     ctx.clearRect(0, 0, CARD_WIDTH, CARD_HEIGHT)
     ctx.fillStyle = palette.bg
@@ -302,7 +302,7 @@ export function drawCard(
     }
 
     ctx.fillStyle = palette.text
-    ctx.font = `700 ${layout.title.size}px ${sans}`
+    ctx.font = `700 ${layout.title.size}px ${display}`
     layout.title.lines.forEach((line, index) => {
         ctx.fillText(line, layout.title.x, layout.title.top + index * layout.title.lineHeight)
     })
@@ -324,7 +324,7 @@ export function drawCard(
     ctx.fillRect(layout.rule.x, layout.rule.y, layout.rule.width, 2)
 
     ctx.fillStyle = palette.muted
-    ctx.font = `500 ${layout.footer.size}px ${mono}`
+    ctx.font = `500 ${layout.footer.size}px ${sans}`
     ctx.fillText(layout.footer.text, layout.footer.x, layout.footer.top)
 
     ctx.restore()

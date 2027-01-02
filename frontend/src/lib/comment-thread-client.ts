@@ -14,6 +14,7 @@
  *    which is why there is no sanitiser anywhere in the feature.
  */
 
+import { longDay } from './day'
 import {
     EMPTY_THREAD_COPY,
     MAX_BODY,
@@ -54,6 +55,8 @@ function initials(name: string): string {
 
 function commentNode(comment: ThreadComment, isReply = false): HTMLLIElement {
     const item = el('li')
+    // The writer took it back (backend/src/utils/account-data.ts): only the place stays, for its answers.
+    const gone = comment.body === 'Deleted by its writer.'
     const article = el('article', 'comment')
     article.dataset.comment = comment.id
 
@@ -63,19 +66,15 @@ function commentNode(comment: ThreadComment, isReply = false): HTMLLIElement {
 
     const main = el('div', 'comment-main')
     const meta = el('div', 'comment-meta')
-    meta.append(el('strong', undefined, comment.author))
-    if (comment.handle) meta.append(el('span', undefined, `@${comment.handle}`))
+    if (!gone) meta.append(el('strong', undefined, comment.author))
+    if (comment.handle && !gone) meta.append(el('span', undefined, `@${comment.handle}`))
     const stamp = el(
         'time',
         undefined,
-        new Date(comment.time).toLocaleDateString('en-US', {
-            day: 'numeric',
-            month: 'short',
-            year: 'numeric',
-        })
+        longDay(comment.time)
     )
     stamp.dateTime = comment.time
-    meta.append(stamp)
+    if (!gone) meta.append(stamp)
 
     main.append(meta, el('p', 'comment-body', comment.body))
 
@@ -88,7 +87,7 @@ function commentNode(comment: ThreadComment, isReply = false): HTMLLIElement {
     reportButton.type = 'button'
     reportButton.dataset.commentReport = comment.id
     reportButton.setAttribute('aria-label', `Report comment by ${comment.author}`)
-    main.append(reportButton)
+    if (!gone) main.append(reportButton)
 
     if (!isReply && comment.replies && comment.replies.length > 0) {
         const replies = el('ol', 'comment-replies')

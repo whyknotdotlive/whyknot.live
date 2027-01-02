@@ -7,6 +7,7 @@
    a reader is never asked to guess what "alternative" was taken to mean. Deliberately not a
    ranking input and never sponsored: the rules do not read sponsorship (constraint C3). */
 
+import { categoryLabel } from '../lib/category-label';
 import { hostOf } from '../lib/hang';
 
 export interface AlternativeRow {
@@ -54,7 +55,7 @@ const { subjectName, rows, showHint = true } = Astro.props;
                 </div>
                 {(row.site.category || row.shared.length > 0) && (
                     <span class="alt-node-features">
-                        {row.site.category && <span class="alt-node-chip">{row.site.category}</span>}
+                        {row.site.category && <span class="alt-node-chip">{categoryLabel(row.site.category)}</span>}
                         {row.shared.slice(0, 2).map((tool) => <span class="alt-node-chip">{tool}</span>)}
                     </span>
                 )}

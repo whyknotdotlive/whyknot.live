@@ -106,7 +106,7 @@ const ogImageAlt = ogImage ? `${launch.name} website preview on WhyKnot` : undef
                     />
                 </div>
                 <div class="launch-identity">
-                    <div class="card-meta-row">
+                    <div class="card-meta-row" data-pagefind-ignore>
                         {launch.status === 'scheduled' ? (
                             <span class="badge badge-info">Scheduled</span>
                         ) : shownBadge ? (
@@ -126,7 +126,7 @@ const ogImageAlt = ogImage ? `${launch.name} website preview on WhyKnot` : undef
                             Opens <TimeStamp date={launch.scheduledAt ?? launch.publishedAt} />. Voting and discussion open on launch day.
                         </p>
                     )}
-                    <div class="launch-actions">
+                    <div class="launch-actions" data-pagefind-ignore>
                         <BoostButton boosts={launch.votes} slug={launch.slug} launchDay={launch.publishedAt} />
                         <a class="launch-action-link" href="#comments">
                             {launch.comments === 0 ? 'Join the discussion' : plural(launch.comments, 'comment', 'comments')}
@@ -238,10 +238,10 @@ const ogImageAlt = ogImage ? `${launch.name} website preview on WhyKnot` : undef
                 <h2 id="launch-embed">Share your rank</h2>
                 {embedSnippet ? (
                     <>
-                        <p>Copy a zero-JS badge that links back here. Rank and editorial state only — never for sale.</p>
+                        <p>Copy a badge for your own site. It links back here, and it is never for sale.</p>
                         <div class="badge-preview" style="margin-bottom: var(--space-4)" set:html={embedSnippet} />
                         <details class="embed-code-details">
-                            <summary class="faq-question">View snippet HTML</summary>
+                            <summary class="faq-question">See the code</summary>
                             <pre class="badge-code"><code data-launch-embed-snippet>{embedSnippet}</code></pre>
                         </details>
                         <div class="cluster" style="margin-top: var(--space-4)">

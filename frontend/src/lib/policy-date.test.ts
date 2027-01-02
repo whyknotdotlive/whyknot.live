@@ -12,9 +12,9 @@ describe('one date for the policy pages', () => {
     it('prints one date derived from the release day, not a retyped label', () => {
         assert.match(POLICY_UPDATED, /^\d{4}-\d{2}-\d{2}$/)
         // The label the policy pages print is derived from the one constant, not
-        // typed beside it: it renders exactly the day POLICY_UPDATED names, US
-        // style, in UTC. A hand-typed label drifts the moment the day moves.
-        const expected = new Date(`${POLICY_UPDATED}T00:00:00Z`).toLocaleDateString('en-US', {
+        // typed beside it: it renders exactly the day POLICY_UPDATED names, as every
+        // other day on the site, in UTC. A hand-typed label drifts the moment the day moves.
+        const expected = new Date(`${POLICY_UPDATED}T00:00:00Z`).toLocaleDateString('en-GB', {
             month: 'long',
             day: 'numeric',
             year: 'numeric',

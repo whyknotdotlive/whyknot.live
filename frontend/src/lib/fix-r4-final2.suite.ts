@@ -157,7 +157,7 @@ describe('SCR-37 search: two-line excerpts, root-path meta label', () => {
     it('gives the root path an honest meta label instead of a bare "/"', () => {
         assert.match(
             search,
-            /meta\.textContent\s*=\s*item\.url === '\/' \? 'Home · \/' : item\.url/,
+            /meta\.textContent\s*=\s*placeName\(item\.url\)/,
             'root path meta is labelled from the path itself (never an invented title); other rows keep their URL',
         )
         assert.doesNotMatch(search, /meta\.textContent = item\.url;/, 'bare URL assignment paints "/" for the home row')

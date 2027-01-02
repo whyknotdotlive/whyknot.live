@@ -1,13 +1,13 @@
 ---
 /* /: one cord, top to bottom. It ties off the headline, carries this week's sites,
    threads the library, tightens with each step, and ends in a free loop for your own site. */
-import Waitlist from "./Waitlist.astro";
 import Cord from "./Cord.astro";
 import Knot from "./Knot.astro";
 import WeekRows from "./WeekRows.astro";
 import ThreadedSite from "./ThreadedSite.astro";
 import Text from "./Text.astro";
 import BoostSlot from "./BoostSlot.astro";
+import { isCheckoutOpen } from '../lib/checkout';
 import EmptyState from "./EmptyState.astro";
 import EmptyLibrary from "./EmptyLibrary.astro";
 import SourceLine from "./SourceLine.astro";
@@ -78,7 +78,7 @@ const STEPS = [
                 </div>
             )}
         </div>
-        <div class="long-tag"><BoostSlot /></div>
+        {isCheckoutOpen(import.meta.env) && <div class="long-tag"><BoostSlot /></div>}
     </section>
 
     <div data-live="shelf">
@@ -163,7 +163,6 @@ const STEPS = [
         </div>
     </section>
 
-    <Waitlist />
 </div>
 
 <script>

@@ -137,7 +137,7 @@ describe('launchFacts with week context', () => {
             makerHref: '/maker/ada',
         });
         const byLabel = new Map(rows.map((r) => [r.label, r]));
-        assert.strictEqual(byLabel.get('Week')?.value, '2026-W48 · 23 Nov – 29 Nov');
+        assert.strictEqual(byLabel.get('Week')?.value, '23 Nov – 29 Nov');
         assert.strictEqual(byLabel.get('Week rank')?.value, '#2 of 3');
         assert.strictEqual(byLabel.get('Votes')?.value, '20');
         assert.strictEqual(byLabel.get('Maker')?.value, 'Ada Lovelace');

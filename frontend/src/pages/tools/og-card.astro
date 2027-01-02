@@ -120,7 +120,7 @@ const description =
         import { CARD_FILENAME, CARD_PALETTES, drawCard, isPng, layoutCard, type CardThemeName, type Measure } from '../../lib/og-card';
 
         const SANS = '"Onest", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-        const MONO = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace';
+        const DISPLAY = '"Unbounded", "Onest", system-ui, sans-serif';
 
         function initCardMaker() {
             const canvas = document.querySelector('[data-card-canvas]');
@@ -147,7 +147,8 @@ const description =
             };
 
             const measure: Measure = (text, size, weight) => {
-                ctx.font = `${weight} ${size}px ${SANS}`;
+                // The title is the heaviest line, and the only one in the headline letters.
+                ctx.font = `${weight} ${size}px ${weight === 700 ? DISPLAY : SANS}`;
                 return ctx.measureText(text).width;
             };
 
@@ -160,9 +161,12 @@ const description =
                     },
                     measure,
                 );
-                drawCard(ctx, layout, CARD_PALETTES[theme], { fonts: { sans: SANS, mono: MONO } });
+                drawCard(ctx, layout, CARD_PALETTES[theme], { fonts: { sans: SANS, display: DISPLAY } });
                 downloadButton.disabled = titleInput.value.trim().length === 0;
             };
+
+            // A canvas does not wait for letters: draw again once they are here.
+            void Promise.all([document.fonts.load('700 72px "Unbounded"'), document.fonts.load('600 32px "Onest"')]).then(render);
 
             themeButtons.forEach((button) => {
                 button.addEventListener('click', () => {

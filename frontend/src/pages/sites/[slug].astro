@@ -1,6 +1,7 @@
 ---
 /* /sites/<address>/: one site in the library. The real picture, what it is, where each fact came
    from, what visitors wrote, and the way for its owner to correct it or take it out. No score. */
+import { categoryLabel } from '../../lib/category-label';
 import { getCollection } from 'astro:content';
 import Layout from '../../layouts/Layout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
@@ -69,7 +70,7 @@ const ogImageAlt = ogImage ? `${site.name} website preview on WhyKnot` : undefin
         <Breadcrumbs
             trail={[
                 { label: 'Library', href: '/discover/' },
-                { label: site.category, href: categoryHref(site.category) },
+                { label: categoryLabel(site.category), href: categoryHref(site.category) },
                 { label: site.name },
             ]}
         />

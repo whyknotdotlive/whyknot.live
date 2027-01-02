@@ -1,5 +1,6 @@
 ---
 /* /editors-picks: entries a person wrote a reason for. The reason is the page. */
+import { categoryLabel } from '../../lib/category-label';
 import Layout from '../../layouts/Layout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import EmptyState from '../../components/EmptyState.astro';
@@ -23,7 +24,7 @@ const sites = (await getFlatSites()).filter((site) => inLibrary(site) && Boolean
                         <div>
                             <h2><a href={`/sites/${site.slug}/`}>{site.name}</a></h2>
                             <p class="pick-why">{site.editorNote}</p>
-                            <p class="card-kicker">{site.category}</p>
+                            <p class="card-kicker">{categoryLabel(site.category)}</p>
                         </div>
                     </li>
                 ))}

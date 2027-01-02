@@ -122,11 +122,33 @@
 @media (max-width: 599px) { .lost-words { max-width: calc(100vw - 2rem); } }
 .lost-words .scan-bar { width: 100%; }
 .scan-bar .btn { flex: none; }
-.site-hero .btn, .profile-hero .btn, a.btn:has([data-fill="host"]) { max-width: 100%; white-space: normal; overflow-wrap: anywhere; overflow: visible; }
+/* "Visit" stays whole; only the address may break, and the button has its own row. */
+a.btn:has([data-fill="host"]) { flex: 1 1 100%; flex-wrap: wrap; gap: 0 0.35em; max-width: 100%; white-space: normal; overflow: visible; }
+a.btn [data-fill="host"] { min-width: 0; overflow-wrap: anywhere; }
 .launch-maker-link .avatar { margin: 0; }
 /* Two cards in a row on a phone: a long name stays one word. */
 @media (max-width: 599px) {
   .library-grid > :not(:nth-child(7n + 1)) :is(h2, h3, .shot-name) { font-size: var(--text-xs); letter-spacing: -0.04em; overflow-wrap: break-word; }
   .library-grid > :not(:nth-child(7n + 1)) :is(h2, h3) { font-size: var(--text-sm); }
   .library-grid > :not(:nth-child(7n + 1)) .shot-name { padding: var(--space-1); }
+}
+
+/* ---------- small repairs, 2 January 2027 ---------- */
+.stage-center { width: 100%; min-width: 0; }
+.hang + .launch-rows, .hang ~ .launch-rows { margin-top: var(--space-8); }
+.launch-facts { align-content: start; }
+@media (max-width: 768px) {
+  :is(.privacy-page, .terms-page, .cookie-page) .section-container { padding-inline: clamp(1rem, 4vw, 2rem); }
+  .board-left { margin-left: 0; }
+  .name-tag { padding-bottom: var(--space-12); }
+}
+/* On the ground itself a quiet button is white, or it would melt into it; on a card it stays tinted. */
+:root:not([data-theme=dark]) main :is(.btn-ghost, .btn-secondary) { background: var(--color-surface); }
+:root:not([data-theme=dark]) main :is(.card, .submit-sheet, .you-rows, .you-row, .hanging-card, .site-card, dialog) :is(.btn-ghost, .btn-secondary) { background: var(--quiet); }
+.footer-letter p { max-width: none; margin-inline: 0; }
+.footer-end .btn { min-height: 2.75rem; padding-block: var(--space-2); }
+@media (max-width: 599px) {
+  /* Beside a narrow row there is room for one letter, not for a chopped address. */
+  .launch-row .shot-name { display: block; overflow: hidden; width: 100%; font-size: 0; text-align: center; }
+  .launch-row .shot-name::first-letter { font-size: var(--text-initial); text-transform: uppercase; }
 }

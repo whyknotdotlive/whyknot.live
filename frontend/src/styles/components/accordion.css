@@ -8,9 +8,10 @@
    selectors, which no longer match). */
 
 .wk-acc {
-    border: 1px solid var(--color-outline-variant);
-    border-radius: var(--radius-md);
-    background: var(--color-surface-container);
+    border: 0;
+    border-radius: var(--radius-row);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-sm);
     overflow: hidden;
     margin-block-end: var(--space-3);
 }
@@ -31,8 +32,9 @@
     width: 100%;
     padding: var(--space-4) var(--space-5);
     border: 0;
-    background: var(--color-surface-container-low);
-    color: var(--color-on-surface);
+    min-height: 3.75rem;
+    background: none;
+    color: var(--color-text);
     font: inherit;
     font-weight: 600;
     text-align: left;

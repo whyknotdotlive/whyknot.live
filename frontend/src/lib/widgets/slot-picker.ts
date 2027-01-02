@@ -11,7 +11,7 @@ export function formatSlotDate(isoDate: string): string {
         const parts = isoDate.split('-');
         if (parts.length === 3) {
             const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-            return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+            return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
         }
     } catch {
         // fallback

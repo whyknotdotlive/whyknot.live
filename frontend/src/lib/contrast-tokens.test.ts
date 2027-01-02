@@ -357,17 +357,14 @@ describe('M13 (AUDIT-1213): card-tagline body role + ghost/outline buttons hold 
         }
     })
 
-    it('featured accent-card outline buttons take the solid accent-700 step in light (>= 4.5 on both gradient stops), dark unchanged', () => {
-        const override = tokensCss.match(/:root:not\(\[data-theme=dark\]\)\s+\.card\[data-tone=accent\]\s+\.btn-outline\s*\{([^}]*)\}/)?.[1] ?? ''
-        const painted = override.match(/color:\s*var\((--[\w-]+)\)/)?.[1] ?? ''
-        assert.strictEqual(painted, '--color-accent-700', 'light accent-card outline buttons must override the accent-600 link rule with accent-700')
-        const fg = tokenRgb('--color-accent-700', 'light')
-        for (const stop of ['--color-accent-50', '--color-accent-100'] as const) {
-            const r = ratio(fg, tokenRgb(stop, 'light'))
-            assert.ok(r >= 4.5, `accent-700 on ${stop} (light gradient stop): ${r.toFixed(2)} must be >= 4.5`)
+    it('an accent card speaks in the page’s own ink, and no older rule outranks that', () => {
+        // The light gradient card with its own link and button colours is gone (2 Jan 2027): the
+        // card is a tinted ground now, and everything on it is the ordinary text colour.
+        assert.doesNotMatch(tokensCss, /:root:not\(\[data-theme=dark\]\)\s+\.card\[data-tone=accent\]/)
+        for (const theme of ['light', 'dark'] as const) {
+            const r = ratio(tokenRgb('--color-text', theme), tokenRgb('--quiet', theme))
+            assert.ok(r >= 4.5, `text on an accent card (${theme}): ${r.toFixed(2)} must be >= 4.5`)
         }
-        // Dark unchanged: scaffold pins the dark outline pair (white on surface) still holding.
-        assert.ok(ratio(tokenRgb('--color-on-secondary', 'dark'), tokenRgb('--color-surface', 'dark')) >= 4.5, 'dark outline fg on dark surface unchanged')
     })
 
     it('negative control: the pre-fix pale pair (accent-300 on accent-100, 1.32:1) fails the same predicate', () => {

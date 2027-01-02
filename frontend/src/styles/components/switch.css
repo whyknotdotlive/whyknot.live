@@ -63,8 +63,12 @@
 
 /* Dark-mode tweaks */
 :root[data-theme='dark'] .wk-switch-track {
-  background: var(--color-surface-container-high);
-  border-color: var(--color-border);
+  background: color-mix(in srgb, var(--color-text-muted) 45%, var(--color-surface));
+  border-color: transparent;
+}
+
+:root[data-theme='dark'] .wk-switch[aria-checked="false"] .wk-switch-thumb {
+  background: var(--color-text);
 }
 
 :root[data-theme='dark'] .wk-switch[aria-checked="true"] .wk-switch-track {

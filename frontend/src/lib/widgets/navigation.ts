@@ -52,6 +52,7 @@ export function initProductNav(): void {
             const current = document.documentElement.getAttribute('data-theme');
             const next = current === 'dark' ? 'light' : 'dark';
             document.documentElement.setAttribute('data-theme', next);
+            document.querySelector('meta[name="theme-color"]')?.setAttribute('content', next === 'dark' ? '#04191d' : '#e1f6f5');
             syncThemeToggles();
             try {
                 localStorage.setItem('theme', next);

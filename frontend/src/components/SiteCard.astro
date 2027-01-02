@@ -1,6 +1,7 @@
 ---
 /* SiteCard: one site in the library. The real picture first, then its name and one line.
    No score: an entry is here because a person chose it. */
+import { categoryLabel } from '../lib/category-label';
 import { longDay } from '../lib/day';
 import VerifyBadge, { type VerifyState } from './VerifyBadge.astro';
 
@@ -52,7 +53,7 @@ const date = site.publishedAt instanceof Date ? site.publishedAt.toISOString().s
                 <span class="shot-name" aria-hidden="true" data-fill="host">{domain}</span>
             </div>
         )}
-        <p class="card-kicker" data-fill="category">{site.category}</p>
+        <p class="card-kicker" data-fill="category">{categoryLabel(site.category)}</p>
         <h3 data-fill="name">{site.name}</h3>
         <p class="card-tagline" data-fill="tagline">{site.tagline}</p>
         <div class="card-foot">

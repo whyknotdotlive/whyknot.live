@@ -6,7 +6,7 @@ import { countdownParts } from '../launch-events'
 export function closingWords(iso: string, locale?: string, timeZone?: string): string | null {
     const at = new Date(iso)
     if (Number.isNaN(at.valueOf())) return null
-    return new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone }).format(at)
+    return new Intl.DateTimeFormat(locale ?? 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone }).format(at)
 }
 
 /** "3 d 04:12:09" until the week closes; empty once it has, or when the date is broken. */

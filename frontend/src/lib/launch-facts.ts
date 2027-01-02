@@ -50,7 +50,7 @@ export function launchFacts(
     if (context.weekKey) {
         rows.push({
             label: 'Week',
-            value: context.weekRange ? `${context.weekKey} · ${context.weekRange}` : context.weekKey,
+            value: context.weekRange ?? context.weekKey,
         });
     }
     if (context.weekRank !== undefined && context.weekTotal !== undefined && context.weekTotal > 0) {
