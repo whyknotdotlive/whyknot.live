@@ -39,6 +39,8 @@ export function initAccordions(): void {
                         });
                 }
                 panel.hidden = false;
+                // The browser must see it closed once, or it jumps open instead of opening.
+                void panel.offsetHeight;
                 btn.setAttribute('aria-expanded', 'true');
                 item.setAttribute('data-open', 'true');
             } else {

@@ -105,7 +105,7 @@ const selling = isSellerComplete();
  <Navigation transparent={transparentNav} />
  
  <!-- Main Content -->
- <main id="main-content" class="site-main page-in" role="main" tabindex="-1">
+ <main id="main-content" class="site-main" role="main" tabindex="-1">
  <CookieConsent part="notice" />
  {constrainContent ? (
  <div class="content-container">
@@ -256,7 +256,7 @@ const selling = isSellerComplete();
  if (target) {
  e.preventDefault();
  target.scrollIntoView({
- behavior: 'smooth',
+ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
  block: 'start'
  });
  }
@@ -570,5 +570,13 @@ const selling = isSellerComplete();
   countPage();
   document.addEventListener('astro:page-load', countPage);
  </script>
- </body>
+ <script>
+  import { initMotion, refreshMotion } from '../lib/widgets/motion';
+  import { initBoard } from '../lib/widgets/board';
+  import { LIVE_EVENT } from '../lib/live';
+  initBoard();
+  initMotion();
+  document.addEventListener(LIVE_EVENT, () => { initBoard(); refreshMotion(); });
+</script>
+</body>
 </html>

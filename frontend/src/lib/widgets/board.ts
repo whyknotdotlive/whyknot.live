@@ -41,7 +41,6 @@ export function initBoard(root: ParentNode = document): void {
 
     countDown(root)
 
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const hanging = [...root.querySelectorAll<HTMLElement>('[data-hanging]:not([data-hung])')]
     hanging.forEach((site) => site.setAttribute('data-hung', ''))
 
@@ -54,14 +53,5 @@ export function initBoard(root: ParentNode = document): void {
         new MutationObserver(weigh).observe(button, { attributes: true, attributeFilter: ['aria-pressed'] })
     }
 
-    if (still || !('IntersectionObserver' in window)) return
-    // Everything is already in place and readable; the sway is only an answer to being seen, once.
-    const seen = new IntersectionObserver((entries) => {
-        for (const entry of entries) {
-            if (!entry.isIntersecting) continue
-            entry.target.classList.add('is-arriving')
-            seen.unobserve(entry.target)
-        }
-    }, { threshold: 0.25 })
-    hanging.forEach((site) => seen.observe(site))
+    // How a card swings when it is seen, touched or voted for: widgets/motion.ts.
 }

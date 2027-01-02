@@ -21,6 +21,7 @@
   .hang-row .hanging--lead .hanging-shot { height: 27svh; }
   .part-head { margin-bottom: var(--space-2); }
   .hang-row .hanging { padding-top: calc(var(--drop, 2rem) * 0.6); }
+  .hang-row .hanging.is-pulled { padding-top: calc(var(--drop, 2rem) * 0.6 + 0.75rem); }
   .hang-row .hanging-tie { height: calc(var(--drop, 2rem) * 0.6 + 0.5rem); }
   .hang-row .hanging--lead .hanging-tie { height: calc(var(--drop, 2rem) * 0.6); }
   .home-part { padding-top: var(--space-12); }
@@ -143,7 +144,7 @@ a.btn [data-fill="host"] { min-width: 0; overflow-wrap: anywhere; }
   .name-tag { padding-bottom: var(--space-12); }
 }
 /* On the ground itself a quiet button is white, or it would melt into it; on a card it stays tinted. */
-:root:not([data-theme=dark]) main :is(.btn-ghost, .btn-secondary) { background: var(--color-surface); }
+:root:not([data-theme=dark]) main :is(.btn-ghost, .btn-secondary, .watch-btn:not(.is-watching)) { background: var(--color-surface); }
 :root:not([data-theme=dark]) main :is(.card, .submit-sheet, .you-rows, .you-row, .hanging-card, .site-card, dialog) :is(.btn-ghost, .btn-secondary) { background: var(--quiet); }
 .footer-letter p { max-width: none; margin-inline: 0; }
 .footer-end .btn { min-height: 2.75rem; padding-block: var(--space-2); }
@@ -152,3 +153,10 @@ a.btn [data-fill="host"] { min-width: 0; overflow-wrap: anywhere; }
   .launch-row .shot-name { display: block; overflow: hidden; width: 100%; font-size: 0; text-align: center; }
   .launch-row .shot-name::first-letter { font-size: var(--text-initial); text-transform: uppercase; }
 }
+/* Legal pages: title, menu and text begin at the page's own edge. */
+:is(.privacy-page, .terms-page, .cookie-page) .section-container { padding-inline: clamp(1rem, 4vw, 2rem); }
+:is(.privacy-page, .terms-page, .cookie-page) .header-content { max-width: none; margin-inline: 0; }
+:is(.policy-section, .terms-section) h2 { padding-bottom: 0; border-bottom: 0; }
+@media (min-width: 1024px) { .content-wrapper { grid-template-columns: 14rem minmax(0, 1fr); } }
+/* A field always stands out from what it lies on, whatever older sheet spoke before. */
+:root:root :is(.card, .alert-prefs-card, .tool-panel, .waitlist-section, .reviews-form) :is(input:not([type=checkbox], [type=radio], [type=range]), textarea, .wk-select-btn) { border: 0; background: var(--quiet); box-shadow: none; }

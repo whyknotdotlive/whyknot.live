@@ -91,9 +91,3 @@ const rail = railWinner(launches);
     <VotingRules />
 </div>
 
-<script>
-    import { initBoard } from '../lib/widgets/board';
-    import { LIVE_EVENT } from '../lib/live';
-    initBoard();
-    document.addEventListener(LIVE_EVENT, () => initBoard());
-</script>

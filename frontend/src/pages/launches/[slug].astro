@@ -57,7 +57,7 @@ const faq = launchFaqPairs(launch, week);
 // The rank badge carries the same derived week rank the facts row shows,
 // scoped to its week so an embedded "#2 of 3" can never read as a global rank.
 const embedSnippet = week.rank !== undefined
-    ? buildRankBadgeHtml({ slug: launch.slug, name: launch.name, rank: week.rank, badge: launch.badge }, { week: { total: week.total, week: week.key } })
+    ? buildRankBadgeHtml({ slug: launch.slug, name: launch.name, rank: week.rank, badge: launch.badge }, { week: { total: week.total, week: formatDayRange(week.monday, week.sunday) } })
     : '';
 // AUDIT-1213 M3: a stored 'New' shows only inside its ISO week, same window as
 // the cards (launch-badge.ts); every other badge renders as stored.

@@ -172,7 +172,7 @@ describe('launch embed snippet', () => {
         assert.match(page, /buildRankBadgeHtml\(/);
         // m7: the call site passes the derived week rank + its week scope, not a stored rank.
         assert.match(page, /buildRankBadgeHtml\(\{ slug: launch\.slug, name: launch\.name, rank: week\.rank/);
-        assert.match(page, /week: \{ total: week\.total, week: week\.key \}/);
+        assert.match(page, /week: \{ total: week\.total, week: formatDayRange\(week\.monday, week\.sunday\) \}/);
         // Scheduled omission path: runtime rank is undefined for a scheduled
         // subject, and the page ternary turns exactly that into an empty snippet.
         assert.strictEqual(launchWeekContext(library, sched).rank, undefined);

@@ -416,8 +416,6 @@
 .week-archive-nav { display: flex; flex-wrap: wrap; gap: var(--space-6); font-weight: 600; }
 .week-archive-nav a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 @media (prefers-reduced-motion: no-preference) {
-  @keyframes stand-up { from { translate: 0 3.5rem; rotate: 3deg; } }
-  .poster-stand { animation: stand-up 560ms var(--ease-out-soft) 1; }
 }
 @media (max-width: 1060px) { .wall { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 768px) {

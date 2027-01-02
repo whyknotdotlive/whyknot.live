@@ -173,7 +173,8 @@ const hasPageInAndStagger = (layoutSrc: string, layoutStyle: string, primitivesC
     const staggerFrames = keyframesOf(cleanPrim, 'stagger-in')
     if (!pageIn || !enter || !rows || !staggerFrames) return false
     return (
-        /class="site-main page-in"/.test(cleanLayout) &&
+        // Between pages the browser's own transition does this now (tied.css); the class stays for single parts.
+        /class="site-main"/.test(cleanLayout) &&
         /animation:[^;]*page-in 0\.38s var\(--ease-out-soft\) backwards/.test(pageIn) &&
         /opacity:\s*0/.test(enter) &&
         /translateY\(8px\)/.test(enter) &&

@@ -250,10 +250,28 @@ p { text-wrap: pretty; }
 .hanging .boost { z-index: 2; }
 .place { font-family: var(--font-display); font-size: var(--text-display-sm); font-weight: 800; letter-spacing: -0.06em; line-height: 1; color: var(--color-link); }
 .hanging--lead .place { font-size: var(--text-place); }
-@keyframes sway { 0% { rotate: -4deg; } 35% { rotate: 2deg; } 65% { rotate: -0.8deg; } }
+/* A vote is weight: card and string go down together. */
+.hanging.is-pulled .hanging-tie { padding-bottom: 0.75rem; box-sizing: content-box; }
+.hanging-tie { transition: padding-bottom 620ms var(--ease-out-soft); }
+/* From page to page the menu and its cord stay where they are; only what is under them changes. */
 @media (prefers-reduced-motion: no-preference) {
-  .hanging.is-arriving { animation: sway 1.4s var(--ease-out-soft) 1; }
+  @view-transition { navigation: auto; }
+  .main-nav { view-transition-name: menu; }
+  .dock { view-transition-name: dock; }
+  .launch-media .site-shot, .site-media .site-shot { view-transition-name: site-picture; }
+  ::view-transition-old(root) { animation: leave 130ms var(--ease-out-soft) both; }
+  ::view-transition-new(root) { animation: come 260ms var(--ease-out-soft) both; }
+  ::view-transition-group(site-picture) { animation-duration: 420ms; animation-timing-function: cubic-bezier(0.19, 1, 0.22, 1); }
+  @keyframes leave { to { opacity: 0; } }
+  @keyframes come { from { opacity: 0; translate: 0 10px; } }
 }
+/* Rows rise when they are seen, not when the page loads (widgets/motion.ts). */
+html.js .stagger > * { animation: none; }
+/* A picture lifts to the hand. */
+:is(.threaded, .site-card, .alt-node, .pick, .finder-site) :is(.hanging-shot, .site-shot) { transition: translate 360ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 360ms cubic-bezier(0.25, 1, 0.5, 1); }
+@media (hover: hover) { :is(.threaded, .site-card, .alt-node, .pick, .finder-site):hover :is(.hanging-shot, .site-shot) { translate: 0 -6px; box-shadow: var(--shadow-lg); } }
+/* Light and dark change together: ground, cards and letters. */
+body, .card, .hanging-card, .site-card, .launch-row, .site-footer { transition: background-color 200ms linear, color 200ms linear; }
 
 /* Every other place is a row: still a picture, still a vote. */
 .launch-rows { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
