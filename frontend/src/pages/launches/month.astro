@@ -35,7 +35,7 @@ const fallback = board.length === 0 ? monthFallback(launches) : null;
 ---
 
 <Layout title={title} description={description} noindex={!fallback && board.length === 0} constrainContent>
-    <div class="container board">
+    <div class="container board board--list">
         <Breadcrumbs trail={[{ label: 'This week', href: '/launches/' }, { label: 'Month' }]} />
         <header class="board-head">
             <div>

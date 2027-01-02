@@ -52,12 +52,12 @@ const schema = {
             ]}
         />
         <header class="alt-subject">
-            <h1>{site.name} alternatives</h1>
-            <a class="hanging-shot" href={`/sites/${site.slug}/`} aria-label={`${site.name}, its page`}>
+            <a class="hanging-shot" href={`/sites/${site.slug}/`} tabindex="-1" aria-hidden="true">
                 {site.screenshot
                     ? <img src={site.screenshot} alt="" width="960" height="600" decoding="async" />
                     : <span class="shot-name">{hostOf(site.url)}</span>}
             </a>
+            <h1>{site.name} alternatives</h1>
         </header>
         <AlternativesGraph subjectName={site.name} rows={rows} showHint={false} />
         <nav class="alt-page-next cluster" aria-label="Next steps">

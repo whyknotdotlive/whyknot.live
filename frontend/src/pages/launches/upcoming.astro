@@ -5,10 +5,10 @@
 import Layout from '../../layouts/Layout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import LaunchBoardTabs from '../../components/LaunchBoardTabs.astro';
-import Cord from '../../components/Cord.astro';
 import Countdown from '../../components/Countdown.astro';
 import EmptyState from '../../components/EmptyState.astro';
-import { getFlatLaunches } from '../../lib/content';
+import { getFlatLaunches, getFlatSites } from '../../lib/content';
+import { hostOf, picturesByHost } from '../../lib/hang';
 import { boardCounts, boardRows } from '../../lib/launch-boards';
 
 const title = 'Upcoming launches | WhyKnot';
@@ -19,6 +19,7 @@ const description = 'Sites with a Monday on the way, and how long until each wee
 const launches = await getFlatLaunches();
 const upcoming = boardRows('upcoming', launches);
 const counts = boardCounts(launches);
+const pictures = picturesByHost(await getFlatSites());
 
 function scheduledFor(launch: (typeof launches)[number]): Date {
     const withSchedule = launch as unknown as { scheduledAt?: Date | string };
@@ -36,12 +37,11 @@ const mondays = [...new Set(upcoming.map((launch) => scheduledFor(launch).toISOS
     opens: new Date(iso),
     sites: upcoming.filter((launch) => scheduledFor(launch).toISOString() === iso),
 }));
-const dayOf = (date: Date) => date.toLocaleDateString('en-GB', { day: 'numeric', timeZone: 'UTC' });
-const monthOf = (date: Date) => date.toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' });
+const dayOf = (date: Date) => date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 ---
 
 <Layout title={title} description={description} noindex={upcoming.length === 0} constrainContent>
-    <div class="container board">
+    <div class="container board board--list">
         <Breadcrumbs trail={[{ label: 'This week', href: '/launches/' }, { label: 'Upcoming' }]} />
         <header class="board-head">
             <div>
@@ -50,27 +50,32 @@ const monthOf = (date: Date) => date.toLocaleDateString('en-GB', { month: 'long'
             </div>
             <LaunchBoardTabs current="upcoming" counts={counts} />
         </header>
-    </div>
-    {upcoming.length > 0 ? (
-        <div class="day-line">
-            <Cord d="M0 30 C200 88 440 10 640 42 S1080 96 1280 24" h={110} size={11} />
-            <ol class="container day-sheets" role="list">
+        {upcoming.length > 0 ? (
+            <div class="month-weeks">
                 {mondays.map(({ iso, opens, sites }, index) => (
-                    <li>
-                        <span class="tie" aria-hidden="true"></span>
-                        <h2><time datetime={iso}><b>{dayOf(opens)}</b> {monthOf(opens)}</time></h2>
-                        {index === 0 && <div class="upcoming-countdown"><Countdown scheduledAt={opens} label="Opens in" /></div>}
-                        <ul role="list">
-                            {sites.map((launch) => (
-                                <li><h3><a href={`/launches/${launch.slug}/`}>{launch.name}</a></h3><p>{launch.tagline}</p></li>
-                            ))}
-                        </ul>
-                    </li>
+                    <section aria-labelledby={`day-${index}`}>
+                        <div>
+                            <h2 id={`day-${index}`}><time datetime={iso}>{dayOf(opens)}</time></h2>
+                            {index === 0 && <div class="upcoming-countdown"><Countdown scheduledAt={opens} label="Opens in" /></div>}
+                        </div>
+                        <ol class="launch-rows" role="list">
+                            {sites.map((launch) => {
+                                const picture = pictures.get(hostOf(launch.url));
+                                return (
+                                    <li class:list={['launch-row', 'launch-row--unranked', 'launch-row--soon', { 'launch-row--bare': !picture }]}>
+                                        {picture && <span class="hanging-shot" aria-hidden="true"><img src={picture} alt="" width="960" height="600" loading="lazy" decoding="async" /></span>}
+                                        <div class="launch-row-main">
+                                            <h3><a href={`/launches/${launch.slug}/`}>{launch.name}</a></h3>
+                                            <p class="card-tagline">{launch.tagline}</p>
+                                        </div>
+                                    </li>
+                                );
+                            })}
+                        </ol>
+                    </section>
                 ))}
-            </ol>
-        </div>
-    ) : (
-        <div class="container">
+            </div>
+        ) : (
             <EmptyState
                 title="Nothing scheduled"
                 body="No site has a coming Monday yet. Send yours, and a person reads it first."
@@ -78,7 +83,7 @@ const monthOf = (date: Date) => date.toLocaleDateString('en-GB', { month: 'long'
                 actionLabel="Submit a site"
                 punSeed="upcoming-empty"
             />
-        </div>
-    )}
-    <div class="container"><p class="board-foot"><a href="/launches/">See what is open now</a></p></div>
+        )}
+        <p class="board-foot"><a href="/launches/">See what is open now</a></p>
+    </div>
 </Layout>

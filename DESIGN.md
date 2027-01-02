@@ -33,7 +33,7 @@ Liquid metal is the surprise. It appears only in the weekly and yearly wrap, as 
 Unbounded speaks: names, headings, places, vote counts. Weight 600 to 900, tight. Onest explains: everything else, 16 px and up; 14 px only for a note. Both are free (OFL) and served from our own site.
 
 ## Shape and depth
-Cards 26 px, rows 22 px, controls 14 to 16 px, Depth is one soft tinted shadow in three strengths. A card has no border. Dark is its own ground (deep sea green), not an inversion.
+Cards 26 px, rows 22 px, controls 14 to 16 px, Inner pages are calm: a heading of at most 52 px, numbers in the size of the text around them, and one left edge for heading, sentence, tabs and rows. Large letters and numbers belong to the home page, the first places and the wraps. Depth is one soft tinted shadow in three strengths. A card has no border. Dark is its own ground (deep sea green), not an inversion.
 
 ## Colour use
 | Token | For |
