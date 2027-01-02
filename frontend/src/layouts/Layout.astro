@@ -404,34 +404,6 @@ const selling = isSellerComplete();
   }
   }
 
-  // Count-up stats
-  const countObserver = new IntersectionObserver((entries, observer) => {
-  entries.forEach((entry) => {
-  if (!entry.isIntersecting) return;
-  const el = entry.target;
-  observer.unobserve(el);
-  if (el.hasAttribute('data-count-done')) return;
-  el.setAttribute('data-count-done', 'true');
-  const target = parseFloat(el.getAttribute('data-count') || '0');
-  const decimals = parseInt(el.getAttribute('data-decimals') || '0', 10);
-  const suffix = el.getAttribute('data-suffix') || '';
-  if (reduceMotion || !Number.isFinite(target)) {
-  el.textContent = (Number.isFinite(target) ? target.toFixed(decimals) : '0') + suffix;
-  return;
-  }
-  const duration = 1200;
-  const started = performance.now();
-  const tick = (now) => {
-  const progress = Math.min(1, (now - started) / duration);
-  const eased = 1 - Math.pow(1 - progress, 3);
-  el.textContent = (target * eased).toFixed(decimals) + suffix;
-  if (progress < 1) requestAnimationFrame(tick);
-  };
-  requestAnimationFrame(tick);
-  });
-  }, { threshold: 0.4 });
-  document.querySelectorAll('[data-count]:not([data-count-done])').forEach((el) => countObserver.observe(el));
-
   // Cursor spotlight for cards (fine pointers only)
   if (window.matchMedia('(pointer: fine)').matches && !reduceMotion) {
   document.querySelectorAll('.spot-card:not([data-spot])').forEach((card) => {

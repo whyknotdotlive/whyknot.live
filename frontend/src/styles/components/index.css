@@ -29,6 +29,7 @@
 /* The look itself. Last, because it has the last word. */
 @import './tied.css';
 @import './tied-pages.css';
+@import './windows.css';
 
 /* Note: This file is imported after tokens.css in the main layout
    to ensure design system tokens are available to all components */

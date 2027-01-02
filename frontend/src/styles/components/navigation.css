@@ -319,7 +319,7 @@ html {
   }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 768px), (max-height: 480px) {
   .main-nav { 
     top: 0.5rem; 
     left: 0.5rem; 
