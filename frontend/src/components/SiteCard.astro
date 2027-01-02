@@ -1,6 +1,7 @@
 ---
 /* SiteCard: one site in the library. The real picture first, then its name and one line.
    No score: an entry is here because a person chose it. */
+import { longDay } from '../lib/day';
 import VerifyBadge, { type VerifyState } from './VerifyBadge.astro';
 
 export interface SiteCardData {
@@ -36,7 +37,6 @@ const domain = (() => {
         return site.url.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
     }
 })();
-const longDay = (value: Date | string) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(value));
 const date = site.publishedAt instanceof Date ? site.publishedAt.toISOString().slice(0, 10) : String(site.publishedAt);
 ---
 

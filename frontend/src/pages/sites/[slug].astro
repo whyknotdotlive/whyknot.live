@@ -50,7 +50,7 @@ const title = site.tagline
     ? `${site.name}: ${site.tagline} | WhyKnot`
     : `${site.name} | WhyKnot`;
 const description = site.tagline ? `${site.name}: ${site.tagline}` : `${site.name} in the WhyKnot library.`;
-const published = formatDate(site.publishedAt);
+const published = new Date(site.publishedAt).toISOString().slice(0, 10);
 
 const faq = siteFaqPairs(site);
 const schema = siteSchemaGraph(site, origin);
@@ -89,7 +89,7 @@ const ogImageAlt = ogImage ? `${site.name} website preview on WhyKnot` : undefin
 
             <section aria-labelledby="profile-facts" style="margin-top: var(--space-16)">
                 <h2 id="profile-facts">What we know, and from whom</h2>
-                <div class="table-scroll">
+                <div class="table-scroll site-facts">
                     <table class="data-table">
                         <thead><tr><th scope="col">Fact</th><th scope="col">Value</th><th scope="col">Source</th></tr></thead>
                         <tbody>
@@ -129,7 +129,7 @@ const ogImageAlt = ogImage ? `${site.name} website preview on WhyKnot` : undefin
                             )}
                             <tr>
                                 <td>Added to library</td>
-                                <td><time datetime={published}>{published}</time></td>
+                                <td><time datetime={published}>{formatDate(published)}</time></td>
                                 <td><SourceLine source={editorialSource} timestamp={published} /></td>
                             </tr>
                         </tbody>

@@ -34,6 +34,7 @@ const { makerHandle, pollMs = 15000, initialState = 'unverified', initialDate, d
 </div>
 
 <script>
+    import { longDay } from '../lib/day';
     // Mirror of VerifyBadge META (6 states only — no new badge states per C4).
     const CLAIM_BADGES: Record<string, { svg: string; label: string }> = {
         verified: {
@@ -83,8 +84,7 @@ const { makerHandle, pollMs = 15000, initialState = 'unverified', initialDate, d
 
     function fmtDate(value: unknown): string | undefined {
         if (!value) return undefined;
-        const d = new Date(String(value));
-        return Number.isNaN(d.valueOf()) ? undefined : d.toISOString().slice(0, 10);
+        return longDay(String(value)) || undefined;
     }
 
     function isLocalhostOrigin(origin: string): boolean {

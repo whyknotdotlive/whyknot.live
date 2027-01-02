@@ -78,7 +78,7 @@ describe('readAtLabel', () => {
 
     it('shows the date when the read is from an earlier day', () => {
         // A build three days old must not read as today's number.
-        assert.strictEqual(readAtLabel('2026-12-01T09:15:00.000Z', now), 'Counted on 2026-12-01.')
+        assert.strictEqual(readAtLabel('2026-12-01T09:15:00.000Z', now), 'Counted on 1 December 2026.')
     })
 
     it('falls back to a plain sentence when the timestamp is missing or unparseable', () => {

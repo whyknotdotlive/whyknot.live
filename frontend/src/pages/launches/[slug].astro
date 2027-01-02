@@ -29,6 +29,7 @@ import {
 import { hasStory, launchFacts, plural } from '../../lib/launch-facts';
 import { validHttpsImageUrl } from '../../lib/og-meta';
 import { publicHttpUrl } from '../../lib/http-url';
+import { hostOf, picturesByHost } from '../../lib/hang';
 import { launchWeekContext } from '../../lib/launch-events';
 import { launchFaqPairs, launchSchemaGraph } from '../../lib/launch-schema';
 import { buildRankBadgeHtml } from '../../lib/embed-badges';
@@ -101,7 +102,7 @@ const ogImageAlt = ogImage ? `${launch.name} website preview on WhyKnot` : undef
                     <ScreenshotViewer
                         name={launch.name}
                         accent={site?.accent ?? 'blue'}
-                        desktopSrc={site?.screenshot ?? undefined}
+                        desktopSrc={site?.screenshot ?? picturesByHost(sites).get(hostOf(launch.url))}
                     />
                 </div>
                 <div class="launch-identity">

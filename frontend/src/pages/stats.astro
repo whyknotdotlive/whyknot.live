@@ -160,54 +160,8 @@ import BundleFallback from '../components/BundleFallback.astro';
 </script>
 
 <style>
-    /* Five figures: a 2-up grid on a phone, one row on a desktop. Every value is a token, so
-       light and dark come from the same block and no colour is invented here. */
-    .stats-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: var(--space-3);
-        margin-block: var(--space-4);
-    }
-
-    @media (min-width: 720px) {
-        .stats-grid {
-            /* Five cells, so the row does not divide evenly: the first cell keeps the extra width
-               and the view total reads as the newest figure, set apart by position, not colour. */
-            grid-template-columns: 1.2fr repeat(4, minmax(0, 1fr));
-        }
-    }
-
-    .stat-cell {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-1);
-        padding: var(--space-6) var(--space-5);
-        border-radius: var(--radius-lg);
-        background: var(--color-surface);
-        box-shadow: var(--shadow-sm);
-    }
-
-    /* The numbers are the one loud thing on the page. */
-    .stat-value {
-        font-family: var(--font-display);
-        font-size: var(--text-stat);
-        font-weight: 800;
-        letter-spacing: -0.06em;
-        line-height: 1;
-        color: var(--color-text);
-        font-variant-numeric: tabular-nums;
-    }
-
-    .stat-label {
-        font-size: var(--text-sm);
-        font-weight: 600;
-        color: var(--color-text);
-    }
-
-    .stat-note {
-        font-size: var(--text-sm);
-        color: var(--color-text-muted);
-    }
+    /* The list itself is drawn in tied-pages.css. */
+    .stats-grid { display: grid; }
 
     /* Bounded width wrapper for the shared ErrorState card on /stats. */
     .stats-error-wrap {

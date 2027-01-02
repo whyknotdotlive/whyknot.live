@@ -13,6 +13,7 @@ import {
 import { makersFromClaims } from './maker-index';
 import { loadSiteRows, mergeSiteRows, onceLogger } from './site-merge';
 import { slugify } from './slug';
+import { longDay } from './day';
 import newsletterSeed from '../content/newsletter.json';
 
 export { domainClaimState } from './domain-claim';
@@ -270,8 +271,7 @@ export function collectionsForSite(collections: FlatCollection[], slug: string):
 }
 
 export function formatDate(value: Date | string): string {
-    const date = value instanceof Date ? value : new Date(value);
-    return date.toISOString().slice(0, 10);
+    return longDay(value);
 }
 
 // P1 launch-events thin wrappers (pure logic lives in ./launch-events, Astro-free).

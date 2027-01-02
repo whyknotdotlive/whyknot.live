@@ -5,7 +5,12 @@
 
 /* ---------- ground and type ---------- */
 html { background: var(--color-bg); }
-body { background: var(--stage) no-repeat, var(--color-bg); overflow-x: clip; }
+/* Both: on body alone the browser hands the rule to the window, which then still grows sideways. */
+html, body { overflow-x: clip; }
+/* A container inside the page's own container adds no second margin: every page starts at the same edge. */
+.content-container .container { padding-inline: 0; }
+.form-group { padding-inline: 0; }
+body { background: var(--stage) no-repeat, var(--color-bg); }
 h1, h2, h3, h4, .section-title {
   font-family: var(--font-display);
   font-weight: 700;

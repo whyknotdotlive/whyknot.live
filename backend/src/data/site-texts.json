@@ -5,7 +5,7 @@
   "home.yours": { "where": "Home, the last invitation", "max": 50, "text": "Made something? Tie it on." },
   "home.yours.line": { "where": "Home, under the last invitation", "max": 120, "text": "Free to launch. No badge to wear, no votes to buy." },
   "week.line": { "where": "This week, after the dates", "max": 80, "text": "The more votes, the lower it hangs." },
-  "library.search": { "where": "Library, inside the search field", "max": 50, "text": "What are you in the mood for?" },
+  "library.search": { "where": "Library, inside the search field", "max": 50, "text": "What are you after?" },
   "submit.title": { "where": "Submit, heading", "max": 30, "text": "Tie it on" },
   "submit.line": { "where": "Submit, under the heading", "max": 120, "text": "Three short steps, free. A person reads it before it hangs." },
   "sponsor.title": { "where": "Sponsor, heading", "max": 60, "text": "Hang beside the best of the week" },

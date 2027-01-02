@@ -5,6 +5,8 @@
  * Rule 7 of Jay's taste core: numbers are set in mono and shown as real figures, not rounded into
  * a claim they cannot support. So there is no "1.2k" here — a count is exact or it is nothing.
  */
+import { longDay } from './day'
+
 
 /**
  * Format a count for display.
@@ -57,5 +59,5 @@ export function readAtLabel(readAt: string | undefined, now: Date = new Date()):
 
     // A full timestamp only when it is not today: "counted at 14:03" on a three-day-old build
     // would read as today's number.
-    return sameDay ? 'Counted today.' : `Counted on ${when.toISOString().slice(0, 10)}.`
+    return sameDay ? 'Counted today.' : `Counted on ${longDay(when)}.`
 }
