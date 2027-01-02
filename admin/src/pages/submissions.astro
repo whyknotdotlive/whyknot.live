@@ -105,6 +105,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
 
     type SubmissionRow = {
       offer?: { text: string; code: string; until: string } | null;
+      updatedAt?: string;
       againOf?: string;
       changed?: string;
       slug: string;
@@ -556,7 +557,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
       if (!authenticated) return;
       hideNotice();
       try {
-        const body: { decision: Decision; reason?: string } = { decision };
+        const body: { decision: Decision; reason?: string; seen?: string } = { decision, ...(sub.updatedAt ? { seen: sub.updatedAt } : {}) };
         if (reason) body.reason = reason;
         const response = await window.adminAPI.fetch(`/admin/submissions/${encodeURIComponent(sub.slug)}`, {
           method: 'POST',
@@ -572,7 +573,9 @@ import AdminLayout from '../layouts/AdminLayout.astro';
       } catch (error) {
         console.error('Submission decision failed:', error);
         const taken = error instanceof Error && error.message === 'address_taken';
-        showNotice(taken ? 'Somebody else has sent in this address since. Nothing changed.' : 'Unable to save the decision. Nothing changed. Please try again.', 'error');
+        const changed = error instanceof Error && error.message === 'changed_meanwhile';
+        if (changed) await loadSubmissions(currentPage);
+        showNotice(changed ? 'The maker changed it while you were reading. Here is how it stands now; look again, then decide.' : taken ? 'Somebody else has sent in this address since. Nothing changed.' : 'Unable to save the decision. Nothing changed. Please try again.', 'error');
         setReasonBusy(false);
         activeReason?.input.focus();
       }

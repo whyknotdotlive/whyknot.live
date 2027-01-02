@@ -24,6 +24,9 @@ describe('API method handling', () => {
             assert.strictEqual((await app.request('/api/does-not-exist')).status, 404)
             assert.strictEqual((await app.request('/api/submissions/fixture', { method: 'DELETE' })).status, 405)
             assert.strictEqual((await app.request('/api/payments/config')).status, 200)
+            // A picture is far above the 16 KB other routes take; it must be refused for the sign-in, not for its size.
+            const picture = await app.request('/api/submissions/fixture/pictures', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jpeg: 'A'.repeat(100_000) }) })
+            assert.strictEqual(picture.status, 401)
             const preflight = await app.request('/api/submit', {
                 method: 'OPTIONS',
                 headers: { Origin: 'https://www.whyknot.live', 'Access-Control-Request-Method': 'POST' },

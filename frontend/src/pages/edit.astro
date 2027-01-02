@@ -223,7 +223,7 @@ const description = 'Correct your listing before it reaches review. Use the brow
                 if (at) at.value = value ?? '';
             }
             const pictures = document.querySelector<HTMLElement>('[data-edit-pictures]');
-            if (pictures) { pictures.hidden = false; void bootPictures(pictures, slug, token); }
+            if (pictures) { pictures.hidden = false; void bootPictures(pictures, slug, token, data.status === 'changes_requested'); }
             if (name) name.value = data.name ?? '';
             if (tagline) tagline.value = data.tagline ?? '';
             if (topics) topics.value = Array.isArray(data.topics) ? data.topics.join(', ') : '';

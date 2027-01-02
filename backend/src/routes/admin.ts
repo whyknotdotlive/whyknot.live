@@ -1,3 +1,4 @@
+import crypto from 'node:crypto'
 import { deliver, type OutboxDb } from '../utils/outbox'
 import { Hono, type Context, type Env, type Next } from 'hono'
 import { z } from 'zod'
@@ -211,7 +212,10 @@ export function createAdminRouter(deps: AdminDeps = {}): Hono {
   /** Our answer to the maker. Never throws: the decision is already stored. */
   async function tellMaker(db: NoticeDb, launch: Record<string, unknown>, status: string, reason: string | null, at: Date): Promise<string> {
     try {
-      const key = `decision:${String(launch.slug)}:${status}:${at.toISOString()}`
+      // The same decision on the same words is one decision, however often the button was pressed.
+      const words = crypto.createHash('sha256').update(reason ?? '').digest('hex').slice(0, 12)
+      const version = launch.updatedAt instanceof Date ? launch.updatedAt.toISOString() : ''
+      const key = `decision:${String(launch.slug)}:${String(launch.status)}>${status}:${version}:${words}`
       return await notify(db, await makerOf(db, launch), key, null, () => decisionLetter(launch, status, reason), { now: at, secret: '', send: deps.sendLetter })
     } catch (err) {
       apiLogger.error('Decision mail failed', { error: err instanceof Error ? err.message : 'Unknown error' })
@@ -538,7 +542,7 @@ export function createAdminRouter(deps: AdminDeps = {}): Hono {
   router.post('/admin/submissions/:slug', verifyAdminToken, async (c) => {
     const db = await resolveDb()
     try {
-      const parsed = z.object({ decision: z.enum(['approved', 'changes_requested', 'rejected']), reason: z.string().max(500).optional() }).safeParse(await c.req.json().catch(() => null))
+      const parsed = z.object({ decision: z.enum(['approved', 'changes_requested', 'rejected']), reason: z.string().max(500).optional(), seen: z.string().datetime().optional() }).safeParse(await c.req.json().catch(() => null))
       if (!parsed.success) return c.json({ error: 'invalid_request' }, 400)
       const status = parsed.data.decision === 'approved' ? 'approved' : parsed.data.decision === 'rejected' ? 'rejected' : 'changes_requested'
       const at = now()
@@ -559,16 +563,21 @@ export function createAdminRouter(deps: AdminDeps = {}): Hono {
           movedSlot = nextMonday(future ? storedAt : at).toISOString().slice(0, 10)
         }
       }
+      // An offer runs from the launch day, so it moves with it.
+      const offer = before?.offer as { until?: unknown } | null | undefined
+      const movedOffer = movedSlot && validStoredDay && typeof offer?.until === 'string'
+        ? { ...offer, until: new Date(Date.parse(offer.until) + Date.parse(movedSlot) - storedAt.valueOf()).toISOString().slice(0, 10) }
+        : undefined
       // A pitch that gave its address up (rejected, or replaced by its owner) must take it back to
       // live again; when somebody else has it by now, the unique index refuses and nothing changes.
       // The write matches the row exactly as read here (status and address), so a review that waited
       // while the owner replaced the pitch, or another review landed, changes nothing (M35).
       const takesBack = status !== 'rejected' && typeof row?.releasedUrl === 'string' && row.urlNormalized !== row.releasedUrl ? row.releasedUrl : null
       const res = await db.collection('submissions').updateOne(
-        { slug: c.req.param('slug'), ...(row && status !== 'rejected' ? { status: row.status, urlNormalized: row.urlNormalized ?? { $exists: false } } : {}), ...(movedSlot && !row?.votes ? { votes: { $in: [null, 0] } } : {}) },
+        { slug: c.req.param('slug'), ...(row && status !== 'rejected' ? { status: row.status, urlNormalized: row.urlNormalized ?? { $exists: false } } : {}), ...(parsed.data.seen ? { updatedAt: new Date(parsed.data.seen) } : {}), ...(movedSlot && !row?.votes ? { votes: { $in: [null, 0] } } : {}) },
         {
           $set: {
-            status, reviewReason: parsed.data.reason ?? null, reviewedAt: at, ...(movedSlot ? { slotDate: movedSlot } : {}),
+            status, reviewReason: parsed.data.reason ?? null, reviewedAt: at, ...(movedSlot ? { slotDate: movedSlot } : {}), ...(movedOffer ? { offer: movedOffer } : {}),
             ...(takesBack ? { urlNormalized: takesBack } : {}),
           },
           ...(takesBack ? { $unset: { releasedUrl: '' } } : {}),

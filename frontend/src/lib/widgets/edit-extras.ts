@@ -1,6 +1,7 @@
 /** The maker's side of a launch: pictures before it is read, and news, a new launch and the live counter after. */
 import { getApiBaseUrl } from '../api-base'
 import { ask, sayTrouble, type Answer } from '../ask'
+import { saveMakerSession } from '../maker-session'
 
 export const PICTURE_WIDTH = 1280
 const PICTURES_MAX = 4
@@ -27,7 +28,9 @@ async function asJpeg(file: File): Promise<string | null> {
     return null
 }
 
-export async function bootPictures(box: HTMLElement, slug: string, token: string): Promise<void> {
+/** `back`: a person asked for a change, so nothing returns to them before Save is pressed. */
+export async function bootPictures(box: HTMLElement, slug: string, token: string, back = false): Promise<void> {
+    const then = back ? ' Press Save changes to send it back to us.' : ''
     const path = `/api/submissions/${encodeURIComponent(slug)}/pictures`
     const list = box.querySelector('ul')!
     const input = box.querySelector<HTMLInputElement>('input[type=file]')!
@@ -48,7 +51,7 @@ export async function bootPictures(box: HTMLElement, slug: string, token: string
             out.disabled = false
             if (answer.kind !== 'ok') { told.textContent = sayTrouble(answer, 'The picture is still there.'); return }
             item.remove()
-            told.textContent = 'Taken out.'
+            told.textContent = `Taken out.${then}`
             count()
             input.focus()
         })
@@ -72,7 +75,7 @@ export async function bootPictures(box: HTMLElement, slug: string, token: string
                 return
             }
             add(answer.data.id, jpeg)
-            told.textContent = 'Added.'
+            told.textContent = `Added.${then}`
         }
     })
 }
@@ -112,7 +115,12 @@ export function bootAfter(box: HTMLElement, launch: { slug: string; name: string
     const slug = encodeURIComponent(launch.slug)
     wire('news', (body) => ask(`/api/launches/${slug}/comments`, { method: 'POST', body: { body, news: true }, token }), 'It stands on your launch now.',
         (answer) => (answer.kind === 'refused' ? NEWS_NO[answer.error] : undefined) ?? sayTrouble(answer, 'Your words are still here.'))
-    wire('again', (changed) => ask(`/api/submissions/${slug}/again`, { method: 'POST', body: { changed }, token }), 'Sent. A person reads it first, and it waits on your page.', againTrouble)
+    wire('again', async (changed) => {
+        const answer = await ask<{ slug: string; editToken?: string }>(`/api/submissions/${slug}/again`, { method: 'POST', body: { changed }, token })
+        // This browser can open and change the new launch, also without an account.
+        if (answer.kind === 'ok' && answer.data.editToken) saveMakerSession(answer.data.slug, answer.data.editToken)
+        return answer
+    }, 'Sent. A person reads it first, and it waits on your page.', againTrouble)
 
     const code = box.querySelector('[data-counter-code]')!
     const picture = box.querySelector<HTMLImageElement>('[data-counter-picture]')!

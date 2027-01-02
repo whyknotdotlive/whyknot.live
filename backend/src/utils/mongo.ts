@@ -192,6 +192,9 @@ export const INDEX_SPECS: readonly IndexSpec[] = [
     { collection: 'notices', keys: { expiresAt: 1 }, options: { expireAfterSeconds: 0, background: true }, required: false },
     { collection: 'launch_pictures', keys: { pictureId: 1 }, options: unique, required: false },
     { collection: 'launch_pictures', keys: { slug: 1, createdAt: 1 }, options: { background: true }, required: false },
+    { collection: 'comments', keys: { newsKey: 1 }, options: {
+        ...unique, partialFilterExpression: { newsKey: { $exists: true } }
+    }, required: false },
     { collection: 'comment_reports', keys: { commentId: 1, reporterHandle: 1 }, options: unique, required: true },
 ]
 

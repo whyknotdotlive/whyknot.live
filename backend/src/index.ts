@@ -107,6 +107,9 @@ app.use('/api/*', methodNotAllowed({
 // Global rate limiting for API routes
 app.use('/api/*', rateLimitMiddleware())
 
+// First, because they take pictures: routers below put a 16 KB limit on everything mounted after them.
+app.route('/api', launchExtrasRouter)
+app.route('/api', adminLibraryRouter)
 app.route('/api', waitlistRouter)
 app.route('/api', adminRouter)
 app.route('/api', paymentsRouter)
@@ -134,10 +137,8 @@ app.route('/api', watchesRouter)
 app.route('/api', makerAuthRouter)
 app.route('/api', meRouter)
 app.route('/api', savesRouter)
-app.route('/api', launchExtrasRouter)
 app.route('/api', entriesRouter)
 app.route('/api', mailRouter)
-app.route('/api', adminLibraryRouter)
 app.route('/api', adminTextsRouter)
 
 // The public host forwards new launches and library entries here; see routes/live-pages.ts.

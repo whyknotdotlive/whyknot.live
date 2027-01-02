@@ -14,6 +14,7 @@ import { validateEnv } from '../utils/env'
 import { apiLogger } from '../utils/logger'
 import { COMMENTS_COLLECTION, isPublishedComment } from '../utils/comments'
 import { liveCounterSvg } from '../utils/live-counter'
+import { signMakerSession } from '../utils/maker-session'
 import { createLiveData, weekOf, type LiveDb } from '../utils/live-data'
 import { cleanWords } from '../utils/site-texts'
 import { nextMonday, voteState, voteWindow } from '../utils/vote-rules'
@@ -36,6 +37,7 @@ export interface ExtrasDb {
         findOne(filter: Row): Promise<Row | null>
         countDocuments(filter: Row): Promise<number>
         insertOne(doc: Row): Promise<unknown>
+        updateOne(filter: Row, update: Row): Promise<{ matchedCount?: number }>
         deleteOne(filter: Row): Promise<unknown>
     }
 }
@@ -79,6 +81,9 @@ export function createLaunchExtrasRouter(deps: ExtrasDeps = {}): Hono {
         if (!launch || !(await mayChange(db as unknown as SubmitDb, token, resolveSecret(), launch))) return c.json({ ok: false, error: 'not_found' }, 404)
         return { db, launch }
     }
+    /** Marks the launch as changed while it still waits. An approval of what stood there before is then refused. */
+    const touch = async (db: ExtrasDb, slug: string) =>
+        (await db.collection('submissions').updateOne({ slug, status: { $in: ['queued', 'changes_requested'] } }, { $set: { updatedAt: now() } })).matchedCount === 1
     const waits = (launch: Row) => launch.status === 'queued' || launch.status === 'changes_requested'
 
     router.get('/launches/:slug/more', async (c) => {
@@ -142,6 +147,7 @@ export function createLaunchExtrasRouter(deps: ExtrasDeps = {}): Hono {
             const pictures = mine.db.collection(LAUNCH_PICTURES_COLLECTION)
             const slug = slugOf(c)
             if (await pictures.countDocuments({ slug }) >= PICTURES_MAX) return c.json({ ok: false, error: 'enough' }, 409)
+            if (!(await touch(mine.db, slug))) return c.json({ ok: false, error: 'locked' }, 409)
             const pictureId = crypto.randomBytes(12).toString('hex')
             await pictures.insertOne({ pictureId, slug, jpeg: parsed.data.jpeg, createdAt: now() })
             // Two at once could both have counted three: the one too many goes again.
@@ -158,6 +164,7 @@ export function createLaunchExtrasRouter(deps: ExtrasDeps = {}): Hono {
             const mine = await own(c)
             if (mine instanceof Response) return mine
             if (!waits(mine.launch)) return c.json({ ok: false, error: 'locked' }, 409)
+            if (!(await touch(mine.db, slugOf(c)))) return c.json({ ok: false, error: 'locked' }, 409)
             await mine.db.collection(LAUNCH_PICTURES_COLLECTION).deleteOne({ slug: slugOf(c), pictureId: c.req.param('id') })
             return c.json({ ok: true })
         } catch (error) { return failed(c, 'taking a picture out', error) }
@@ -189,7 +196,9 @@ export function createLaunchExtrasRouter(deps: ExtrasDeps = {}): Hono {
                     againOf: launch.slug, firstLaunch: first, changed: parsed.data.changed,
                     status: 'queued', slotDate: nextMonday(at).toISOString().slice(0, 10), createdAt: at, updatedAt: at,
                 })
-                return c.json({ ok: true, slug }, 201)
+                // Without an account this key is the only way to see and change it.
+                const editToken = await signMakerSession({ slug, makerHandle: String(launch.makerHandle) }, resolveSecret())
+                return c.json({ ok: true, slug, editToken }, 201)
             }
             return c.json({ ok: false, error: 'enough' }, 409)
         } catch (error) {

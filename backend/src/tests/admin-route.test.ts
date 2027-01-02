@@ -778,7 +778,7 @@ describe('GET /admin/submissions and POST /admin/submissions/:slug', () => {
                 body: JSON.stringify({ decision: 'changes_requested', reason: 'Add screenshots' }),
             })
             assert.equal(changes.status, 200)
-            assert.deepEqual(await changes.json(), { ok: true, status: 'changes_requested' })
+            assert.deepEqual(await changes.json(), { ok: true, status: 'changes_requested', mail: 'nobody' })
             assert.equal(db.collections.submissions[0].status, 'changes_requested')
             assert.equal(db.collections.submissions[0].reviewReason, 'Add screenshots')
             assert.deepEqual(db.collections.submissions[0].reviewedAt, FIXED_NOW)

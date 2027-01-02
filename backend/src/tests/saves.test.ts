@@ -46,6 +46,8 @@ describe('an own list', () => {
         assert.equal((await t.ask('PUT', '/me/saves/thing/x', 'asha')).status, 400)
         assert.equal((await t.ask('PUT', '/me/saves/site/%3Cb%3E', 'asha')).status, 400)
         assert.equal(saveTarget('maker', '@Nina'), 'nina')
+        assert.equal(saveTarget('maker', '_nina'), '_nina')
+        assert.equal(saveTarget('site', '_nina'), null)
     })
 })
 

@@ -267,7 +267,13 @@ export function createCommentsRouter(deps: CommentsDeps = {}): Hono {
             })
             if (!doc) return c.json({ error: 'invalid_request' }, 400)
 
-            const result = await db.collection(COMMENTS_COLLECTION).insertOne({ ...doc, ...(news ? { news: true } : {}) })
+            const result = await db.collection(COMMENTS_COLLECTION).insertOne({ ...doc, ...(news ? { news: true, newsKey: `${slug}:${doc.createdAt.toISOString().slice(0, 10)}` } : {}) })
+                .catch((err: unknown) => {
+                    // Two at once: the fence on the day lets one through.
+                    if (news && typeof err === 'object' && err !== null && (err as { code?: unknown }).code === 11000) return null
+                    throw err
+                })
+            if (!result) return c.json({ error: 'one_a_day' }, 429)
             const insertedId = result.insertedId === undefined ? '' : String(result.insertedId)
             if (!insertedId) {
                 // Never answer with a comment that has no id: the page would render it and then
@@ -295,7 +301,7 @@ export function createCommentsRouter(deps: CommentsDeps = {}): Hono {
                 const at = now()
                 await makerOf(db as unknown as NoticeDb, launch)
                     .then((makerId) => notify(db as unknown as NoticeDb, makerId, questionKey(slug, at), 'questions',
-                        (stopUrl) => questionLetter(launch, session.makerHandle, doc.body, stopUrl), { now: at, secret: resolveSecret(), send: deps.sendLetter }))
+                        (stopUrl) => questionLetter(launch, session.makerHandle, doc.body, stopUrl), { now: at, secret: resolveSecret(), send: deps.sendLetter }, { commentId: doc.commentId }))
                     .catch((err: unknown) => apiLogger.error('Question mail failed', { error: err instanceof Error ? err.message : 'Unknown error' }))
             }
 

@@ -30,6 +30,7 @@ export async function initLaunchExtras(root: ParentNode = document): Promise<voi
             const copy = box.querySelector<HTMLButtonElement>('[data-offer-code]')!
             copy.hidden = !offer.code
             copy.textContent = offer.code
+            copy.setAttribute('aria-label', `Copy the code ${offer.code}`)
             copy.addEventListener('click', () => void navigator.clipboard.writeText(offer.code)
                 .then(() => text('offer-said', 'Copied.'), () => text('offer-said', 'Select the code and copy it by hand.')))
             part('offer').hidden = false

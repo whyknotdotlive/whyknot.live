@@ -30,8 +30,8 @@ export const claimStartCaps = () => ({
 /** Emails a stranger can cause to one address each day, per kind of email. */
 export const inboxMailCap = () => setting('MAIL_PER_INBOX_PER_DAY', 3)
 
-/** Reminders and questions together. With sign-in (60) and claims (30) the plan's 100 a day are full. */
-export const noticeMailCap = () => setting('NOTICE_MAIL_OVERALL_PER_DAY', 10)
+/** With sign-in (60) and claims (30) these fill the plan's 100 a day. Apart, so neither can use up the other. */
+export const noticeMailCaps = () => ({ openings: setting('NOTICE_OPENINGS_PER_DAY', 7), questions: setting('NOTICE_QUESTIONS_PER_DAY', 3) })
 
 export const DAY_MS = 24 * 60 * 60 * 1000
 

@@ -14,5 +14,6 @@ export const isSaveKind = (value: unknown): value is SaveKind => SAVE_KINDS.incl
 /** The one way a thing is written down, or null when it cannot be one of ours. */
 export function saveTarget(kind: SaveKind, raw: string): string | null {
     const target = kind === 'maker' ? makerHandleKey(raw.trim().replace(/^@/, '')) : raw.trim().toLowerCase()
-    return /^[a-z0-9][a-z0-9._-]{0,119}$/.test(target) ? target : null
+    // A maker's name may begin with a line; an address or a launch never does.
+    return (kind === 'maker' ? /^[a-z0-9_-]{1,64}$/ : /^[a-z0-9][a-z0-9._-]{0,119}$/).test(target) ? target : null
 }

@@ -75,6 +75,7 @@ export async function exportAccount(db: AccountDb, account: Account, now: Date):
         all('waitlist', { email: account.email }), all('newsletter_subscribers', { email: account.email }),
         all('saves', { makerId: account.makerId }),
     ])
+    const pictures = (await Promise.all(launches.map((row) => all('launch_pictures', { slug: row.slug })))).flat()
     return {
         madeAt: now.toISOString(),
         account: { handle: account.handle, email: account.email, since: maker?.createdAt ?? null },
@@ -86,6 +87,8 @@ export async function exportAccount(db: AccountDb, account: Account, now: Date):
         claims: claims.map((row) => ({ domain: row.domain, status: row.status, method: row.method, at: row.createdAt })),
         watches: watches.map((row) => ({ site: row.slug, alerts: row.alerts })),
         saved: saves.map((row) => ({ kind: row.kind, what: row.target, at: row.createdAt })),
+        pictures: pictures.map((row) => ({ launch: row.slug, jpeg: row.jpeg, at: row.createdAt })),
+        mailsSwitchedOff: maker?.mutedMail ?? [],
         letters: { loop: loop.length > 0, newsletter: letter.map((row) => row.status)[0] ?? null },
         notHere: 'Payments and letters you wrote to us are kept apart. Write to us for a copy.',
     }
@@ -134,12 +137,12 @@ export async function deleteAccount(db: AccountDb, account: Account, now: Date):
     await each('submissions', ownListings(account), async (row, at) => {
         await drop('launch_pictures', { slug: row.slug })
         return row.status === 'approved'
-            ? db.collection('submissions').updateOne(at, { $set: { makerHandle: FORMER_MAKER, story: '', handleUnproven: true }, $unset: { submittedBy: '', offer: '' } })
+            ? db.collection('submissions').updateOne(at, { $set: { makerHandle: FORMER_MAKER, story: '', handleUnproven: true }, $unset: { submittedBy: '', offer: '', changed: '' } })
             : db.collection('submissions').deleteOne(at)
     })
 
     await each(COMMENTS_COLLECTION, written, (_row, at) => db.collection(COMMENTS_COLLECTION).updateOne(at, {
-        $set: { body: DELETED_TEXT, authorName: 'Someone' }, $unset: { authorHandle: '', authorMakerId: '' },
+        $set: { body: DELETED_TEXT, authorName: 'Someone' }, $unset: { authorHandle: '', authorMakerId: '', news: '', newsKey: '' },
     }))
     await each(COMMENT_REPORTS_COLLECTION, { reporterHandle: key }, (_row, at) =>
         db.collection(COMMENT_REPORTS_COLLECTION).updateOne(at, { $set: { reporterHandle: nobody() } }))

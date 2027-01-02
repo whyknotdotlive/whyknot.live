@@ -29,6 +29,7 @@ describe('pictures a maker adds', () => {
         assert.equal((await t.call('POST', '/submissions/little/pictures', { jpeg: Buffer.alloc(120, 1).toString('base64') })).status, 400)
         for (let i = 0; i < 4; i += 1) assert.equal((await t.call('POST', '/submissions/little/pictures', { jpeg: JPEG })).status, 201)
         assert.equal((await t.call('POST', '/submissions/little/pictures', { jpeg: JPEG })).status, 409)
+        assert.ok(t.db.stores.submissions[0].updatedAt, 'the launch is marked as changed, so an older look cannot approve it')
         const id = String(t.db.stores.launch_pictures[0].pictureId)
         assert.equal((await t.call('GET', `/launches/little/pictures/${id}`)).status, 404, 'nobody has read it yet')
         t.db.stores.submissions[0].status = 'approved'
@@ -54,7 +55,9 @@ describe('launching again', () => {
         assert.deepEqual([(await early.call('POST', '/submissions/little/again', words)).body], [{ ok: false, error: 'too_soon', from: '2026-12-11' }])
         const t = await setup([launch({ status: 'approved' })])
         assert.equal((await t.call('POST', '/submissions/little/again', { changed: 'new' })).status, 400)
-        assert.deepEqual((await t.call('POST', '/submissions/little/again', words)).body, { ok: true, slug: 'little-again-2' })
+        const sent = (await t.call('POST', '/submissions/little/again', words)).body as Row
+        assert.equal(sent.slug, 'little-again-2')
+        assert.equal((await t.call('GET', '/submissions/little-again-2/pictures', undefined, String(sent.editToken))).status, 200, 'its own key opens it')
         const next = t.db.stores.submissions[1]
         assert.deepEqual([next.status, next.slotDate, next.againOf, next.votes], ['queued', '2027-01-11', 'little', undefined])
         assert.equal((await t.call('POST', '/submissions/little/again', words)).status, 409)

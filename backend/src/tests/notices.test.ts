@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { decisionLetter, makerOf, notify, questionKey, readStopToken, sendOpenings, stopToken, type Letter, type NoticeDb } from '../utils/notices'
+import { decisionLetter, makerOf, notify, questionKey, readStopToken, sendOpenings, sendWaitingQuestions, stopToken, type Letter, type NoticeDb } from '../utils/notices'
 import { fakeDb } from './fake-db'
 
 type Row = Record<string, unknown>
@@ -25,14 +25,38 @@ async function setup(stores: Record<string, Row[]> = {}) {
 const plain = (): Letter => ({ subject: 's', lines: ['l'], links: [] })
 
 describe('mails somebody waits for', () => {
+    const later = (minutes: number) => new Date(NOW.valueOf() + minutes * 60_000)
+
     it('sends each one once, and again only when it did not go out', async () => {
         const t = await setup()
         t.breakMail(true)
         assert.equal(await notify(t.db, 'm1', 'k', null, plain, t.deps), 'failed')
         t.breakMail(false)
-        assert.equal(await notify(t.db, 'm1', 'k', null, plain, t.deps), 'sent')
-        assert.equal(await notify(t.db, 'm1', 'k', null, plain, t.deps), 'already')
+        assert.equal(await notify(t.db, 'm1', 'k', null, plain, t.deps), 'already', 'not at once')
+        assert.equal(await notify(t.db, 'm1', 'k', null, plain, { ...t.deps, now: later(11) }), 'sent')
+        assert.equal(await notify(t.db, 'm1', 'k', null, plain, { ...t.deps, now: later(60) }), 'already')
         assert.deepEqual(t.sent.map((one) => one.to), ['nina@little.garden'])
+    })
+
+    it('goes on after a restart in the middle, gives up after three, and a retry takes no second place', async () => {
+        const t = await setup({ notices: [{ key: 'cut', makerId: 'm1', kind: 'openings', at: NOW, tries: 0, lockedUntil: later(10) }] })
+        assert.equal(await notify(t.db, 'm1', 'cut', 'openings', plain, { ...t.deps, now: later(5) }), 'already')
+        assert.equal(await notify(t.db, 'm1', 'cut', 'openings', plain, { ...t.deps, now: later(11) }), 'sent')
+        t.breakMail(true)
+        for (const minutes of [0, 11, 22]) assert.equal(await notify(t.db, 'm2', 'bad', 'openings', plain, { ...t.deps, now: later(minutes) }), 'failed')
+        assert.equal(await notify(t.db, 'm2', 'bad', 'openings', plain, { ...t.deps, now: later(33) }), 'already')
+        assert.deepEqual((t.stores.maker_mail_slots[0].held as string[]).length, 2)
+    })
+
+    it('a question that did not fit today is written tomorrow, unless it was hidden', async () => {
+        const t = await setup({ submissions: [{ slug: 'a', name: 'A', status: 'approved' }], comments: [
+            { commentId: 'c1', slug: 'a', authorHandle: 'ben', authorName: 'ben', body: 'How?' }, { commentId: 'c2', slug: 'a', authorHandle: 'ben', authorName: 'ben', body: 'Rude.', status: 'hidden' },
+        ], notices: [
+            { key: 'q1', makerId: 'm1', kind: 'questions', commentId: 'c1', at: NOW, tries: 0, lockedUntil: NOW, waiting: true }, { key: 'q2', makerId: 'm1', kind: 'questions', commentId: 'c2', at: NOW, tries: 0, lockedUntil: NOW, waiting: true },
+        ] })
+        assert.equal(await sendWaitingQuestions(t.db, { ...t.deps, now: later(60) }), 1)
+        assert.match(t.sent[0].letter.lines.join(' '), /How\?/)
+        assert.equal(await sendWaitingQuestions(t.db, { ...t.deps, now: later(120) }), 0)
     })
 
     it('writes to nobody without an account, to no deleted one, and not against a wish', async () => {
@@ -91,10 +115,10 @@ describe('the mail that says a launch is open', () => {
     it('keeps the rest for a later run when the day\'s share is used up', async () => {
         const t = await setup({ submissions: launches(), saves: [{ makerId: 'm1', kind: 'launch', target: 'a' }, { makerId: 'm2', kind: 'launch', target: 'a' }] })
         await (t.db.collection('maker_mail_slots') as unknown as { createIndex(keys: Row, options: Row): Promise<void> }).createIndex({ key: 1 }, { unique: true })
-        process.env.NOTICE_MAIL_OVERALL_PER_DAY = '1'
+        process.env.NOTICE_OPENINGS_PER_DAY = '1'
         try {
             assert.deepEqual(await sendOpenings(t.db, t.deps), { sent: 1, left: true })
             assert.deepEqual(await sendOpenings(t.db, { ...t.deps, now: new Date('2027-01-06T09:00:00Z') }), { sent: 1, left: false })
-        } finally { delete process.env.NOTICE_MAIL_OVERALL_PER_DAY }
+        } finally { delete process.env.NOTICE_OPENINGS_PER_DAY }
     })
 })

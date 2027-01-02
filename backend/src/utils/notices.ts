@@ -1,13 +1,15 @@
 /**
  * Mails somebody waits for: our answer on a launch, a question to its maker, and the launches a
- * person asked to hear about. Each is sent once: its key is taken in the database before sending,
- * and given back when the mail did not go out.
+ * person asked to hear about. Each has one row in the database, taken before sending and marked
+ * after. A row that was taken but never marked is free again after ten minutes, so a restart in the
+ * middle loses nothing, and the provider refuses a second letter with the same key.
  */
 import crypto from 'node:crypto'
 import { getSiteBase, sendNewsletterEmail, type NewsletterEmailResult } from './email'
 import { FORMER_MAKER } from './account-data'
+import { COMMENTS_COLLECTION, isPublishedComment } from './comments'
 import { MAKERS_COLLECTION, makerHandleKey } from './maker-handle'
-import { noticeMailCap, withinDailyCaps } from './maker-limits'
+import { noticeMailCaps, reservePlace } from './maker-limits'
 import { SAVES_COLLECTION } from './saves'
 import { voteWindow } from './vote-rules'
 
@@ -22,8 +24,7 @@ export interface NoticeDb {
         find(filter: Row): { toArray(): Promise<Row[]> }
         findOne(filter: Row): Promise<Row | null>
         insertOne(doc: Row): Promise<unknown>
-        updateOne(filter: Row, update: Row, options?: { upsert: boolean }): Promise<unknown>
-        deleteOne(filter: Row): Promise<unknown>
+        updateOne(filter: Row, update: Row, options?: { upsert: boolean }): Promise<{ matchedCount?: number }>
     }
 }
 export interface Letter { subject: string; lines: string[]; links: Array<{ label: string; url: string }>; stop?: { label: string; url: string } }
@@ -56,30 +57,45 @@ const duplicate = (error: unknown) => typeof error === 'object' && error !== nul
 export interface NoticeDeps { now: Date; secret: string; send?: SendLetter }
 /** later: today's share of mail is used up, so the same notice may be tried again. */
 export type NoticeResult = 'sent' | 'already' | 'nobody' | 'off' | 'later' | 'failed'
+const LOCK_MS = 10 * 60_000
+const TRIES_MAX = 3
 
+/** Takes the notice for ten minutes, or says that it is done, given up, or in other hands. */
+async function takeNotice(db: NoticeDb, key: string, row: Row, now: Date): Promise<boolean> {
+    const notices = db.collection(NOTICES_COLLECTION)
+    const lockedUntil = new Date(now.valueOf() + LOCK_MS)
+    try {
+        await notices.insertOne({ ...row, key, at: now, tries: 0, lockedUntil, expiresAt: new Date(now.valueOf() + 90 * 86_400_000) })
+        return true
+    } catch (error) {
+        if (!duplicate(error)) throw error
+    }
+    const again = await notices.updateOne({ key, sentAt: { $exists: false }, tries: { $lt: TRIES_MAX }, lockedUntil: { $lte: now } }, { $set: { lockedUntil } })
+    return again.matchedCount === 1
+}
+
+/** `about` is kept on the row, so a notice that has to wait can be written again later. */
 export async function notify(
-    db: NoticeDb, makerId: unknown, key: string, kind: Mutable | null, letter: (stopUrl: string) => Letter, deps: NoticeDeps,
+    db: NoticeDb, makerId: unknown, key: string, kind: Mutable | null, letter: (stopUrl: string) => Letter, deps: NoticeDeps, about: Row = {},
 ): Promise<NoticeResult> {
     if (typeof makerId !== 'string' || !makerId) return 'nobody'
     const maker = await db.collection(MAKERS_COLLECTION).findOne({ makerId })
     if (!maker || maker.gone === true || typeof maker.email !== 'string' || !maker.email.includes('@')) return 'nobody'
     if (kind && Array.isArray(maker.mutedMail) && maker.mutedMail.includes(kind)) return 'off'
+    if (!(await takeNotice(db, key, { ...about, makerId, kind: kind ?? 'decision' }, deps.now))) return 'already'
     const notices = db.collection(NOTICES_COLLECTION)
-    try {
-        await notices.insertOne({ key, makerId, at: deps.now, expiresAt: new Date(deps.now.valueOf() + 90 * 86_400_000) })
-    } catch (error) {
-        if (duplicate(error)) return 'already'
-        throw error
-    }
-    // An answer a person wrote goes out whatever the day's share is.
-    if (kind && !(await withinDailyCaps(db, deps.now, [['notices', noticeMailCap()]]))) {
-        await notices.deleteOne({ key })
+    // An answer a person wrote goes out whatever the day's share is. Trying the same notice again takes no second place.
+    if (kind && !(await reservePlace(db, deps.now, `notices:${kind}`, noticeMailCaps()[kind], key))) {
+        await notices.updateOne({ key }, { $set: { lockedUntil: deps.now, waiting: true } })
         return 'later'
     }
     const stopUrl = kind ? `${getSiteBase()}/account/stop/#token=${stopToken(makerId, kind, deps.secret)}` : ''
     const result = await (deps.send ?? sendLetter)(maker.email, letter(stopUrl), key)
-    if (result.ok) return 'sent'
-    await notices.deleteOne({ key })
+    if (result.ok) {
+        await notices.updateOne({ key }, { $set: { sentAt: deps.now }, $unset: { waiting: '' } })
+        return 'sent'
+    }
+    await notices.updateOne({ key }, { $inc: { tries: 1 }, $set: { waiting: true } })
     return 'failed'
 }
 
@@ -105,7 +121,8 @@ export function decisionLetter(row: Row, status: string, reason: string | null):
     if (status === 'rejected') return {
         subject: `${name}: not this time`,
         lines: [`A person read ${name} and did not take it.`, ...why, 'You can change it and send it in again. It costs nothing.'],
-        links: [{ label: 'Send it in again', url: `${getSiteBase()}/submit/` }],
+        // The first launch still holds the address of the site, so a later one starts from there.
+        links: [{ label: 'Send it in again', url: typeof row.againOf === 'string' ? `${getSiteBase()}/edit/?slug=${encodeURIComponent(row.againOf)}` : `${getSiteBase()}/submit/` }],
     }
     return {
         subject: `${name} needs a change`,
@@ -161,4 +178,25 @@ export async function sendOpenings(db: NoticeDb, deps: NoticeDeps): Promise<{ se
         if (result === 'later') return { sent, left: true }
     }
     return { sent, left: false }
+}
+
+const WAIT_DAYS = 7
+
+/** Question mails that did not fit into a day, or did not go out. An answered-for or hidden question needs none. */
+export async function sendWaitingQuestions(db: NoticeDb, deps: NoticeDeps): Promise<number> {
+    const since = new Date(deps.now.valueOf() - WAIT_DAYS * 86_400_000)
+    const waiting = await db.collection(NOTICES_COLLECTION).find({ kind: 'questions', waiting: true, sentAt: { $exists: false }, at: { $gt: since } }).toArray()
+    let sent = 0
+    for (const row of waiting) {
+        const comment = await db.collection(COMMENTS_COLLECTION).findOne({ commentId: row.commentId })
+        const launch = comment && isPublishedComment(comment) && comment.authorHandle ? await db.collection('submissions').findOne({ slug: comment.slug, status: 'approved' }) : null
+        if (!comment || !launch) {
+            await db.collection(NOTICES_COLLECTION).updateOne({ key: row.key }, { $unset: { waiting: '' } })
+            continue
+        }
+        const result = await notify(db, row.makerId, String(row.key), 'questions', (stopUrl) => questionLetter(launch, String(comment.authorName), String(comment.body), stopUrl), deps)
+        if (result === 'sent') sent += 1
+        if (result === 'later') break
+    }
+    return sent
 }

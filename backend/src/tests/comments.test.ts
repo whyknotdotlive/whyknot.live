@@ -154,6 +154,9 @@ function fakeDb(options: FakeOptions = {}) {
             })
         }
 
+        // Nobody in these threads has proved a domain, and no maker has an account to write to.
+        if (name === 'claims' || name === 'makers') return { findOne: async () => null } as unknown as CommentsCollection
+
         throw new Error(`unexpected collection ${name}`)
     }
 

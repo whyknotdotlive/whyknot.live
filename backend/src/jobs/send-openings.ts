@@ -1,6 +1,6 @@
 /** Mails to people who wait for a launch, every ten minutes. Each mail has its own key in the database, so two servers cannot send it twice. */
 import { apiLogger } from '../utils/logger'
-import { sendOpenings, type NoticeDb } from '../utils/notices'
+import { sendOpenings, sendWaitingQuestions, type NoticeDb } from '../utils/notices'
 
 const EVERY_MS = 10 * 60_000
 
@@ -11,7 +11,8 @@ export function startOpenings(db: () => NoticeDb, secret: string): () => void {
         running = true
         try {
             const { sent, left } = await sendOpenings(db(), { now: new Date(), secret })
-            if (sent || left) apiLogger.info('Opening mails', { sent, left })
+            const questions = await sendWaitingQuestions(db(), { now: new Date(), secret })
+            if (sent || left || questions) apiLogger.info('Waiting mails', { sent, left, questions })
         } catch (error) {
             apiLogger.error('Opening mails failed', { error: error instanceof Error ? error.message : 'Unknown error' })
         } finally {
