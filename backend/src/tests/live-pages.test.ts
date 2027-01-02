@@ -43,11 +43,11 @@ describe('live pages', () => {
         assert.match(before, /soon/)
         assert.match(before, /noindex/)
     })
-    it('sends a waiting launch to its status, and tells the truth about the rest', async () => {
-        const waiting = await make().request('/launches/queued/')
-        assert.equal(waiting.status, 302)
-        assert.equal(waiting.headers.get('location'), '/launch-status/?slug=queued')
-        assert.equal((await make().request('/launches/nobody/')).status, 404)
+    it('does not tell a waiting launch from one that never was, and tells the truth about the rest', async () => {
+        const [waiting, nobody] = [await make().request('/launches/queued/'), await make().request('/launches/nobody/')]
+        assert.deepEqual([waiting.status, waiting.headers.get('location')], [404, null])
+        assert.equal(nobody.status, 404)
+        assert.equal(await waiting.text(), await nobody.text())
         assert.equal((await make().request('/sites/hidden.example/')).status, 410)
         assert.equal((await make().request('/sites/kept.example/')).status, 200)
     })

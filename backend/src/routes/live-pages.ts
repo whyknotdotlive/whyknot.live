@@ -176,11 +176,9 @@ export function createLivePagesRouter(deps: LivePagesDeps = {}) {
         const slug = c.req.param('slug') ?? ''
         const { launches, pictures } = await board()
         const launch = launches.find((row) => row.slug === slug)
-        if (!launch) {
-            // A sent launch has a status page; the address itself must not say more than that.
-            const waiting = await (await db()).collection('submissions').findOne({ slug, status: { $in: ['queued', 'changes_requested'] } })
-            return waiting ? c.redirect(`/launch-status/?slug=${encodeURIComponent(slug)}`, 302) : missing(c, 404)
-        }
+        // A launch that waits answers like one that never was, so nobody learns of it from here. The
+        // 404 page itself leads every unknown launch to the status page, which only its maker can read.
+        if (!launch) return missing(c, 404)
         const state = voteState(launch.slotDate!, now())
         const { opensAt, closesAt } = voteWindow(launch.slotDate!)
         const week = weekOf(launches, launch)
