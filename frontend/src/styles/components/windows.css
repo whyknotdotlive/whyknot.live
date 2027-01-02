@@ -124,3 +124,9 @@
 .scan-bar .btn { flex: none; }
 .site-hero .btn, .profile-hero .btn, a.btn:has([data-fill="host"]) { max-width: 100%; white-space: normal; overflow-wrap: anywhere; overflow: visible; }
 .launch-maker-link .avatar { margin: 0; }
+/* Two cards in a row on a phone: a long name stays one word. */
+@media (max-width: 599px) {
+  .library-grid > :not(:nth-child(7n + 1)) :is(h2, h3, .shot-name) { font-size: var(--text-xs); letter-spacing: -0.04em; overflow-wrap: break-word; }
+  .library-grid > :not(:nth-child(7n + 1)) :is(h2, h3) { font-size: var(--text-sm); }
+  .library-grid > :not(:nth-child(7n + 1)) .shot-name { padding: var(--space-1); }
+}

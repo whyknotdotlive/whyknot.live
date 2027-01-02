@@ -193,7 +193,7 @@
     --text-display: clamp(2.7rem, 8.4vw, 6.6rem);    /* site-header h1 */
     /* Large lettering, one size for each place that has its own. */
     --text-home-line: clamp(1.75rem, min(4.7vw, 8.2svh), 5.5rem);
-    --text-click: clamp(7.4rem, min(25.4vw, 43svh), 32rem);
+    --text-click: clamp(7.4rem, min(25.4vw, 43svh), max(20.4rem, 22vw));
     --text-click-phone: clamp(6rem, 32.6vw, 14rem);
     --text-root-big: 112.5%;
     --text-click-tablet: clamp(7.4rem, 29vw, 15rem);
