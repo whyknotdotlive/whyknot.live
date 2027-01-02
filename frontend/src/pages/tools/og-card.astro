@@ -6,7 +6,6 @@
    is testable without a canvas. */
 import Layout from '../../layouts/Layout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
-import SectionHeader from '../../components/SectionHeader.astro';
 
 const title = 'OG card maker | WhyKnot tools';
 const description =
@@ -14,19 +13,12 @@ const description =
 ---
 
 <Layout title={title} description={description} constrainContent>
-    <div class="section">
+    <div class="container section tool-page">
         <Breadcrumbs trail={[{ label: 'OG card maker' }]} />
-        <SectionHeader level={1}
-            eyebrow="Tools"
-            title="Make a card worth the click"
-            aside="Your title, your name, no upload."
-        />
-
-        <p class="tool-lead">
-            This tool cannot read your site. The browser will not fetch your page unless it opts in, and
-            nothing here has a server to try from — so you type the title yourself. Everything below is drawn
-            on a canvas in this tab: no request, no upload, no account, and the PNG is made on your machine.
-        </p>
+        <header class="shelf-head">
+            <h1>A card worth the click</h1>
+            <p>Type a title and take the picture with you. It is drawn in this tab: nothing is sent and nothing is kept.</p>
+        </header>
 
         <div class="tools-grid">
             <section class="tool-panel tool-stack" aria-labelledby="card-controls">

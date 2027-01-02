@@ -7,8 +7,10 @@
    a reader is never asked to guess what "alternative" was taken to mean. Deliberately not a
    ranking input and never sponsored: the rules do not read sponsorship (constraint C3). */
 
+import { hostOf } from '../lib/hang';
+
 export interface AlternativeRow {
-    site: { slug: string; name: string; category?: string | null };
+    site: { slug: string; name: string; category?: string | null; url?: string; tagline?: string | null; screenshot?: string | null };
     /** Tools shared with the subject, in the subject's own spelling. Empty when none. */
     shared: string[];
     sameCategory: boolean;
@@ -26,24 +28,27 @@ const { subjectName, rows, showHint = true } = Astro.props;
 ---
 
 <div class="alt-graph-card">
-    <div class="alt-graph-head">
-        <div>
-            <h3 style="margin: 0; font-size: var(--text-md);">Alternatives</h3>
-            {showHint && (
-                <p class="field-hint" style="margin: var(--space-1) 0 0 0;">
-                    Sites in the library closest to <strong style="color: var(--color-text);">{subjectName}</strong>,
+    {showHint && (
+        <div class="alt-graph-head">
+            <div>
+                <h3>Alternatives</h3>
+                <p class="field-hint">
+                    Sites in the library closest to <strong>{subjectName}</strong>,
                     by the tools they run and the category they sit in.
                 </p>
-            )}
+            </div>
+            <a href="/discover/">Open the library</a>
         </div>
-        <a href="/discover/" class="btn btn-ghost" style="padding: var(--space-1) var(--space-2); font-size: var(--text-xs);">
-            Browse all sites →
-        </a>
-    </div>
+    )}
 
     <div class="alt-nodes-grid">
         {rows.map((row) => (
             <a class="alt-node alt-node-link" href={`/sites/${row.site.slug}/`}>
+                <span class="hanging-shot" aria-hidden="true">
+                    {row.site.screenshot
+                        ? <img src={row.site.screenshot} alt="" width="960" height="600" loading="lazy" decoding="async" />
+                        : <span class="shot-name">{hostOf(row.site.url ?? '') || row.site.name}</span>}
+                </span>
                 <div class="alt-node-header">
                     <span class="alt-node-name" title={row.site.name}>{row.site.name}</span>
                 </div>
@@ -53,6 +58,7 @@ const { subjectName, rows, showHint = true } = Astro.props;
                         {row.shared.slice(0, 2).map((tool) => <span class="alt-node-chip">{tool}</span>)}
                     </span>
                 )}
+                {row.site.tagline && <p class="alt-node-line">{row.site.tagline}</p>}
                 <p class="field-hint alt-node-why">
                     {row.shared.length > 0
                         ? `Also built with ${row.shared.slice(0, 2).join(' and ')}${row.shared.length > 2 ? ` and ${row.shared.length - 2} more` : ''}.`

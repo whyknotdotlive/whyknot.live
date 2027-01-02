@@ -6,7 +6,6 @@
    — no queue, no wait, no server, the markup never leaves the tab. */
 import Layout from '../../layouts/Layout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
-import SectionHeader from '../../components/SectionHeader.astro';
 
 const title = 'llms.txt and meta inspector | WhyKnot tools';
 const description =
@@ -14,20 +13,14 @@ const description =
 ---
 
 <Layout title={title} description={description} constrainContent>
-    <div class="section">
+    <div class="container section tool-page">
         <Breadcrumbs trail={[{ label: 'llms.txt inspector' }]} />
-        <SectionHeader level={1}
-            eyebrow="Tools"
-            title="Read what a crawler is handed"
-            aside="No queue. No server. No score."
-        />
+        <header class="shelf-head">
+            <h1>What a crawler reads</h1>
+            <p>Paste your page or your llms.txt. It is read in this tab: nothing is sent and nothing is kept.</p>
+        </header>
 
-        <p class="tool-lead">
-            The opposite of the Screener: no queue, no wait, no server. Paste your page source or your llms.txt
-            and it is read in this tab — your markup never leaves it, and nothing is stored.
-        </p>
-
-        <div class="tool-stack">
+        <div class="tool-stack tool-bench">
             <div class="tool-seg" role="group" aria-label="What are you pasting">
                 <button type="button" data-mode="html" aria-pressed="true" aria-controls="panel-html">Page source</button>
                 <button type="button" data-mode="llms" aria-pressed="false" aria-controls="panel-llms">llms.txt</button>
@@ -106,11 +99,11 @@ const description =
                 </form>
             </section>
 
-            <section class="tool-panel" aria-labelledby="results-heading">
+            <section class="tool-panel tool-results" aria-labelledby="results-heading">
                 <h2 id="results-heading" class="tool-panel-title">Results</h2>
                 <div class="tool-status-bar" data-status-bar>
                     <p class="tool-status" data-results-status role="status" aria-live="polite">
-                        Nothing checked yet. Paste something above.
+                        Nothing checked yet. Paste something first.
                     </p>
                     <button type="button" class="btn btn-secondary btn-sm" data-recovery-paste hidden>
                         Paste page source instead
@@ -134,9 +127,6 @@ const description =
             Also in tools: the <a href="/tools/og-card/">OG card maker</a>.
         </p>
 
-        <div class="tool-cta">
-            <p>Built something with actual craft? <a href="/submit/" class="btn btn-primary">Submit your site</a></p>
-        </div>
     </div>
 
     <script>

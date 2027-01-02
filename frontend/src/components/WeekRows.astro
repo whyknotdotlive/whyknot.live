@@ -4,7 +4,7 @@
 import HangingSite from './HangingSite.astro';
 import LaunchRow from './LaunchRow.astro';
 import Cord from './Cord.astro';
-import type { FlatLaunch } from '../lib/content';
+import { formatDate, type FlatLaunch } from '../lib/content';
 import type { RankedLaunch } from '../lib/ranking';
 import { SAMPLE_LAUNCH } from '../lib/live-samples';
 
@@ -41,7 +41,7 @@ const most = first[0]?.launch.votes ?? 0;
     {((board.length === 0 && newest) || template) && (
     <div class="hang" data-if="quiet">
         <Cord d="M0 14 Q640 104 1280 14" h={120} size={12} />
-        <p class="board-quiet">Nothing has opened this week yet. This is the newest.</p>
+        <p class="board-quiet">Nothing has opened this week yet. {newest && !template ? `This is the newest, from ${formatDate(newest!.publishedAt)}.` : 'This is the newest.'}</p>
         <ol class="hang-row" data-count={1}>
             {template
                 ? <template data-rows="quiet"><HangingSite launch={SAMPLE_LAUNCH} heading={heading} template /></template>
@@ -51,7 +51,7 @@ const most = first[0]?.launch.votes ?? 0;
     )}
     </>
 ) : (
-    <ol class="launch-rows" start={4} data-if="rest" aria-label="More launches, by votes">
+    <ol class="launch-rows stagger" start={4} data-if="rest" aria-label="More launches, by votes">
         {template
             ? <template data-rows="rest"><LaunchRow launch={SAMPLE_LAUNCH} rank={4} template /></template>
             : board.slice(3).map((row) => <LaunchRow launch={row.launch} rank={row.rank} picture={pictureOf(row.launch)} />)}

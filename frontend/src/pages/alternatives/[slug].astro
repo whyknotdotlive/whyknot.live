@@ -8,9 +8,9 @@
    meta description still carries the pinned wording. */
 import Layout from '../../layouts/Layout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
-import SectionHeader from '../../components/SectionHeader.astro';
 import AlternativesGraph from '../../components/AlternativesGraph.astro';
 import { getFlatSites, type FlatSite } from '../../lib/content';
+import { hostOf } from '../../lib/hang';
 import {
     ALTERNATIVES_METHOD_NOTE,
     alternativesHref,
@@ -43,27 +43,27 @@ const schema = {
 ---
 
 <Layout title={title} description={description} schema={schema} constrainContent>
-    <div class="container section">
+    <div class="container section alt-page">
         <Breadcrumbs
             trail={[
-                { label: 'Discover', href: '/discover/' },
+                { label: 'Library', href: '/discover/' },
                 { label: site.name, href: `/sites/${site.slug}/` },
                 { label: 'Alternatives' },
             ]}
         />
-        <SectionHeader
-            level={1}
-            eyebrow="Alternatives"
-            title={`${site.name} alternatives`}
-        />
+        <header class="alt-subject">
+            <h1>{site.name} alternatives</h1>
+            <a class="hanging-shot" href={`/sites/${site.slug}/`} aria-label={`${site.name}, its page`}>
+                {site.screenshot
+                    ? <img src={site.screenshot} alt="" width="960" height="600" decoding="async" />
+                    : <span class="shot-name">{hostOf(site.url)}</span>}
+            </a>
+        </header>
         <AlternativesGraph subjectName={site.name} rows={rows} showHint={false} />
-        <p class="method-note" style="margin-top: var(--space-6)">
-            {ALTERNATIVES_METHOD_NOTE}
-            <a href={`/sites/${site.slug}/`}>{site.name} profile</a>
-        </p>
         <nav class="alt-page-next cluster" aria-label="Next steps">
             <a class="btn" href={`/sites/${site.slug}/`}>Back to {site.name}</a>
-            <a class="btn btn-ghost" href="/discover/">Browse all sites</a>
+            <a class="btn btn-ghost" href="/discover/">Open the library</a>
         </nav>
+        <p class="method-note">{ALTERNATIVES_METHOD_NOTE}</p>
     </div>
 </Layout>

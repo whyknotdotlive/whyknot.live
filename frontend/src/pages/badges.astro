@@ -5,7 +5,6 @@
    click-throughs are measurable. */
 import Layout from '../layouts/Layout.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
-import SectionHeader from '../components/SectionHeader.astro';
 import EmptyState from '../components/EmptyState.astro';
 import { getFlatSites, getFlatLaunches } from '../lib/content';
 import { isCurrentlyVerified } from '../lib/claim-merge';
@@ -104,13 +103,12 @@ if (exampleLaunch) {
 ---
 
 <Layout title={title} description={description} constrainContent>
-    <div class="container section">
+    <div class="container section badge-page">
         <Breadcrumbs trail={[{ label: 'Badges' }]} />
-        <SectionHeader level={1}
-            eyebrow="Badges that travel"
-            title="Put WhyKnot on your site"
-            aside="Zero JavaScript. Light and dark. Three sizes. Never for sale."
-        />
+        <header class="shelf-head">
+            <h1>Wear it if you like</h1>
+            <p>A badge links back to your page. It needs no script, and it is never for sale.</p>
+        </header>
 
         {/* Warnings ship hidden: the static build cannot know the slug, so
             the runtime script below unhides the one it flags (F2F3-1). */}

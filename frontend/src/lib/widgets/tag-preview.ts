@@ -22,6 +22,6 @@ export function bootTagPreview(root: ParentNode = document): void {
         show()
     }
     follow('#submit-url', '[data-tag-host]', typedHost)
-    follow('#submit-name', '[data-tag-name]', (value) => value.trim())
-    follow('#submit-tagline', '[data-tag-line]', (value) => value.trim())
+    follow('#submit-name, #edit-name', '[data-tag-name]', (value) => value.trim())
+    follow('#submit-tagline, #edit-tagline', '[data-tag-line]', (value) => value.trim())
 }
